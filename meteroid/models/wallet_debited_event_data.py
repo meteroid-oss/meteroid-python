@@ -41,8 +41,11 @@ class WalletDebitedEventData(BaseModel):
     """Why the credit moved, as shown on the ledger."""
 
     actor: Actor | None = None
+    """Who removed the credit by hand. Absent when an invoice, a credit note or a reversed
+    payment moved it."""
 
     credit_note_id: CreditNoteId | None = None
+    """The credit note that took the credit back."""
 
     credit_unit: str | None = None
     """The credit unit (its code) the amounts are in; absent for a currency."""
@@ -54,6 +57,7 @@ class WalletDebitedEventData(BaseModel):
     """Absent when the amounts are in a credit unit."""
 
     invoice_id: InvoiceId | None = None
+    """The invoice the credit was applied to."""
 
     subscription_id: str | None = None
     """The subscription the grant belongs to: it pays only that subscription's charges. Null when

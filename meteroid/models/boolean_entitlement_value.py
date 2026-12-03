@@ -14,3 +14,11 @@ class BooleanEntitlementValue(BaseModel):
     enabled: bool
 
     type: t.Literal["BOOLEAN"] = "BOOLEAN"
+
+
+class BooleanEntitlementValueParam(t.TypedDict):
+    """The JSON of :class:`BooleanEntitlementValue` as a dict, keyed by its JSON names: methods take either."""
+
+    enabled: bool
+
+    type: t.Literal["BOOLEAN"]

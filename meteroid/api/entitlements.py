@@ -4,11 +4,15 @@
 from __future__ import annotations
 
 import typing as t
+from datetime import datetime
 
 from .. import models as _models
 from ..models import (
     Entitlement,
+    EntitlementEffect,
+    EntitlementEffectLiteral,
     EntitlementValue,
+    FeaturePolicy,
     UpdateEntitlementRequest,
 )
 from ..serialization import UNSET, Unset, to_json_value
@@ -20,6 +24,12 @@ from .common import (
     Timeout,
     decode_response,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        EntitlementValueParam,
+        FeaturePolicyParam,
+    )
 
 
 class AsyncEntitlements(ApiBaseAsync):
@@ -70,7 +80,9 @@ class AsyncEntitlements(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> None:
-        """Delete an entitlement"""
+        """Delete an entitlement
+
+        Revokes the row; its history stays readable."""
         await self._request(
             ApiRequest(
                 method="delete",
@@ -93,7 +105,13 @@ class AsyncEntitlements(ApiBaseAsync):
         self,
         entitlement_id: str,
         *,
-        value: EntitlementValue | None | Unset = UNSET,
+        condition: dict[str, list[str]] | None | Unset = UNSET,
+        effect: EntitlementEffect | EntitlementEffectLiteral | None | Unset = UNSET,
+        policy_override: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
+        reason: str | None | Unset = UNSET,
+        valid_from: datetime | None | Unset = UNSET,
+        valid_until: datetime | None | Unset = UNSET,
+        value: EntitlementValue | EntitlementValueParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -102,7 +120,10 @@ class AsyncEntitlements(ApiBaseAsync):
     ) -> Entitlement:
         """Update an entitlement
 
-        The new value must match the feature's declared type."""
+        Revokes the row and writes a successor under the same id, carrying the changes; the history
+        keeps both. The new value must match the feature's kind.
+
+        :param value: Must match the feature's kind."""
         response = await self._request(
             ApiRequest(
                 method="patch",
@@ -112,6 +133,12 @@ class AsyncEntitlements(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     UpdateEntitlementRequest(
+                        condition=condition,
+                        effect=effect,
+                        policy_override=policy_override,
+                        reason=reason,
+                        valid_from=valid_from,
+                        valid_until=valid_until,
                         value=value,
                     ),
                     UpdateEntitlementRequest,
@@ -186,7 +213,9 @@ class Entitlements(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> None:
-        """Delete an entitlement"""
+        """Delete an entitlement
+
+        Revokes the row; its history stays readable."""
         self._request(
             ApiRequest(
                 method="delete",
@@ -209,7 +238,13 @@ class Entitlements(ApiBaseSync):
         self,
         entitlement_id: str,
         *,
-        value: EntitlementValue | None | Unset = UNSET,
+        condition: dict[str, list[str]] | None | Unset = UNSET,
+        effect: EntitlementEffect | EntitlementEffectLiteral | None | Unset = UNSET,
+        policy_override: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
+        reason: str | None | Unset = UNSET,
+        valid_from: datetime | None | Unset = UNSET,
+        valid_until: datetime | None | Unset = UNSET,
+        value: EntitlementValue | EntitlementValueParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -218,7 +253,10 @@ class Entitlements(ApiBaseSync):
     ) -> Entitlement:
         """Update an entitlement
 
-        The new value must match the feature's declared type."""
+        Revokes the row and writes a successor under the same id, carrying the changes; the history
+        keeps both. The new value must match the feature's kind.
+
+        :param value: Must match the feature's kind."""
         response = self._request(
             ApiRequest(
                 method="patch",
@@ -228,6 +266,12 @@ class Entitlements(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     UpdateEntitlementRequest(
+                        condition=condition,
+                        effect=effect,
+                        policy_override=policy_override,
+                        reason=reason,
+                        valid_from=valid_from,
+                        valid_until=valid_until,
                         value=value,
                     ),
                     UpdateEntitlementRequest,

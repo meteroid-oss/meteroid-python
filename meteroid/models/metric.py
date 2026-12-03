@@ -8,6 +8,7 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
+    from .attributed_to import AttributedTo
     from .billable_metric_id import BillableMetricId
     from .billing_metric_aggregate_enum import BillingMetricAggregateEnum
     from .metric_filter import MetricFilter
@@ -22,6 +23,8 @@ class Metric(BaseModel):
     """The `Metric` object."""
 
     aggregation_type: BillingMetricAggregateEnum
+
+    attributed_to: AttributedTo
 
     code: str
 

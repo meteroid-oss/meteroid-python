@@ -12,6 +12,7 @@ from ..models import (
     Coupon,
     CouponDiscount,
     CouponFilter,
+    CouponFilterLiteral,
     CouponListResponse,
     CreateCouponRequest,
     PlanId,
@@ -37,6 +38,11 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    from ..models import (
+        CouponDiscountParam,
+    )
+
 
 class AsyncCoupons(ApiBaseAsync):
     """Coupons API, for asyncio."""
@@ -50,7 +56,7 @@ class AsyncCoupons(ApiBaseAsync):
         self,
         *,
         search: str | None = None,
-        filter: CouponFilter | None = None,
+        filter: CouponFilter | CouponFilterLiteral | None = None,
         order_by: str | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -105,8 +111,9 @@ class AsyncCoupons(ApiBaseAsync):
         self,
         *,
         code: str,
-        discount: CouponDiscount,
+        discount: CouponDiscount | CouponDiscountParam,
         description: str | None | Unset = UNSET,
+        duration_months: int | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
         plan_ids: builtins.list[PlanId] | None = None,
         recurring_value: int | None | Unset = UNSET,
@@ -121,6 +128,8 @@ class AsyncCoupons(ApiBaseAsync):
         """Create a coupon
 
         :param code: 1 to 64 ASCII letters, digits, hyphens or underscores. A promotional-credit (`CREDIT`) code is stored upper-case. Codes are matched as described on `Coupon.code`.
+        :param duration_months: 1 to 120: applies to billing periods starting within this many months of the first paid period (see `Coupon.duration_months`). Not with `recurring_value`.
+        :param recurring_value: Invoices it discounts on a subscription. Not with `duration_months`.
         :param reusable: Whether one customer may redeem the coupon more than once. Must be false for a promotional-credit (`CREDIT`) coupon."""
         response = await self._request(
             ApiRequest(
@@ -131,6 +140,7 @@ class AsyncCoupons(ApiBaseAsync):
                         code=code,
                         description=description,
                         discount=discount,
+                        duration_months=duration_months,
                         expires_at=expires_at,
                         plan_ids=plan_ids,
                         recurring_value=recurring_value,
@@ -185,8 +195,10 @@ class AsyncCoupons(ApiBaseAsync):
         self,
         coupon_id: str,
         *,
+        clear_duration_months: bool | None = None,
         description: str | None | Unset = UNSET,
-        discount: CouponDiscount | None | Unset = UNSET,
+        discount: CouponDiscount | CouponDiscountParam | None | Unset = UNSET,
+        duration_months: int | None | Unset = UNSET,
         plan_ids: builtins.list[PlanId] | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -194,7 +206,10 @@ class AsyncCoupons(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Coupon:
-        """Update a coupon"""
+        """Update a coupon
+
+        :param clear_duration_months: Makes it last forever instead of a number of months. Not with `duration_months`.
+        :param duration_months: 1 to 120: applies to billing periods starting within this many months of the first paid period (see `Coupon.duration_months`). Not on a coupon counting invoices or a credit. Existing redemptions keep the months they were made with."""
         response = await self._request(
             ApiRequest(
                 method="patch",
@@ -204,8 +219,10 @@ class AsyncCoupons(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     UpdateCouponRequest(
+                        clear_duration_months=clear_duration_months,
                         description=description,
                         discount=discount,
+                        duration_months=duration_months,
                         plan_ids=plan_ids,
                     ),
                     UpdateCouponRequest,
@@ -365,7 +382,7 @@ class Coupons(ApiBaseSync):
         self,
         *,
         search: str | None = None,
-        filter: CouponFilter | None = None,
+        filter: CouponFilter | CouponFilterLiteral | None = None,
         order_by: str | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -420,8 +437,9 @@ class Coupons(ApiBaseSync):
         self,
         *,
         code: str,
-        discount: CouponDiscount,
+        discount: CouponDiscount | CouponDiscountParam,
         description: str | None | Unset = UNSET,
+        duration_months: int | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
         plan_ids: builtins.list[PlanId] | None = None,
         recurring_value: int | None | Unset = UNSET,
@@ -436,6 +454,8 @@ class Coupons(ApiBaseSync):
         """Create a coupon
 
         :param code: 1 to 64 ASCII letters, digits, hyphens or underscores. A promotional-credit (`CREDIT`) code is stored upper-case. Codes are matched as described on `Coupon.code`.
+        :param duration_months: 1 to 120: applies to billing periods starting within this many months of the first paid period (see `Coupon.duration_months`). Not with `recurring_value`.
+        :param recurring_value: Invoices it discounts on a subscription. Not with `duration_months`.
         :param reusable: Whether one customer may redeem the coupon more than once. Must be false for a promotional-credit (`CREDIT`) coupon."""
         response = self._request(
             ApiRequest(
@@ -446,6 +466,7 @@ class Coupons(ApiBaseSync):
                         code=code,
                         description=description,
                         discount=discount,
+                        duration_months=duration_months,
                         expires_at=expires_at,
                         plan_ids=plan_ids,
                         recurring_value=recurring_value,
@@ -500,8 +521,10 @@ class Coupons(ApiBaseSync):
         self,
         coupon_id: str,
         *,
+        clear_duration_months: bool | None = None,
         description: str | None | Unset = UNSET,
-        discount: CouponDiscount | None | Unset = UNSET,
+        discount: CouponDiscount | CouponDiscountParam | None | Unset = UNSET,
+        duration_months: int | None | Unset = UNSET,
         plan_ids: builtins.list[PlanId] | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -509,7 +532,10 @@ class Coupons(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Coupon:
-        """Update a coupon"""
+        """Update a coupon
+
+        :param clear_duration_months: Makes it last forever instead of a number of months. Not with `duration_months`.
+        :param duration_months: 1 to 120: applies to billing periods starting within this many months of the first paid period (see `Coupon.duration_months`). Not on a coupon counting invoices or a credit. Existing redemptions keep the months they were made with."""
         response = self._request(
             ApiRequest(
                 method="patch",
@@ -519,8 +545,10 @@ class Coupons(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     UpdateCouponRequest(
+                        clear_duration_months=clear_duration_months,
                         description=description,
                         discount=discount,
+                        duration_months=duration_months,
                         plan_ids=plan_ids,
                     ),
                     UpdateCouponRequest,

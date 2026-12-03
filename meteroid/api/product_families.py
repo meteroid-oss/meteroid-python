@@ -31,6 +31,9 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncProductFamilies(ApiBaseAsync):
     """Product families API, for asyncio."""

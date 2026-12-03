@@ -37,6 +37,11 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    from ..models import (
+        PropertyConfigParam,
+    )
+
 
 class AsyncCustomProperties(ApiBaseAsync):
     """Custom properties API, for asyncio."""
@@ -49,7 +54,9 @@ class AsyncCustomProperties(ApiBaseAsync):
     def list_custom_property_definitions(
         self,
         *,
-        entity_type: CustomPropertyEntityType | None = None,
+        entity_type: CustomPropertyEntityType
+        | CustomPropertyEntityTypeLiteral
+        | None = None,
         include_archived: bool | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -115,7 +122,7 @@ class AsyncCustomProperties(ApiBaseAsync):
         key: str,
         name: str,
         property_type: CustomPropertyType | CustomPropertyTypeLiteral,
-        config: PropertyConfig | None = None,
+        config: PropertyConfig | PropertyConfigParam | None = None,
         default_value: t.Any = None,
         description: str | None | Unset = UNSET,
         display_order: int | None = None,
@@ -128,6 +135,8 @@ class AsyncCustomProperties(ApiBaseAsync):
     ) -> CustomPropertyDefinition:
         """Create a custom property definition
 
+        Plan feature.
+
         :param key: Immutable machine name; letters, digits and underscores only. Unique per entity type."""
         response = await self._request(
             ApiRequest(
@@ -139,10 +148,10 @@ class AsyncCustomProperties(ApiBaseAsync):
                         default_value=default_value,
                         description=description,
                         display_order=display_order,
-                        entity_type=t.cast("CustomPropertyEntityType", entity_type),
+                        entity_type=entity_type,
                         key=key,
                         name=name,
-                        property_type=t.cast("CustomPropertyType", property_type),
+                        property_type=property_type,
                         required=required,
                     ),
                     CustomPropertyDefinitionCreateRequest,
@@ -193,7 +202,7 @@ class AsyncCustomProperties(ApiBaseAsync):
         self,
         id: str,
         *,
-        config: PropertyConfig | None | Unset = UNSET,
+        config: PropertyConfig | PropertyConfigParam | None | Unset = UNSET,
         default_value: t.Any = None,
         description: str | None | Unset = UNSET,
         display_order: int | None | Unset = UNSET,
@@ -205,7 +214,9 @@ class AsyncCustomProperties(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CustomPropertyDefinition:
-        """Update a custom property definition"""
+        """Update a custom property definition
+
+        Plan feature."""
         response = await self._request(
             ApiRequest(
                 method="put",
@@ -247,6 +258,8 @@ class AsyncCustomProperties(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> CustomPropertyDefinition:
         """Archive a custom property definition
+
+        Plan feature.
 
         Soft-deletes the definition. Existing property values on entities are preserved; the definition
         simply stops being enforced on new writes."""
@@ -302,7 +315,9 @@ class CustomProperties(ApiBaseSync):
     def list_custom_property_definitions(
         self,
         *,
-        entity_type: CustomPropertyEntityType | None = None,
+        entity_type: CustomPropertyEntityType
+        | CustomPropertyEntityTypeLiteral
+        | None = None,
         include_archived: bool | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -364,7 +379,7 @@ class CustomProperties(ApiBaseSync):
         key: str,
         name: str,
         property_type: CustomPropertyType | CustomPropertyTypeLiteral,
-        config: PropertyConfig | None = None,
+        config: PropertyConfig | PropertyConfigParam | None = None,
         default_value: t.Any = None,
         description: str | None | Unset = UNSET,
         display_order: int | None = None,
@@ -377,6 +392,8 @@ class CustomProperties(ApiBaseSync):
     ) -> CustomPropertyDefinition:
         """Create a custom property definition
 
+        Plan feature.
+
         :param key: Immutable machine name; letters, digits and underscores only. Unique per entity type."""
         response = self._request(
             ApiRequest(
@@ -388,10 +405,10 @@ class CustomProperties(ApiBaseSync):
                         default_value=default_value,
                         description=description,
                         display_order=display_order,
-                        entity_type=t.cast("CustomPropertyEntityType", entity_type),
+                        entity_type=entity_type,
                         key=key,
                         name=name,
-                        property_type=t.cast("CustomPropertyType", property_type),
+                        property_type=property_type,
                         required=required,
                     ),
                     CustomPropertyDefinitionCreateRequest,
@@ -442,7 +459,7 @@ class CustomProperties(ApiBaseSync):
         self,
         id: str,
         *,
-        config: PropertyConfig | None | Unset = UNSET,
+        config: PropertyConfig | PropertyConfigParam | None | Unset = UNSET,
         default_value: t.Any = None,
         description: str | None | Unset = UNSET,
         display_order: int | None | Unset = UNSET,
@@ -454,7 +471,9 @@ class CustomProperties(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CustomPropertyDefinition:
-        """Update a custom property definition"""
+        """Update a custom property definition
+
+        Plan feature."""
         response = self._request(
             ApiRequest(
                 method="put",
@@ -496,6 +515,8 @@ class CustomProperties(ApiBaseSync):
         max_retries: int | None = None,
     ) -> CustomPropertyDefinition:
         """Archive a custom property definition
+
+        Plan feature.
 
         Soft-deletes the definition. Existing property values on entities are preserved; the definition
         simply stops being enforced on new writes."""

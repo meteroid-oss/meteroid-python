@@ -49,10 +49,12 @@ class Transaction(BaseModel):
     before). Never applied to the invoice or credit: contest it with the provider."""
 
     credit_note_id: CreditNoteId | None = None
+    """Set on a REFUND drawn against a finalized Refund credit note."""
 
     error: str | None = None
 
     parent_transaction_id: PaymentTransactionId | None = None
+    """Set on a REFUND: the settled payment the money is given back from."""
 
     payment_method_id: CustomerPaymentMethodId | None = None
 

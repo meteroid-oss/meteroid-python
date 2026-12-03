@@ -45,6 +45,7 @@ class WalletFundedEventData(BaseModel):
     """Where the credit came from."""
 
     credit_note_id: CreditNoteId | None = None
+    """The credit note that gave the credit back."""
 
     credit_unit: str | None = None
     """The credit unit (its code) the amounts are in; absent for a currency."""
@@ -56,6 +57,7 @@ class WalletFundedEventData(BaseModel):
     """Absent when the amounts are in a credit unit."""
 
     invoice_id: InvoiceId | None = None
+    """The invoice that bought the credit, or whose void gave it back."""
 
     subscription_id: str | None = None
     """The subscription the grant belongs to: it pays only that subscription's charges. Null when

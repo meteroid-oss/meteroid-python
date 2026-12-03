@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import builtins
 import typing as t
 
 from .. import models as _models
@@ -22,6 +21,11 @@ from .common import (
     Timeout,
     decode_response,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        EntitlementSpecRequestParam,
+    )
 
 
 class AsyncAddOnsEntitlements(ApiBaseAsync):
@@ -66,7 +70,7 @@ class AsyncAddOnsEntitlements(ApiBaseAsync):
         self,
         addon_id: str,
         *,
-        entitlements: builtins.list[EntitlementSpecRequest],
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam],
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -152,7 +156,7 @@ class AddOnsEntitlements(ApiBaseSync):
         self,
         addon_id: str,
         *,
-        entitlements: builtins.list[EntitlementSpecRequest],
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam],
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,

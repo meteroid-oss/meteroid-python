@@ -11,6 +11,7 @@ from ..models import (
     CreditNoteCustomPropertiesRequest,
     CreditNoteListResponse,
     CreditNoteStatus,
+    CreditNoteStatusLiteral,
     CustomerId,
     InvoiceId,
 )
@@ -25,6 +26,10 @@ from ._pagination import (
     step,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
+from ._streaming import (
+    AsyncBinaryResponse,
+    BinaryResponse,
+)
 from .common import (
     ApiBaseAsync,
     ApiBaseSync,
@@ -33,6 +38,9 @@ from .common import (
     decode_response,
     serialize_query_params,
 )
+
+if t.TYPE_CHECKING:
+    pass
 
 
 class AsyncCreditNotes(ApiBaseAsync):
@@ -48,7 +56,7 @@ class AsyncCreditNotes(ApiBaseAsync):
         *,
         customer_id: CustomerId | None = None,
         invoice_id: InvoiceId | None = None,
-        status: CreditNoteStatus | None = None,
+        status: CreditNoteStatus | CreditNoteStatusLiteral | None = None,
         search: str | None = None,
         order_by: str | None = None,
         page: int | None = None,
@@ -192,7 +200,7 @@ class AsyncCreditNotes(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> AsyncBinaryResponse:
         """`GET /api/v1/credit-notes/{credit_note_id}/download`."""
         response = await self._request(
             ApiRequest(
@@ -201,6 +209,7 @@ class AsyncCreditNotes(ApiBaseAsync):
                 path_params={
                     "credit_note_id": credit_note_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -211,7 +220,7 @@ class AsyncCreditNotes(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return AsyncBinaryResponse(response)
 
     async def download_xml(
         self,
@@ -222,7 +231,7 @@ class AsyncCreditNotes(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> AsyncBinaryResponse:
         """Download credit note e-invoice XML
 
         Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
@@ -234,6 +243,7 @@ class AsyncCreditNotes(ApiBaseAsync):
                 path_params={
                     "credit_note_id": credit_note_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -244,7 +254,7 @@ class AsyncCreditNotes(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return AsyncBinaryResponse(response)
 
 
 class AsyncCreditNotesWithRawResponse:
@@ -273,7 +283,7 @@ class CreditNotes(ApiBaseSync):
         *,
         customer_id: CustomerId | None = None,
         invoice_id: InvoiceId | None = None,
-        status: CreditNoteStatus | None = None,
+        status: CreditNoteStatus | CreditNoteStatusLiteral | None = None,
         search: str | None = None,
         order_by: str | None = None,
         page: int | None = None,
@@ -415,7 +425,7 @@ class CreditNotes(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> BinaryResponse:
         """`GET /api/v1/credit-notes/{credit_note_id}/download`."""
         response = self._request(
             ApiRequest(
@@ -424,6 +434,7 @@ class CreditNotes(ApiBaseSync):
                 path_params={
                     "credit_note_id": credit_note_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -434,7 +445,7 @@ class CreditNotes(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return BinaryResponse(response)
 
     def download_xml(
         self,
@@ -445,7 +456,7 @@ class CreditNotes(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> BinaryResponse:
         """Download credit note e-invoice XML
 
         Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
@@ -457,6 +468,7 @@ class CreditNotes(ApiBaseSync):
                 path_params={
                     "credit_note_id": credit_note_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -467,7 +479,7 @@ class CreditNotes(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return BinaryResponse(response)
 
 
 class CreditNotesWithRawResponse:

@@ -54,6 +54,7 @@ class Wallet(BaseModel):
     while the balance is near zero or a threshold, and within a minute otherwise."""
 
     auto_top_up: AutoTopUp | None = None
+    """Automatic top-up of the credit that applies to ALL charges; absent when never set."""
 
     balance: int | None = None
     """What the customer has left: `credit_on_account` minus the part of `unbilled_usage` that
@@ -74,6 +75,7 @@ class Wallet(BaseModel):
     """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
 
     currency: Currency | None = None
+    """Absent for a credit unit wallet."""
 
     shared_balance: int | None = None
     """With `subscription_id` only: the part of `balance` that belongs to no subscription, which
@@ -92,3 +94,4 @@ class Wallet(BaseModel):
     own `unit_price`. Absent: the list price applies."""
 
     unit_price_currency: Currency | None = None
+    """The currency of `unit_price`: the customer's currency when it was set. Absent with it."""

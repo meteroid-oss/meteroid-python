@@ -22,3 +22,17 @@ class PlanAddOnInput(BaseModel):
     price_id: PriceId | None | Unset = UNSET
 
     self_serviceable: bool | None | Unset = UNSET
+
+
+class _PlanAddOnInputParamRequired(t.TypedDict):
+    add_on_id: AddOnId
+
+
+class PlanAddOnInputParam(_PlanAddOnInputParamRequired, total=False):
+    """The JSON of :class:`PlanAddOnInput` as a dict, keyed by its JSON names: methods take either."""
+
+    max_instances: int | None
+
+    price_id: PriceId | None
+
+    self_serviceable: bool | None

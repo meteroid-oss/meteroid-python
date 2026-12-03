@@ -7,7 +7,7 @@ import typing as t
 from ..serialization import UNSET, BaseModel, Unset
 
 if t.TYPE_CHECKING:
-    from .property_config import PropertyConfig
+    from .property_config import PropertyConfig, PropertyConfigParam
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -15,7 +15,7 @@ class CustomPropertyDefinitionUpdateRequest(BaseModel):
     """Update of a definition. `key`, `entity_type` and `property_type` are immutable and cannot be
     changed here. Any field left absent is unchanged."""
 
-    config: PropertyConfig | None | Unset = UNSET
+    config: PropertyConfig | PropertyConfigParam | None | Unset = UNSET
 
     default_value: t.Any = None
 
@@ -26,3 +26,19 @@ class CustomPropertyDefinitionUpdateRequest(BaseModel):
     name: str | None | Unset = UNSET
 
     required: bool | None | Unset = UNSET
+
+
+class CustomPropertyDefinitionUpdateRequestParam(t.TypedDict, total=False):
+    """The JSON of :class:`CustomPropertyDefinitionUpdateRequest` as a dict, keyed by its JSON names: methods take either."""
+
+    config: PropertyConfig | PropertyConfigParam | None
+
+    default_value: t.Any
+
+    description: str | None
+
+    display_order: int | None
+
+    name: str | None
+
+    required: bool | None

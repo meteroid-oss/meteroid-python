@@ -13,7 +13,9 @@ if t.TYPE_CHECKING:
     from .customer_id import CustomerId
     from .payment_methods_config import PaymentMethodsConfig
     from .plan_id import PlanId
+    from .plan_option_id import PlanOptionId
     from .plan_version_id import PlanVersionId
+    from .resource_id import ResourceId
     from .subscription_id import SubscriptionId
     from .subscription_status_enum import SubscriptionStatusEnum
     from .usage_filter import UsageFilter
@@ -91,16 +93,26 @@ class Subscription(BaseModel):
     """Default memo for invoices"""
 
     payment_methods_config: PaymentMethodsConfig | None = None
+    """Payment methods configuration (Online, BankTransfer, or External)"""
 
     plan_description: str | None = None
 
+    plan_option_id: PlanOptionId | None = None
+    """The plan option it bought; absent for a subscription made before plan options."""
+
     purchase_order: str | None = None
+
+    resource_id: ResourceId | None = None
+    """The stored resource it is for, fixed once active; absent for the whole customer."""
 
     trial_duration: int | None = None
     """Trial duration in days"""
 
     usage_filter: UsageFilter | None = None
+    """Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
+    (the key as `property`, its key value as `value`)."""
 
     usage_filter_effective_from: datetime | None = None
-    """When the current usage filter, or its removal, started to apply: the start of the usage
-    neither this subscription nor the customer's others had invoiced when it was set."""
+    """Deprecated: with `usage_filter`, the start date.
+
+    .. deprecated:: This field is deprecated."""

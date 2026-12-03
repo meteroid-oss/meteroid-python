@@ -69,6 +69,7 @@ class Invoice(BaseModel):
     subtotal: int
 
     subtotal_recurring: int
+    """The part of `subtotal` billing no metered usage."""
 
     tax_amount: int
 
@@ -94,10 +95,12 @@ class Invoice(BaseModel):
     `amount_due = total + carried_balance - applied_credits - paid`."""
 
     child_invoice_id: InvoiceId | None = None
+    """Set on a cancelled invoice that has been reissued: the corrective invoice replacing it."""
 
     due_date: date | None = None
 
     einvoicing_status: EInvoicingStatus | None = None
+    """Absent when the invoicing entity had not opted in to e-invoicing."""
 
     finalized_at: datetime | None = None
 
@@ -108,6 +111,8 @@ class Invoice(BaseModel):
     paid_at: datetime | None = None
 
     parent_invoice_id: InvoiceId | None = None
+    """Set on a corrective invoice: the cancelled invoice this one replaces
+    ("cancels and replaces"). The original is credited in full by a credit note."""
 
     payment_disputed_at: datetime | None = None
     """When a dispute or chargeback first took money still lost on this invoice's payments. The

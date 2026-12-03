@@ -23,3 +23,17 @@ class UpdateAddOnRequest(BaseModel):
     price_id: PriceId | None | Unset = UNSET
 
     self_serviceable: bool | None | Unset = UNSET
+
+
+class UpdateAddOnRequestParam(t.TypedDict, total=False):
+    """The JSON of :class:`UpdateAddOnRequest` as a dict, keyed by its JSON names: methods take either."""
+
+    description: str | None
+
+    max_instances_per_subscription: int | None
+
+    name: str | None
+
+    price_id: PriceId | None
+
+    self_serviceable: bool | None

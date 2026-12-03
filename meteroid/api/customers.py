@@ -16,13 +16,15 @@ from ..models import (
     CustomerListResponse,
     CustomerPatchRequest,
     CustomerPortalScope,
+    CustomerPortalScopeLiteral,
     CustomerPortalTokenRequest,
     CustomerPortalTokenResponse,
     CustomerType,
     CustomerTypeLiteral,
     CustomerUpdateRequest,
     CustomTaxRate,
-    EffectiveEntitlementListResponse,
+    ElectronicAddress,
+    EntitlementSnapshot,
     InvoicingEntityId,
     ShippingAddress,
 )
@@ -43,8 +45,17 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        AddressParam,
+        CustomTaxRateParam,
+        ElectronicAddressParam,
+        ShippingAddressParam,
+    )
 
 
 class AsyncCustomers(ApiBaseAsync):
@@ -73,7 +84,8 @@ class AsyncCustomers(ApiBaseAsync):
 
         :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `email`, `alias`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
         :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param per_page: Number of items per page
+        :param archived: Flattened into the list's query, a value reads as text: parsed from it."""
 
         async def fetch(page_param: int | None) -> CustomerListResponse:
             response = await self._request(
@@ -115,15 +127,19 @@ class AsyncCustomers(ApiBaseAsync):
     async def create(
         self,
         *,
-        currency: Currency | CurrencyLiteral,
         alias: str | None | Unset = UNSET,
-        billing_address: Address | None | Unset = UNSET,
+        billing_address: Address | AddressParam | None | Unset = UNSET,
         billing_email: str | None | Unset = UNSET,
         buyer_reference: str | None | Unset = UNSET,
         connected_account_id: str | None | Unset = UNSET,
+        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         custom_properties: t.Any = None,
-        custom_taxes: builtins.list[CustomTaxRate] | None = None,
+        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam] | None = None,
         customer_type: CustomerType | CustomerTypeLiteral | None = None,
+        electronic_address: ElectronicAddress
+        | ElectronicAddressParam
+        | None
+        | Unset = UNSET,
         exemption_reason: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
         invoicing_emails: builtins.list[str] | None = None,
@@ -135,7 +151,9 @@ class AsyncCustomers(ApiBaseAsync):
         name: str | None = None,
         phone: str | None | Unset = UNSET,
         preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | None | Unset = UNSET,
+        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
+        signup_product_family_id: str | None | Unset = UNSET,
+        subscribe_to_signup_plan: bool | None = None,
         vat_number: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -146,13 +164,16 @@ class AsyncCustomers(ApiBaseAsync):
         """Create customer
 
         :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
+        :param currency: One of the tenant's currencies. Omitted: the first subscription, invoice or wallet credit sets it.
         :param custom_properties: User-defined custom property values, keyed by definition `key`. Validated against the tenant's `CUSTOMER` property definitions. Omit to leave unset.
         :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
+        :param electronic_address: BT-49 — where the buyer receives e-invoices.
         :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
         :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
         :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
         :param name: Required for `COMPANY`. Ignored for `INDIVIDUAL`: derived from `first_name` + `last_name`.
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. The first one the renderer has a template for wins, so an unsupported entry alongside a supported one just falls through; a list of only unsupported ones is rejected."""
+        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. The first one the renderer has a template for wins, so an unsupported entry alongside a supported one just falls through; a list of only unsupported ones is rejected.
+        :param subscribe_to_signup_plan: Subscribes the customer to the sign-up plan of `signup_product_family_id`, or of the only product line that has one. Needs the customer portal's self-service."""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -164,10 +185,11 @@ class AsyncCustomers(ApiBaseAsync):
                         billing_email=billing_email,
                         buyer_reference=buyer_reference,
                         connected_account_id=connected_account_id,
-                        currency=t.cast("Currency", currency),
+                        currency=currency,
                         custom_properties=custom_properties,
                         custom_taxes=custom_taxes,
-                        customer_type=t.cast("CustomerType | None", customer_type),
+                        customer_type=customer_type,
+                        electronic_address=electronic_address,
                         exemption_reason=exemption_reason,
                         first_name=first_name,
                         invoicing_emails=invoicing_emails,
@@ -180,6 +202,8 @@ class AsyncCustomers(ApiBaseAsync):
                         phone=phone,
                         preferred_locales=preferred_locales,
                         shipping_address=shipping_address,
+                        signup_product_family_id=signup_product_family_id,
+                        subscribe_to_signup_plan=subscribe_to_signup_plan,
                         vat_number=vat_number,
                     ),
                     CustomerCreateRequest,
@@ -232,16 +256,20 @@ class AsyncCustomers(ApiBaseAsync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | CurrencyLiteral,
-        custom_taxes: builtins.list[CustomTaxRate],
+        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam],
         invoicing_emails: builtins.list[str],
         invoicing_entity_id: InvoicingEntityId,
         alias: str | None | Unset = UNSET,
-        billing_address: Address | None | Unset = UNSET,
+        billing_address: Address | AddressParam | None | Unset = UNSET,
         billing_email: str | None | Unset = UNSET,
         buyer_reference: str | None | Unset = UNSET,
+        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         custom_properties: t.Any = None,
         customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
+        electronic_address: ElectronicAddress
+        | ElectronicAddressParam
+        | None
+        | Unset = UNSET,
         exemption_reason: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
         invoicing_language: str | None | Unset = UNSET,
@@ -251,7 +279,7 @@ class AsyncCustomers(ApiBaseAsync):
         name: str | None = None,
         phone: str | None | Unset = UNSET,
         preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | None | Unset = UNSET,
+        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
         vat_number: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -262,7 +290,10 @@ class AsyncCustomers(ApiBaseAsync):
         """Update customer
 
         :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
+        :param currency: Omit to keep the stored value. Fixed once the customer has a live subscription, a finalized invoice or credits in it; never removed.
         :param custom_properties: User-defined custom property values (full replace). Omit to leave unchanged.
+        :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country. Omit to keep the stored type — a full replace never silently reclassifies a customer.
+        :param electronic_address: BT-49 — where the buyer receives e-invoices. A full replace: omit it to clear it.
         :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
         :param first_name: Omit to keep the stored value (a full replace does not blank a person's name).
         :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
@@ -282,12 +313,11 @@ class AsyncCustomers(ApiBaseAsync):
                         billing_address=billing_address,
                         billing_email=billing_email,
                         buyer_reference=buyer_reference,
-                        currency=t.cast("Currency", currency),
+                        currency=currency,
                         custom_properties=custom_properties,
                         custom_taxes=custom_taxes,
-                        customer_type=t.cast(
-                            "CustomerType | None | Unset", customer_type
-                        ),
+                        customer_type=customer_type,
+                        electronic_address=electronic_address,
                         exemption_reason=exemption_reason,
                         first_name=first_name,
                         invoicing_emails=invoicing_emails,
@@ -352,13 +382,19 @@ class AsyncCustomers(ApiBaseAsync):
         id_or_alias: str,
         *,
         alias: str | None | Unset = UNSET,
-        billing_address: Address | None | Unset = UNSET,
+        billing_address: Address | AddressParam | None | Unset = UNSET,
         billing_email: str | None | Unset = UNSET,
         buyer_reference: str | None | Unset = UNSET,
         currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         custom_properties: t.Any = None,
-        custom_taxes: builtins.list[CustomTaxRate] | None | Unset = UNSET,
+        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam]
+        | None
+        | Unset = UNSET,
         customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
+        electronic_address: ElectronicAddress
+        | ElectronicAddressParam
+        | None
+        | Unset = UNSET,
         exemption_reason: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
         invoicing_emails: builtins.list[str] | None | Unset = UNSET,
@@ -370,7 +406,7 @@ class AsyncCustomers(ApiBaseAsync):
         name: str | None | Unset = UNSET,
         phone: str | None | Unset = UNSET,
         preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | None | Unset = UNSET,
+        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
         vat_number: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -384,6 +420,7 @@ class AsyncCustomers(ApiBaseAsync):
 
         :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
         :param custom_properties: Partial update of custom property values (merge; send a key with `null` to remove it). Omit to leave unchanged.
+        :param electronic_address: BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty `scheme` and `value` clear it.
         :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
         :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
         :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
@@ -401,12 +438,11 @@ class AsyncCustomers(ApiBaseAsync):
                         billing_address=billing_address,
                         billing_email=billing_email,
                         buyer_reference=buyer_reference,
-                        currency=t.cast("Currency | None | Unset", currency),
+                        currency=currency,
                         custom_properties=custom_properties,
                         custom_taxes=custom_taxes,
-                        customer_type=t.cast(
-                            "CustomerType | None | Unset", customer_type
-                        ),
+                        customer_type=customer_type,
+                        electronic_address=electronic_address,
                         exemption_reason=exemption_reason,
                         first_name=first_name,
                         invoicing_emails=invoicing_emails,
@@ -439,19 +475,39 @@ class AsyncCustomers(ApiBaseAsync):
         self,
         id_or_alias: str,
         *,
+        resources: dict[str, str] | None = None,
+        if_none_match: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> EffectiveEntitlementListResponse:
-        """List customer entitlements"""
+    ) -> EntitlementSnapshot:
+        """List customer entitlements
+
+        Every feature with a row in force, with its levels: the customer, and the resource named by
+        `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
+        back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
+        has no `used`, and the warning `usage_unavailable`.
+
+        :param resources: At most one resource, as `resources[<key>]=<value>`
+        :param if_none_match: The `ETag` of a previous answer"""
         response = await self._request(
             ApiRequest(
                 method="get",
                 path="/api/v1/customers/{id_or_alias}/entitlements",
                 path_params={
                     "id_or_alias": id_or_alias,
+                },
+                query_params=serialize_query_params(
+                    {
+                        "resources": resources,
+                    },
+                    structured=("resources",),
+                    deep_object=("resources",),
+                ),
+                header_params={
+                    "If-None-Match": header_value(if_none_match),
                 },
                 error_types={
                     "default": _models.RestErrorResponse,
@@ -463,14 +519,18 @@ class AsyncCustomers(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, EffectiveEntitlementListResponse)
+        return decode_response(response, EntitlementSnapshot)
 
     async def create_portal_token(
         self,
         id_or_alias: str,
         *,
+        attributes: dict[str, str] | None | Unset = UNSET,
         expires_in_seconds: int | None | Unset = UNSET,
-        scopes: builtins.list[CustomerPortalScope] | None | Unset = UNSET,
+        resources: dict[str, str] | None | Unset = UNSET,
+        scopes: t.Sequence[CustomerPortalScope | CustomerPortalScopeLiteral]
+        | None
+        | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -483,7 +543,9 @@ class AsyncCustomers(ApiBaseAsync):
         token of an earlier call with the same scopes, with up to 10% less lifetime: rely on `expires_at`.
         The token can be used to access invoices, payment methods, and other portal features.
 
+        :param attributes: Attributes of that resource the token asserts, e.g. `{"site.environment": "staging"}`.
         :param expires_in_seconds: Token lifetime in seconds. Defaults to 86400 (24 hours). Must be between 60 and 2592000 (30 days).
+        :param resources: The one resource the token's entitlement checks are for, by one of its type's keys, e.g. `{"site_id": "s1"}`. The client API refuses any other; without it, the customer only.
         :param scopes: Scopes granted to the token. Defaults to `["read", "manage"]`. Use `["read"]` for tokens that only read billing state, e.g. to gate features in a browser."""
         response = await self._request(
             ApiRequest(
@@ -494,7 +556,9 @@ class AsyncCustomers(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     CustomerPortalTokenRequest(
+                        attributes=attributes,
                         expires_in_seconds=expires_in_seconds,
+                        resources=resources,
                         scopes=scopes,
                     ),
                     CustomerPortalTokenRequest,
@@ -586,7 +650,8 @@ class Customers(ApiBaseSync):
 
         :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `email`, `alias`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
         :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param per_page: Number of items per page
+        :param archived: Flattened into the list's query, a value reads as text: parsed from it."""
 
         def fetch(page_param: int | None) -> CustomerListResponse:
             response = self._request(
@@ -626,15 +691,19 @@ class Customers(ApiBaseSync):
     def create(
         self,
         *,
-        currency: Currency | CurrencyLiteral,
         alias: str | None | Unset = UNSET,
-        billing_address: Address | None | Unset = UNSET,
+        billing_address: Address | AddressParam | None | Unset = UNSET,
         billing_email: str | None | Unset = UNSET,
         buyer_reference: str | None | Unset = UNSET,
         connected_account_id: str | None | Unset = UNSET,
+        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         custom_properties: t.Any = None,
-        custom_taxes: builtins.list[CustomTaxRate] | None = None,
+        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam] | None = None,
         customer_type: CustomerType | CustomerTypeLiteral | None = None,
+        electronic_address: ElectronicAddress
+        | ElectronicAddressParam
+        | None
+        | Unset = UNSET,
         exemption_reason: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
         invoicing_emails: builtins.list[str] | None = None,
@@ -646,7 +715,9 @@ class Customers(ApiBaseSync):
         name: str | None = None,
         phone: str | None | Unset = UNSET,
         preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | None | Unset = UNSET,
+        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
+        signup_product_family_id: str | None | Unset = UNSET,
+        subscribe_to_signup_plan: bool | None = None,
         vat_number: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -657,13 +728,16 @@ class Customers(ApiBaseSync):
         """Create customer
 
         :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
+        :param currency: One of the tenant's currencies. Omitted: the first subscription, invoice or wallet credit sets it.
         :param custom_properties: User-defined custom property values, keyed by definition `key`. Validated against the tenant's `CUSTOMER` property definitions. Omit to leave unset.
         :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
+        :param electronic_address: BT-49 — where the buyer receives e-invoices.
         :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
         :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
         :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
         :param name: Required for `COMPANY`. Ignored for `INDIVIDUAL`: derived from `first_name` + `last_name`.
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. The first one the renderer has a template for wins, so an unsupported entry alongside a supported one just falls through; a list of only unsupported ones is rejected."""
+        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. The first one the renderer has a template for wins, so an unsupported entry alongside a supported one just falls through; a list of only unsupported ones is rejected.
+        :param subscribe_to_signup_plan: Subscribes the customer to the sign-up plan of `signup_product_family_id`, or of the only product line that has one. Needs the customer portal's self-service."""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -675,10 +749,11 @@ class Customers(ApiBaseSync):
                         billing_email=billing_email,
                         buyer_reference=buyer_reference,
                         connected_account_id=connected_account_id,
-                        currency=t.cast("Currency", currency),
+                        currency=currency,
                         custom_properties=custom_properties,
                         custom_taxes=custom_taxes,
-                        customer_type=t.cast("CustomerType | None", customer_type),
+                        customer_type=customer_type,
+                        electronic_address=electronic_address,
                         exemption_reason=exemption_reason,
                         first_name=first_name,
                         invoicing_emails=invoicing_emails,
@@ -691,6 +766,8 @@ class Customers(ApiBaseSync):
                         phone=phone,
                         preferred_locales=preferred_locales,
                         shipping_address=shipping_address,
+                        signup_product_family_id=signup_product_family_id,
+                        subscribe_to_signup_plan=subscribe_to_signup_plan,
                         vat_number=vat_number,
                     ),
                     CustomerCreateRequest,
@@ -743,16 +820,20 @@ class Customers(ApiBaseSync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | CurrencyLiteral,
-        custom_taxes: builtins.list[CustomTaxRate],
+        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam],
         invoicing_emails: builtins.list[str],
         invoicing_entity_id: InvoicingEntityId,
         alias: str | None | Unset = UNSET,
-        billing_address: Address | None | Unset = UNSET,
+        billing_address: Address | AddressParam | None | Unset = UNSET,
         billing_email: str | None | Unset = UNSET,
         buyer_reference: str | None | Unset = UNSET,
+        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         custom_properties: t.Any = None,
         customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
+        electronic_address: ElectronicAddress
+        | ElectronicAddressParam
+        | None
+        | Unset = UNSET,
         exemption_reason: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
         invoicing_language: str | None | Unset = UNSET,
@@ -762,7 +843,7 @@ class Customers(ApiBaseSync):
         name: str | None = None,
         phone: str | None | Unset = UNSET,
         preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | None | Unset = UNSET,
+        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
         vat_number: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -773,7 +854,10 @@ class Customers(ApiBaseSync):
         """Update customer
 
         :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
+        :param currency: Omit to keep the stored value. Fixed once the customer has a live subscription, a finalized invoice or credits in it; never removed.
         :param custom_properties: User-defined custom property values (full replace). Omit to leave unchanged.
+        :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country. Omit to keep the stored type — a full replace never silently reclassifies a customer.
+        :param electronic_address: BT-49 — where the buyer receives e-invoices. A full replace: omit it to clear it.
         :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
         :param first_name: Omit to keep the stored value (a full replace does not blank a person's name).
         :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
@@ -793,12 +877,11 @@ class Customers(ApiBaseSync):
                         billing_address=billing_address,
                         billing_email=billing_email,
                         buyer_reference=buyer_reference,
-                        currency=t.cast("Currency", currency),
+                        currency=currency,
                         custom_properties=custom_properties,
                         custom_taxes=custom_taxes,
-                        customer_type=t.cast(
-                            "CustomerType | None | Unset", customer_type
-                        ),
+                        customer_type=customer_type,
+                        electronic_address=electronic_address,
                         exemption_reason=exemption_reason,
                         first_name=first_name,
                         invoicing_emails=invoicing_emails,
@@ -863,13 +946,19 @@ class Customers(ApiBaseSync):
         id_or_alias: str,
         *,
         alias: str | None | Unset = UNSET,
-        billing_address: Address | None | Unset = UNSET,
+        billing_address: Address | AddressParam | None | Unset = UNSET,
         billing_email: str | None | Unset = UNSET,
         buyer_reference: str | None | Unset = UNSET,
         currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         custom_properties: t.Any = None,
-        custom_taxes: builtins.list[CustomTaxRate] | None | Unset = UNSET,
+        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam]
+        | None
+        | Unset = UNSET,
         customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
+        electronic_address: ElectronicAddress
+        | ElectronicAddressParam
+        | None
+        | Unset = UNSET,
         exemption_reason: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
         invoicing_emails: builtins.list[str] | None | Unset = UNSET,
@@ -881,7 +970,7 @@ class Customers(ApiBaseSync):
         name: str | None | Unset = UNSET,
         phone: str | None | Unset = UNSET,
         preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | None | Unset = UNSET,
+        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
         vat_number: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -895,6 +984,7 @@ class Customers(ApiBaseSync):
 
         :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
         :param custom_properties: Partial update of custom property values (merge; send a key with `null` to remove it). Omit to leave unchanged.
+        :param electronic_address: BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty `scheme` and `value` clear it.
         :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
         :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
         :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
@@ -912,12 +1002,11 @@ class Customers(ApiBaseSync):
                         billing_address=billing_address,
                         billing_email=billing_email,
                         buyer_reference=buyer_reference,
-                        currency=t.cast("Currency | None | Unset", currency),
+                        currency=currency,
                         custom_properties=custom_properties,
                         custom_taxes=custom_taxes,
-                        customer_type=t.cast(
-                            "CustomerType | None | Unset", customer_type
-                        ),
+                        customer_type=customer_type,
+                        electronic_address=electronic_address,
                         exemption_reason=exemption_reason,
                         first_name=first_name,
                         invoicing_emails=invoicing_emails,
@@ -950,19 +1039,39 @@ class Customers(ApiBaseSync):
         self,
         id_or_alias: str,
         *,
+        resources: dict[str, str] | None = None,
+        if_none_match: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> EffectiveEntitlementListResponse:
-        """List customer entitlements"""
+    ) -> EntitlementSnapshot:
+        """List customer entitlements
+
+        Every feature with a row in force, with its levels: the customer, and the resource named by
+        `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
+        back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
+        has no `used`, and the warning `usage_unavailable`.
+
+        :param resources: At most one resource, as `resources[<key>]=<value>`
+        :param if_none_match: The `ETag` of a previous answer"""
         response = self._request(
             ApiRequest(
                 method="get",
                 path="/api/v1/customers/{id_or_alias}/entitlements",
                 path_params={
                     "id_or_alias": id_or_alias,
+                },
+                query_params=serialize_query_params(
+                    {
+                        "resources": resources,
+                    },
+                    structured=("resources",),
+                    deep_object=("resources",),
+                ),
+                header_params={
+                    "If-None-Match": header_value(if_none_match),
                 },
                 error_types={
                     "default": _models.RestErrorResponse,
@@ -974,14 +1083,18 @@ class Customers(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, EffectiveEntitlementListResponse)
+        return decode_response(response, EntitlementSnapshot)
 
     def create_portal_token(
         self,
         id_or_alias: str,
         *,
+        attributes: dict[str, str] | None | Unset = UNSET,
         expires_in_seconds: int | None | Unset = UNSET,
-        scopes: builtins.list[CustomerPortalScope] | None | Unset = UNSET,
+        resources: dict[str, str] | None | Unset = UNSET,
+        scopes: t.Sequence[CustomerPortalScope | CustomerPortalScopeLiteral]
+        | None
+        | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -994,7 +1107,9 @@ class Customers(ApiBaseSync):
         token of an earlier call with the same scopes, with up to 10% less lifetime: rely on `expires_at`.
         The token can be used to access invoices, payment methods, and other portal features.
 
+        :param attributes: Attributes of that resource the token asserts, e.g. `{"site.environment": "staging"}`.
         :param expires_in_seconds: Token lifetime in seconds. Defaults to 86400 (24 hours). Must be between 60 and 2592000 (30 days).
+        :param resources: The one resource the token's entitlement checks are for, by one of its type's keys, e.g. `{"site_id": "s1"}`. The client API refuses any other; without it, the customer only.
         :param scopes: Scopes granted to the token. Defaults to `["read", "manage"]`. Use `["read"]` for tokens that only read billing state, e.g. to gate features in a browser."""
         response = self._request(
             ApiRequest(
@@ -1005,7 +1120,9 @@ class Customers(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     CustomerPortalTokenRequest(
+                        attributes=attributes,
                         expires_in_seconds=expires_in_seconds,
+                        resources=resources,
                         scopes=scopes,
                     ),
                     CustomerPortalTokenRequest,

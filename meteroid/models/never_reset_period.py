@@ -12,3 +12,9 @@ class NeverResetPeriod(BaseModel):
     """Never resets — counts all usage since the subscription was activated."""
 
     type: t.Literal["NEVER"] = "NEVER"
+
+
+class NeverResetPeriodParam(t.TypedDict):
+    """The JSON of :class:`NeverResetPeriod` as a dict, keyed by its JSON names: methods take either."""
+
+    type: t.Literal["NEVER"]

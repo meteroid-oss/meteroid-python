@@ -27,7 +27,7 @@ class AddOnsTest(unittest.TestCase):
             client.add_ons.create,
             body=decode(
                 CreateAddOnRequest,
-                '{"name":"sample","price_id":"price_id_44","product_id":"product_id_47"}',
+                '{"name":"sample","price_id":"price_id_47","product_id":"product_id_90"}',
             ),
         )
         self.assertEqual(requests, ["POST /api/v1/addons"])

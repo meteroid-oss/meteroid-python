@@ -14,8 +14,6 @@ if t.TYPE_CHECKING:
 class CustomerEventData(BaseModel):
     """The `CustomerEventData` object."""
 
-    currency: str
-
     custom_properties: t.Any
     """User-defined custom property values, keyed by definition key."""
 
@@ -28,5 +26,8 @@ class CustomerEventData(BaseModel):
     alias: str | None = None
 
     billing_email: str | None = None
+
+    currency: str | None = None
+    """Absent until the customer's first subscription, invoice or wallet credit."""
 
     phone: str | None = None

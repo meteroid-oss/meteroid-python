@@ -23,3 +23,6 @@ class UsageFee(BaseModel):
     type: t.Literal["USAGE"] = "USAGE"
 
     credit_unit: FeeCreditUnit | None = None
+    """Set when the usage is priced in a credit unit: the model's amounts are then numbers of
+    credits, drawn from the customer's balance in that unit before anything is billed in
+    money. Taken from the plan; read-only here."""

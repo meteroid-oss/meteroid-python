@@ -30,6 +30,9 @@ from .credit_units_prices import (
     CreditUnitsPricesWithRawResponse,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncCreditUnits(ApiBaseAsync):
     """Credit units API, for asyncio."""
@@ -101,7 +104,7 @@ class AsyncCreditUnits(ApiBaseAsync):
         `credit_unit`, grant it with a credit pack or a credit grant, and sell it with a top-up once
         it has a `product_id` and a selling price.
 
-        :param code: Immutable once created: 4 to 16 characters, A-Z/0-9/_, starting with a letter. Never an ISO currency code (those are always 3 letters).
+        :param code: Immutable once created: 4 to 64 characters, A-Z/0-9/_, starting with a letter. Never an ISO currency code (those are always 3 letters).
         :param name: Singular display name, 1 to 64 characters, e.g. "Credit".
         :param plural_name: Plural display name, 1 to 64 characters, e.g. "Credits".
         :param precision: Immutable once created: 0 to 6.
@@ -306,7 +309,7 @@ class CreditUnits(ApiBaseSync):
         `credit_unit`, grant it with a credit pack or a credit grant, and sell it with a top-up once
         it has a `product_id` and a selling price.
 
-        :param code: Immutable once created: 4 to 16 characters, A-Z/0-9/_, starting with a letter. Never an ISO currency code (those are always 3 letters).
+        :param code: Immutable once created: 4 to 64 characters, A-Z/0-9/_, starting with a letter. Never an ISO currency code (those are always 3 letters).
         :param name: Singular display name, 1 to 64 characters, e.g. "Credit".
         :param plural_name: Plural display name, 1 to 64 characters, e.g. "Credits".
         :param precision: Immutable once created: 0 to 6.

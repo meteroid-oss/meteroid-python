@@ -24,6 +24,9 @@ from .common import (
     serialize_form_body,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncOauth(ApiBaseAsync):
     """Oauth API, for asyncio."""
@@ -44,6 +47,8 @@ class AsyncOauth(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> TokenIntrospectionResponse:
         """Introspect token
+
+        Plan feature.
 
         Token introspection endpoint (RFC 7662). Requires client credentials
         via HTTP Basic auth.
@@ -87,6 +92,8 @@ class AsyncOauth(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> None:
         """Revoke token
+
+        Plan feature.
 
         Token revocation endpoint (RFC 7009). Always returns 200 per spec.
         Requires client credentials via HTTP Basic auth.
@@ -136,6 +143,8 @@ class AsyncOauth(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> TokenResponse:
         """Exchange tokens
+
+        Plan feature.
 
         OAuth 2.0 token endpoint. Supports two grant types:
         - `authorization_code`: Exchange an authorization code for tokens
@@ -213,6 +222,8 @@ class Oauth(ApiBaseSync):
     ) -> TokenIntrospectionResponse:
         """Introspect token
 
+        Plan feature.
+
         Token introspection endpoint (RFC 7662). Requires client credentials
         via HTTP Basic auth.
 
@@ -255,6 +266,8 @@ class Oauth(ApiBaseSync):
         max_retries: int | None = None,
     ) -> None:
         """Revoke token
+
+        Plan feature.
 
         Token revocation endpoint (RFC 7009). Always returns 200 per spec.
         Requires client credentials via HTTP Basic auth.
@@ -304,6 +317,8 @@ class Oauth(ApiBaseSync):
         max_retries: int | None = None,
     ) -> TokenResponse:
         """Exchange tokens
+
+        Plan feature.
 
         OAuth 2.0 token endpoint. Supports two grant types:
         - `authorization_code`: Exchange an authorization code for tokens

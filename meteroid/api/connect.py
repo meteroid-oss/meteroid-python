@@ -27,6 +27,9 @@ from .common import (
     decode_response,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncConnect(ApiBaseAsync):
     """Connect API, for asyncio."""
@@ -46,6 +49,8 @@ class AsyncConnect(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> ConnectedAccountsResponse:
         """List connected accounts
+
+        Plan feature.
 
         List all connected accounts for this platform."""
         response = await self._request(
@@ -81,6 +86,8 @@ class AsyncConnect(ApiBaseAsync):
     ) -> CreateConnectedAccountResponse:
         """Create connected account
 
+        Plan feature.
+
         Create a new pending connected account (Express flow). Returns the
         account and an onboarding link for the user to complete setup."""
         response = await self._request(
@@ -92,7 +99,7 @@ class AsyncConnect(ApiBaseAsync):
                         country=country,
                         email=email,
                         metadata=metadata,
-                        mode=t.cast("OnboardingMode | None | Unset", mode),
+                        mode=mode,
                         organization_name=organization_name,
                         redirect_url=redirect_url,
                     ),
@@ -121,6 +128,8 @@ class AsyncConnect(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> ConnectedAccount:
         """Get connected account
+
+        Plan feature.
 
         Retrieve a connected account by ID."""
         response = await self._request(
@@ -154,6 +163,8 @@ class AsyncConnect(ApiBaseAsync):
     ) -> None:
         """Disconnect account
 
+        Plan feature.
+
         Revoke a connected account. All associated tokens are invalidated."""
         await self._request(
             ApiRequest(
@@ -185,6 +196,8 @@ class AsyncConnect(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> OnboardingLinkResponse:
         """Create onboarding link
+
+        Plan feature.
 
         Generate a new onboarding link for a connected account. Any existing
         unused link is invalidated. The link expires after a configured duration."""
@@ -254,6 +267,8 @@ class Connect(ApiBaseSync):
     ) -> ConnectedAccountsResponse:
         """List connected accounts
 
+        Plan feature.
+
         List all connected accounts for this platform."""
         response = self._request(
             ApiRequest(
@@ -288,6 +303,8 @@ class Connect(ApiBaseSync):
     ) -> CreateConnectedAccountResponse:
         """Create connected account
 
+        Plan feature.
+
         Create a new pending connected account (Express flow). Returns the
         account and an onboarding link for the user to complete setup."""
         response = self._request(
@@ -299,7 +316,7 @@ class Connect(ApiBaseSync):
                         country=country,
                         email=email,
                         metadata=metadata,
-                        mode=t.cast("OnboardingMode | None | Unset", mode),
+                        mode=mode,
                         organization_name=organization_name,
                         redirect_url=redirect_url,
                     ),
@@ -328,6 +345,8 @@ class Connect(ApiBaseSync):
         max_retries: int | None = None,
     ) -> ConnectedAccount:
         """Get connected account
+
+        Plan feature.
 
         Retrieve a connected account by ID."""
         response = self._request(
@@ -361,6 +380,8 @@ class Connect(ApiBaseSync):
     ) -> None:
         """Disconnect account
 
+        Plan feature.
+
         Revoke a connected account. All associated tokens are invalidated."""
         self._request(
             ApiRequest(
@@ -392,6 +413,8 @@ class Connect(ApiBaseSync):
         max_retries: int | None = None,
     ) -> OnboardingLinkResponse:
         """Create onboarding link
+
+        Plan feature.
 
         Generate a new onboarding link for a connected account. Any existing
         unused link is invalidated. The link expires after a configured duration."""

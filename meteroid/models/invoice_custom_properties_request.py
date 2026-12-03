@@ -13,3 +13,9 @@ class InvoiceCustomPropertiesRequest(BaseModel):
     Allowed at any status — custom properties stay editable after the invoice is finalized."""
 
     custom_properties: t.Any
+
+
+class InvoiceCustomPropertiesRequestParam(t.TypedDict):
+    """The JSON of :class:`InvoiceCustomPropertiesRequest` as a dict, keyed by its JSON names: methods take either."""
+
+    custom_properties: t.Any

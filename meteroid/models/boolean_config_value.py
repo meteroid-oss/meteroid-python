@@ -14,3 +14,11 @@ class BooleanConfigValue(BaseModel):
     kind: t.Literal["BOOLEAN"] = "BOOLEAN"
 
     value: bool
+
+
+class BooleanConfigValueParam(t.TypedDict):
+    """The JSON of :class:`BooleanConfigValue` as a dict, keyed by its JSON names: methods take either."""
+
+    kind: t.Literal["BOOLEAN"]
+
+    value: bool

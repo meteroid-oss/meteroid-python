@@ -17,3 +17,11 @@ class MeteredFeatureType(BaseModel):
     metric_id: BillableMetricId
 
     type: t.Literal["METERED"] = "METERED"
+
+
+class MeteredFeatureTypeParam(t.TypedDict):
+    """The JSON of :class:`MeteredFeatureType` as a dict, keyed by its JSON names: methods take either."""
+
+    metric_id: BillableMetricId
+
+    type: t.Literal["METERED"]

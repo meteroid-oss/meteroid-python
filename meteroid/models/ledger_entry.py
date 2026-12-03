@@ -30,11 +30,17 @@ class LedgerEntry(BaseModel):
     credit_grant_id: str
     """The grant the credit moved in or out of."""
 
+    credit_note_id: str | None
+    """The credit note that gave the credit back or took it back."""
+
     effective_at: datetime
     """When the movement took effect; the ledger is ordered by it."""
 
     id: str
     """The entry's id (`wle_…`)."""
+
+    invoice_id: str | None
+    """The invoice the credit was applied to, bought on, or given back by."""
 
     reason: str
     """Why the credit moved, as shown on the ledger."""
@@ -47,13 +53,17 @@ class LedgerEntry(BaseModel):
     movement recorded later with an earlier date shifts the positions after it: identify an
     entry by its `id`."""
 
+    subscription_id: str | None
+    """The subscription the moved credit's grant belongs to; null when it pays any of the
+    customer's subscriptions."""
+
     type: LedgerEntryType
     """What moved the credit."""
 
     cost: CreditCost | None = None
-
-    credit_note_id: str | None = None
-    """The credit note that gave the credit back or took it back."""
+    """The share of its grant's cost this entry moved, signed like `amount`: for credit applied
+    to an invoice it is recognized revenue, for expired credit breakage, for a reversal a
+    refund. Absent when the grant has no cost."""
 
     credit_unit: str | None = None
     """The credit unit (its code) the amounts are in; absent for a currency."""
@@ -62,13 +72,7 @@ class LedgerEntry(BaseModel):
     """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
 
     currency: Currency | None = None
-
-    invoice_id: str | None = None
-    """The invoice the credit was applied to, bought on, or given back by."""
+    """Absent in a credit unit ledger."""
 
     reference: str | None = None
     """Your own reference, e.g. a contract or support ticket."""
-
-    subscription_id: str | None = None
-    """The subscription the moved credit's grant belongs to; null when it pays any of the
-    customer's subscriptions."""

@@ -17,3 +17,13 @@ class ExtraRecurringPricing(BaseModel):
     type: t.Literal["EXTRA_RECURRING"] = "EXTRA_RECURRING"
 
     unit_price: Decimal
+
+
+class ExtraRecurringPricingParam(t.TypedDict):
+    """The JSON of :class:`ExtraRecurringPricing` as a dict, keyed by its JSON names: methods take either."""
+
+    quantity: int
+
+    type: t.Literal["EXTRA_RECURRING"]
+
+    unit_price: Decimal

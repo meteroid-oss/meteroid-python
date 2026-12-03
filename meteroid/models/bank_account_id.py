@@ -2,3 +2,4 @@
 import typing as t
 
 BankAccountId: t.TypeAlias = str
+"""An id in its prefixed form, `ba_` and base62."""

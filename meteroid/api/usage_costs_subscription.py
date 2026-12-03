@@ -9,10 +9,20 @@ from datetime import datetime
 from .. import models as _models
 from ..models import (
     ListSubscriptionUsageCostsGranularity,
+    ListSubscriptionUsageCostsGranularityLiteral,
     UsageCostListResponse,
+    UsageEvent,
     UsageEventListResponse,
 )
 from ..serialization import UNSET, Unset
+from ._pages import (
+    AsyncUsageCostsSubscriptionListEventsPage,
+    UsageCostsSubscriptionListEventsPage,
+)
+from ._pagination import (
+    AsyncPaginator,
+    CursorPaging,
+)
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
     ApiBaseAsync,
@@ -37,7 +47,8 @@ class AsyncUsageCostsSubscription(ApiBaseAsync):
         subscription_id: str,
         *,
         metric: str,
-        granularity: ListSubscriptionUsageCostsGranularity,
+        granularity: ListSubscriptionUsageCostsGranularity
+        | ListSubscriptionUsageCostsGranularityLiteral,
         from_: datetime,
         to: datetime,
         group_by: str | None = None,
@@ -49,9 +60,11 @@ class AsyncUsageCostsSubscription(ApiBaseAsync):
     ) -> UsageCostListResponse:
         """List a subscription's usage costs over time
 
+        Beta: this operation may change in a minor release.
+
         The subscription's usage of one billable metric and what it costs, as for a customer but
-        counting only the events the subscription bills (see its usage filter) and only its own billing
-        periods. The range is at most 93 days.
+        counting only the events the subscription bills (for a subscription for a resource, those
+        attributed to it) and only its own billing periods. The range is at most 93 days.
 
         Beta: the request and response shapes of this endpoint may change before general availability.
 
@@ -87,7 +100,7 @@ class AsyncUsageCostsSubscription(ApiBaseAsync):
         )
         return decode_response(response, UsageCostListResponse)
 
-    async def list_events(
+    def list_events(
         self,
         subscription_id: str,
         *,
@@ -101,8 +114,10 @@ class AsyncUsageCostsSubscription(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> UsageEventListResponse:
+    ) -> AsyncPaginator[UsageEvent, AsyncUsageCostsSubscriptionListEventsPage]:
         """List a subscription's usage events with their cost
+
+        Beta: this operation may change in a minor release.
 
         The events of one billable metric that the subscription bills, oldest first: with a usage
         filter, only the customer's events matching it; without, those no other subscription's filter
@@ -115,33 +130,45 @@ class AsyncUsageCostsSubscription(ApiBaseAsync):
         :param to: End of the range, exclusive. At most 93 days after `from`.
         :param cursor: The `next_cursor` of the previous page.
         :param limit: Page size, 100 by default and 500 at most."""
-        response = await self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/usage/subscription/{subscription_id}/events",
-                path_params={
-                    "subscription_id": subscription_id,
-                },
-                query_params=serialize_query_params(
-                    {
-                        "metric": metric,
-                        "from": from_,
-                        "to": to,
-                        "cursor": cursor,
-                        "limit": limit,
+
+        async def fetch(page_param: str | None) -> UsageEventListResponse:
+            response = await self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v1/usage/subscription/{subscription_id}/events",
+                    path_params={
+                        "subscription_id": subscription_id,
                     },
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
+                    query_params=serialize_query_params(
+                        {
+                            "metric": metric,
+                            "from": from_,
+                            "to": to,
+                            "cursor": page_param,
+                            "limit": limit,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.RestErrorResponse,
+                    },
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
+            )
+            return decode_response(response, UsageEventListResponse)
+
+        paging = CursorPaging[UsageEventListResponse, UsageEvent](
+            items=lambda body: body.data,
+            next_cursor=lambda body: body.next_cursor,
+        )
+        return AsyncPaginator(
+            lambda: AsyncUsageCostsSubscriptionListEventsPage._first(
+                fetch, cursor, paging
             )
         )
-        return decode_response(response, UsageEventListResponse)
 
 
 class AsyncUsageCostsSubscriptionWithRawResponse:
@@ -165,7 +192,8 @@ class UsageCostsSubscription(ApiBaseSync):
         subscription_id: str,
         *,
         metric: str,
-        granularity: ListSubscriptionUsageCostsGranularity,
+        granularity: ListSubscriptionUsageCostsGranularity
+        | ListSubscriptionUsageCostsGranularityLiteral,
         from_: datetime,
         to: datetime,
         group_by: str | None = None,
@@ -177,9 +205,11 @@ class UsageCostsSubscription(ApiBaseSync):
     ) -> UsageCostListResponse:
         """List a subscription's usage costs over time
 
+        Beta: this operation may change in a minor release.
+
         The subscription's usage of one billable metric and what it costs, as for a customer but
-        counting only the events the subscription bills (see its usage filter) and only its own billing
-        periods. The range is at most 93 days.
+        counting only the events the subscription bills (for a subscription for a resource, those
+        attributed to it) and only its own billing periods. The range is at most 93 days.
 
         Beta: the request and response shapes of this endpoint may change before general availability.
 
@@ -229,8 +259,10 @@ class UsageCostsSubscription(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> UsageEventListResponse:
+    ) -> UsageCostsSubscriptionListEventsPage:
         """List a subscription's usage events with their cost
+
+        Beta: this operation may change in a minor release.
 
         The events of one billable metric that the subscription bills, oldest first: with a usage
         filter, only the customer's events matching it; without, those no other subscription's filter
@@ -243,33 +275,41 @@ class UsageCostsSubscription(ApiBaseSync):
         :param to: End of the range, exclusive. At most 93 days after `from`.
         :param cursor: The `next_cursor` of the previous page.
         :param limit: Page size, 100 by default and 500 at most."""
-        response = self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/usage/subscription/{subscription_id}/events",
-                path_params={
-                    "subscription_id": subscription_id,
-                },
-                query_params=serialize_query_params(
-                    {
-                        "metric": metric,
-                        "from": from_,
-                        "to": to,
-                        "cursor": cursor,
-                        "limit": limit,
+
+        def fetch(page_param: str | None) -> UsageEventListResponse:
+            response = self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v1/usage/subscription/{subscription_id}/events",
+                    path_params={
+                        "subscription_id": subscription_id,
                     },
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
+                    query_params=serialize_query_params(
+                        {
+                            "metric": metric,
+                            "from": from_,
+                            "to": to,
+                            "cursor": page_param,
+                            "limit": limit,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.RestErrorResponse,
+                    },
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
             )
+            return decode_response(response, UsageEventListResponse)
+
+        paging = CursorPaging[UsageEventListResponse, UsageEvent](
+            items=lambda body: body.data,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return decode_response(response, UsageEventListResponse)
+        return UsageCostsSubscriptionListEventsPage._first(fetch, cursor, paging)
 
 
 class UsageCostsSubscriptionWithRawResponse:

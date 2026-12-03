@@ -13,3 +13,9 @@ class CreditNoteCustomPropertiesRequest(BaseModel):
     Allowed at any status — custom properties stay editable after the credit note is finalized."""
 
     custom_properties: t.Any
+
+
+class CreditNoteCustomPropertiesRequestParam(t.TypedDict):
+    """The JSON of :class:`CreditNoteCustomPropertiesRequest` as a dict, keyed by its JSON names: methods take either."""
+
+    custom_properties: t.Any

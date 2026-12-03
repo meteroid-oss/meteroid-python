@@ -2,3 +2,4 @@
 import typing as t
 
 BillableMetricId: t.TypeAlias = str
+"""An id in its prefixed form, `bm_` and base62."""

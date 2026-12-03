@@ -14,3 +14,11 @@ class ComponentsScope(BaseModel):
     component_names: list[str]
 
     type: t.Literal["components"] = "components"
+
+
+class ComponentsScopeParam(t.TypedDict):
+    """The JSON of :class:`ComponentsScope` as a dict, keyed by its JSON names: methods take either."""
+
+    component_names: list[str]
+
+    type: t.Literal["components"]

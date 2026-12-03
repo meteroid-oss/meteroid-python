@@ -33,11 +33,15 @@ class CreditFee(BaseModel):
     """Price of one pack, in major units of the subscription currency."""
 
     credit_unit: CreditPackUnit | None = None
+    """The credit unit the pack grants; absent grants the subscription currency."""
 
     expiry: CreditPackExpiry | None = None
+    """How long the granted credit stays spendable; absent never expires. DAY and MONTH run from
+    payment; BILLING_PERIOD ends with the invoiced period."""
 
     once: bool | None = None
     """When true, billed and granted once, on the subscription's first invoice, instead of every
     period."""
 
     rollover: CreditPackRollover | None = None
+    """Included packs only: unspent credit carried once into a new grant when it expires."""

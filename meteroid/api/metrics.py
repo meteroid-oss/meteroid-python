@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-import builtins
 import typing as t
 
 from .. import models as _models
 from ..models import (
+    AttributedTo,
     BillingMetricAggregateEnum,
     BillingMetricAggregateEnumLiteral,
     CreateMetricRequest,
@@ -40,6 +40,13 @@ from .common import (
     decode_response,
     serialize_query_params,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        AttributedToParam,
+        MetricFilterParam,
+        UnitConversionParam,
+    )
 
 
 class AsyncMetrics(ApiBaseAsync):
@@ -115,11 +122,12 @@ class AsyncMetrics(ApiBaseAsync):
         name: str,
         product_family_id: ProductFamilyId,
         aggregation_key: str | None | Unset = UNSET,
+        attributed_to: AttributedTo | AttributedToParam | None = None,
         description: str | None | Unset = UNSET,
-        filters: builtins.list[MetricFilter] | None | Unset = UNSET,
+        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
         product_id: ProductId | None | Unset = UNSET,
         segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
-        unit_conversion: UnitConversion | None | Unset = UNSET,
+        unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
         usage_breakdown_key: str | None | Unset = UNSET,
@@ -144,9 +152,8 @@ class AsyncMetrics(ApiBaseAsync):
                 json_body=to_json_value(
                     CreateMetricRequest(
                         aggregation_key=aggregation_key,
-                        aggregation_type=t.cast(
-                            "BillingMetricAggregateEnum", aggregation_type
-                        ),
+                        aggregation_type=aggregation_type,
+                        attributed_to=attributed_to,
                         code=code,
                         description=description,
                         filters=filters,
@@ -208,11 +215,12 @@ class AsyncMetrics(ApiBaseAsync):
         self,
         metric_id: str,
         *,
+        attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        filters: builtins.list[MetricFilter] | None | Unset = UNSET,
+        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
         segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
-        unit_conversion: UnitConversion | None | Unset = UNSET,
+        unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
         usage_breakdown_key: str | None | Unset = UNSET,
@@ -226,6 +234,7 @@ class AsyncMetrics(ApiBaseAsync):
 
         Partially update metric fields. Code and aggregation_type are immutable.
 
+        :param attributed_to: Absent = unchanged. Refused with 400 once a subscription for a resource prices the metric and is not terminated, or has an invoice that is not void, a draft included: create a new metric instead. Otherwise the customers' drafts are recomputed; finalized invoices stay.
         :param filters: Absent = leave filters untouched; present (even empty) = replace them.
         :param unit_plural: What several units of the metric are called, e.g. `tokens`. See `unit_singular`.
         :param unit_singular: What one unit of the metric is called, e.g. `token`. Send `unit_singular` and `unit_plural` together; omit both to leave the label unchanged, or send both as empty strings to remove it. Trimmed; at most 32 characters.
@@ -239,6 +248,7 @@ class AsyncMetrics(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     UpdateMetricRequest(
+                        attributed_to=attributed_to,
                         description=description,
                         filters=filters,
                         name=name,
@@ -406,11 +416,12 @@ class Metrics(ApiBaseSync):
         name: str,
         product_family_id: ProductFamilyId,
         aggregation_key: str | None | Unset = UNSET,
+        attributed_to: AttributedTo | AttributedToParam | None = None,
         description: str | None | Unset = UNSET,
-        filters: builtins.list[MetricFilter] | None | Unset = UNSET,
+        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
         product_id: ProductId | None | Unset = UNSET,
         segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
-        unit_conversion: UnitConversion | None | Unset = UNSET,
+        unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
         usage_breakdown_key: str | None | Unset = UNSET,
@@ -435,9 +446,8 @@ class Metrics(ApiBaseSync):
                 json_body=to_json_value(
                     CreateMetricRequest(
                         aggregation_key=aggregation_key,
-                        aggregation_type=t.cast(
-                            "BillingMetricAggregateEnum", aggregation_type
-                        ),
+                        aggregation_type=aggregation_type,
+                        attributed_to=attributed_to,
                         code=code,
                         description=description,
                         filters=filters,
@@ -499,11 +509,12 @@ class Metrics(ApiBaseSync):
         self,
         metric_id: str,
         *,
+        attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        filters: builtins.list[MetricFilter] | None | Unset = UNSET,
+        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
         segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
-        unit_conversion: UnitConversion | None | Unset = UNSET,
+        unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
         usage_breakdown_key: str | None | Unset = UNSET,
@@ -517,6 +528,7 @@ class Metrics(ApiBaseSync):
 
         Partially update metric fields. Code and aggregation_type are immutable.
 
+        :param attributed_to: Absent = unchanged. Refused with 400 once a subscription for a resource prices the metric and is not terminated, or has an invoice that is not void, a draft included: create a new metric instead. Otherwise the customers' drafts are recomputed; finalized invoices stay.
         :param filters: Absent = leave filters untouched; present (even empty) = replace them.
         :param unit_plural: What several units of the metric are called, e.g. `tokens`. See `unit_singular`.
         :param unit_singular: What one unit of the metric is called, e.g. `token`. Send `unit_singular` and `unit_plural` together; omit both to leave the label unchanged, or send both as empty strings to remove it. Trimmed; at most 32 characters.
@@ -530,6 +542,7 @@ class Metrics(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     UpdateMetricRequest(
+                        attributed_to=attributed_to,
                         description=description,
                         filters=filters,
                         name=name,

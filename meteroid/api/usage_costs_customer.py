@@ -9,10 +9,20 @@ from datetime import datetime
 from .. import models as _models
 from ..models import (
     ListCustomerUsageCostsGranularity,
+    ListCustomerUsageCostsGranularityLiteral,
     UsageCostListResponse,
+    UsageEvent,
     UsageEventListResponse,
 )
 from ..serialization import UNSET, Unset
+from ._pages import (
+    AsyncUsageCostsCustomerListEventsPage,
+    UsageCostsCustomerListEventsPage,
+)
+from ._pagination import (
+    AsyncPaginator,
+    CursorPaging,
+)
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
     ApiBaseAsync,
@@ -37,7 +47,8 @@ class AsyncUsageCostsCustomer(ApiBaseAsync):
         customer_id: str,
         *,
         metric: str,
-        granularity: ListCustomerUsageCostsGranularity,
+        granularity: ListCustomerUsageCostsGranularity
+        | ListCustomerUsageCostsGranularityLiteral,
         from_: datetime,
         to: datetime,
         group_by: str | None = None,
@@ -48,6 +59,8 @@ class AsyncUsageCostsCustomer(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> UsageCostListResponse:
         """List a customer's usage costs over time
+
+        Beta: this operation may change in a minor release.
 
         A customer's usage of one billable metric and what it costs, per hour, day or month, optionally
         split by an event property, summed across the subscriptions that bill it. Buckets are cut at UTC
@@ -90,7 +103,7 @@ class AsyncUsageCostsCustomer(ApiBaseAsync):
         )
         return decode_response(response, UsageCostListResponse)
 
-    async def list_events(
+    def list_events(
         self,
         customer_id: str,
         *,
@@ -104,8 +117,10 @@ class AsyncUsageCostsCustomer(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> UsageEventListResponse:
+    ) -> AsyncPaginator[UsageEvent, AsyncUsageCostsCustomerListEventsPage]:
         """List a customer's usage events with their cost
+
+        Beta: this operation may change in a minor release.
 
         A customer's events for one billable metric, oldest first, each with the units it adds and what
         they cost at the price in force. The cost is exact for per-unit and matrix pricing and absent
@@ -119,33 +134,43 @@ class AsyncUsageCostsCustomer(ApiBaseAsync):
         :param to: End of the range, exclusive. At most 93 days after `from`.
         :param cursor: The `next_cursor` of the previous page.
         :param limit: Page size, 100 by default and 500 at most."""
-        response = await self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/usage/customer/{customer_id}/events",
-                path_params={
-                    "customer_id": customer_id,
-                },
-                query_params=serialize_query_params(
-                    {
-                        "metric": metric,
-                        "from": from_,
-                        "to": to,
-                        "cursor": cursor,
-                        "limit": limit,
+
+        async def fetch(page_param: str | None) -> UsageEventListResponse:
+            response = await self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v1/usage/customer/{customer_id}/events",
+                    path_params={
+                        "customer_id": customer_id,
                     },
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
+                    query_params=serialize_query_params(
+                        {
+                            "metric": metric,
+                            "from": from_,
+                            "to": to,
+                            "cursor": page_param,
+                            "limit": limit,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.RestErrorResponse,
+                    },
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
             )
+            return decode_response(response, UsageEventListResponse)
+
+        paging = CursorPaging[UsageEventListResponse, UsageEvent](
+            items=lambda body: body.data,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return decode_response(response, UsageEventListResponse)
+        return AsyncPaginator(
+            lambda: AsyncUsageCostsCustomerListEventsPage._first(fetch, cursor, paging)
+        )
 
 
 class AsyncUsageCostsCustomerWithRawResponse:
@@ -169,7 +194,8 @@ class UsageCostsCustomer(ApiBaseSync):
         customer_id: str,
         *,
         metric: str,
-        granularity: ListCustomerUsageCostsGranularity,
+        granularity: ListCustomerUsageCostsGranularity
+        | ListCustomerUsageCostsGranularityLiteral,
         from_: datetime,
         to: datetime,
         group_by: str | None = None,
@@ -180,6 +206,8 @@ class UsageCostsCustomer(ApiBaseSync):
         max_retries: int | None = None,
     ) -> UsageCostListResponse:
         """List a customer's usage costs over time
+
+        Beta: this operation may change in a minor release.
 
         A customer's usage of one billable metric and what it costs, per hour, day or month, optionally
         split by an event property, summed across the subscriptions that bill it. Buckets are cut at UTC
@@ -236,8 +264,10 @@ class UsageCostsCustomer(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> UsageEventListResponse:
+    ) -> UsageCostsCustomerListEventsPage:
         """List a customer's usage events with their cost
+
+        Beta: this operation may change in a minor release.
 
         A customer's events for one billable metric, oldest first, each with the units it adds and what
         they cost at the price in force. The cost is exact for per-unit and matrix pricing and absent
@@ -251,33 +281,41 @@ class UsageCostsCustomer(ApiBaseSync):
         :param to: End of the range, exclusive. At most 93 days after `from`.
         :param cursor: The `next_cursor` of the previous page.
         :param limit: Page size, 100 by default and 500 at most."""
-        response = self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/usage/customer/{customer_id}/events",
-                path_params={
-                    "customer_id": customer_id,
-                },
-                query_params=serialize_query_params(
-                    {
-                        "metric": metric,
-                        "from": from_,
-                        "to": to,
-                        "cursor": cursor,
-                        "limit": limit,
+
+        def fetch(page_param: str | None) -> UsageEventListResponse:
+            response = self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v1/usage/customer/{customer_id}/events",
+                    path_params={
+                        "customer_id": customer_id,
                     },
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
+                    query_params=serialize_query_params(
+                        {
+                            "metric": metric,
+                            "from": from_,
+                            "to": to,
+                            "cursor": page_param,
+                            "limit": limit,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.RestErrorResponse,
+                    },
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
             )
+            return decode_response(response, UsageEventListResponse)
+
+        paging = CursorPaging[UsageEventListResponse, UsageEvent](
+            items=lambda body: body.data,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return decode_response(response, UsageEventListResponse)
+        return UsageCostsCustomerListEventsPage._first(fetch, cursor, paging)
 
 
 class UsageCostsCustomerWithRawResponse:

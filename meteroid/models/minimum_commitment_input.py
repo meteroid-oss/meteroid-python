@@ -7,7 +7,10 @@ import typing as t
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .minimum_commitment_input_scope import MinimumCommitmentInputScope
+    from .minimum_commitment_input_scope import (
+        MinimumCommitmentInputScope,
+        MinimumCommitmentInputScopeParam,
+    )
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -17,4 +20,13 @@ class MinimumCommitmentInput(BaseModel):
     amount: str
     """Decimal string in the plan currency."""
 
-    scope: MinimumCommitmentInputScope
+    scope: MinimumCommitmentInputScope | MinimumCommitmentInputScopeParam
+
+
+class MinimumCommitmentInputParam(t.TypedDict):
+    """The JSON of :class:`MinimumCommitmentInput` as a dict, keyed by its JSON names: methods take either."""
+
+    amount: str
+    """Decimal string in the plan currency."""
+
+    scope: MinimumCommitmentInputScope | MinimumCommitmentInputScopeParam

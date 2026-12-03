@@ -8,21 +8,56 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
+    from .billable_metric_id import BillableMetricId
+    from .billing_metric_aggregate_enum import BillingMetricAggregateEnum
     from .event_id import EventId
     from .event_type import EventType
-    from .metric_event_data import MetricEventData
+    from .metric_segmentation_matrix import MetricSegmentationMatrix
+    from .product_family_id import ProductFamilyId
+    from .product_id import ProductId
+    from .unit_conversion_rounding_enum import UnitConversionRoundingEnum
 
 
 @dataclasses.dataclass(kw_only=True)
 class MetricEvent(BaseModel):
     """The `MetricEvent` object."""
 
-    _FLATTENED: t.ClassVar[tuple[str, ...]] = ("metric_event_data",)
+    aggregation_type: BillingMetricAggregateEnum
 
-    metric_event_data: MetricEventData
+    code: str
+
+    created_at: datetime
+
+    metric_id: BillableMetricId
+
+    name: str
+
+    product_family_id: ProductFamilyId
 
     id: EventId
 
     timestamp: datetime
 
     type: EventType
+
+    aggregation_key: str | None = None
+
+    description: str | None = None
+
+    product_id: ProductId | None = None
+
+    segmentation_matrix: MetricSegmentationMatrix | None = None
+
+    unit_conversion_factor: int | None = None
+
+    unit_conversion_rounding: UnitConversionRoundingEnum | None = None
+
+    unit_plural: str | None = None
+    """What several units of the metric are called, e.g. `tokens`."""
+
+    unit_singular: str | None = None
+    """What one unit of the metric is called, e.g. `token`."""
+
+    usage_breakdown_key: str | None = None
+
+    usage_group_key: str | None = None

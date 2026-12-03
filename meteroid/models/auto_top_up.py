@@ -20,6 +20,9 @@ class AutoTopUp(BaseModel):
     method: AutoTopUpMethod
     """FIXED buys `amount` each time; TO_TARGET buys back up to `target`."""
 
+    payment_method_id: str | None
+    """Absent charges the customer's default payment method."""
+
     status: AutoTopUpStatus
     """ACTIVE, DISABLED (terms kept) or SUSPENDED after repeated failed charges."""
 
@@ -53,9 +56,6 @@ class AutoTopUp(BaseModel):
 
     monthly_cap: int | None = None
     """Most charged in a calendar month (UTC), tax included."""
-
-    payment_method_id: str | None = None
-    """Absent charges the customer's default payment method."""
 
     suspended_at: datetime | None = None
     """Set while SUSPENDED: since when."""

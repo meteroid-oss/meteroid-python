@@ -2,3 +2,4 @@
 import typing as t
 
 CustomerId: t.TypeAlias = str
+"""An id in its prefixed form, `cus_` and base62."""

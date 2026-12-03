@@ -10,8 +10,6 @@ from ..models import (
     BatchJobItemFailureResponse,
     BatchJobListResponse,
     BatchJobResponse,
-    Budget,
-    BudgetListResponse,
     Coupon,
     CouponListResponse,
     CreditGrant,
@@ -40,6 +38,8 @@ from ..models import (
     ProductListResponse,
     Subscription,
     SubscriptionListResponse,
+    UsageEvent,
+    UsageEventListResponse,
     WebhookDelivery,
     WebhookDeliveryListResponse,
 )
@@ -52,8 +52,6 @@ __all__ = [
     "BatchJobsListPage",
     "AsyncBatchJobsListFailuresPage",
     "BatchJobsListFailuresPage",
-    "AsyncBudgetsListPage",
-    "BudgetsListPage",
     "AsyncCouponsListPage",
     "CouponsListPage",
     "AsyncCreditNotesListPage",
@@ -82,6 +80,10 @@ __all__ = [
     "ProductsListPage",
     "AsyncSubscriptionsListPage",
     "SubscriptionsListPage",
+    "AsyncUsageCostsCustomerListEventsPage",
+    "UsageCostsCustomerListEventsPage",
+    "AsyncUsageCostsSubscriptionListEventsPage",
+    "UsageCostsSubscriptionListEventsPage",
     "AsyncWebhookEndpointsEndpointsListDeliveriesPage",
     "WebhookEndpointsEndpointsListDeliveriesPage",
 ]
@@ -119,14 +121,6 @@ class AsyncBatchJobsListFailuresPage(
     BatchJobFailuresResponse,
 ):
     """A page of :class:`BatchJobItemFailureResponse`, and the :class:`BatchJobFailuresResponse` response of its request."""
-
-
-class BudgetsListPage(SyncPage[Budget, BudgetListResponse], BudgetListResponse):
-    """A page of :class:`Budget`, and the :class:`BudgetListResponse` response of its request."""
-
-
-class AsyncBudgetsListPage(AsyncPage[Budget, BudgetListResponse], BudgetListResponse):
-    """A page of :class:`Budget`, and the :class:`BudgetListResponse` response of its request."""
 
 
 class CouponsListPage(SyncPage[Coupon, CouponListResponse], CouponListResponse):
@@ -279,6 +273,30 @@ class AsyncSubscriptionsListPage(
     AsyncPage[Subscription, SubscriptionListResponse], SubscriptionListResponse
 ):
     """A page of :class:`Subscription`, and the :class:`SubscriptionListResponse` response of its request."""
+
+
+class UsageCostsCustomerListEventsPage(
+    SyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+):
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+
+
+class AsyncUsageCostsCustomerListEventsPage(
+    AsyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+):
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+
+
+class UsageCostsSubscriptionListEventsPage(
+    SyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+):
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+
+
+class AsyncUsageCostsSubscriptionListEventsPage(
+    AsyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+):
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
 
 
 class WebhookEndpointsEndpointsListDeliveriesPage(

@@ -12,7 +12,7 @@ class CouponsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_25","plan_ids":["plan_id_47"],"redemption_count":-2147483648,"reusable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+            '{"data":[{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_47","plan_ids":["plan_id_67"],"redemption_count":-2147483648,"reusable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
         )
         call(client.coupons.list)
         self.assertEqual(requests, ["GET /api/v1/coupons"])
@@ -21,7 +21,7 @@ class CouponsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_40","plan_ids":["plan_id_99"],"redemption_count":-123456789,"reusable":false}',
+            '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}',
         )
         call(
             client.coupons.create,
@@ -36,7 +36,7 @@ class CouponsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_40","plan_ids":["plan_id_99"],"redemption_count":-123456789,"reusable":false}',
+            '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}',
         )
         call(client.coupons.retrieve, "coupon_id")
         self.assertEqual(requests, ["GET /api/v1/coupons/coupon_id"])
@@ -45,7 +45,7 @@ class CouponsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_40","plan_ids":["plan_id_99"],"redemption_count":-123456789,"reusable":false}',
+            '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}',
         )
         call(client.coupons.update, "coupon_id", body=decode(UpdateCouponRequest, "{}"))
         self.assertEqual(requests, ["PATCH /api/v1/coupons/coupon_id"])

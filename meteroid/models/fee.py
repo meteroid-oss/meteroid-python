@@ -4,13 +4,13 @@ from __future__ import annotations
 import typing as t
 
 from ..serialization import Discriminator, UnknownVariant
-from .capacity_plan_fee import CapacityPlanFee
-from .credit_plan_fee import CreditPlanFee
-from .extra_recurring_plan_fee import ExtraRecurringPlanFee
-from .one_time_plan_fee import OneTimePlanFee
-from .rate_plan_fee import RatePlanFee
-from .slot_plan_fee import SlotPlanFee
-from .usage_plan_fee import UsagePlanFee
+from .capacity_plan_fee import CapacityPlanFee, CapacityPlanFeeParam
+from .credit_plan_fee import CreditPlanFee, CreditPlanFeeParam
+from .extra_recurring_plan_fee import ExtraRecurringPlanFee, ExtraRecurringPlanFeeParam
+from .one_time_plan_fee import OneTimePlanFee, OneTimePlanFeeParam
+from .rate_plan_fee import RatePlanFee, RatePlanFeeParam
+from .slot_plan_fee import SlotPlanFee, SlotPlanFeeParam
+from .usage_plan_fee import UsagePlanFee, UsagePlanFeeParam
 
 Fee: t.TypeAlias = t.Annotated[
     RatePlanFee
@@ -35,3 +35,14 @@ Fee: t.TypeAlias = t.Annotated[
     ),
 ]
 """Told apart by `type`; a variant this SDK version does not know is an `UnknownVariant`."""
+
+FeeParam: t.TypeAlias = (
+    RatePlanFeeParam
+    | SlotPlanFeeParam
+    | CapacityPlanFeeParam
+    | UsagePlanFeeParam
+    | ExtraRecurringPlanFeeParam
+    | OneTimePlanFeeParam
+    | CreditPlanFeeParam
+)
+"""The JSON of a :data:`Fee` variant as a dict, its `type` naming it: methods take either."""

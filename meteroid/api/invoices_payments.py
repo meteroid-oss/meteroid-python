@@ -25,6 +25,9 @@ from .common import (
     header_value,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncInvoicesPayments(ApiBaseAsync):
     """Invoices payments API, for asyncio."""
@@ -55,7 +58,8 @@ class AsyncInvoicesPayments(ApiBaseAsync):
 
         :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
         :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID."""
+        :param reference: Reference for the external payment, such as a bank transfer ID.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -107,7 +111,8 @@ class AsyncInvoicesPayments(ApiBaseAsync):
 
         :param kind: `CHARGEBACK`, `DEBTOR_RECALL` and `DISPUTE` leave the invoice paid and mark the payment disputed. Any other kind makes the amount due again.
         :param reason: Additional details about the reversal.
-        :param reversed_at: When the reversal occurred, at most a day ahead. Defaults to the current time."""
+        :param reversed_at: When the reversal occurred, at most a day ahead. Defaults to the current time.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -121,7 +126,7 @@ class AsyncInvoicesPayments(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     ReverseInvoicePaymentRequest(
-                        kind=t.cast("ReversalKind", kind),
+                        kind=kind,
                         reason=reason,
                         reversed_at=reversed_at,
                     ),
@@ -177,7 +182,8 @@ class InvoicesPayments(ApiBaseSync):
 
         :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
         :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID."""
+        :param reference: Reference for the external payment, such as a bank transfer ID.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -229,7 +235,8 @@ class InvoicesPayments(ApiBaseSync):
 
         :param kind: `CHARGEBACK`, `DEBTOR_RECALL` and `DISPUTE` leave the invoice paid and mark the payment disputed. Any other kind makes the amount due again.
         :param reason: Additional details about the reversal.
-        :param reversed_at: When the reversal occurred, at most a day ahead. Defaults to the current time."""
+        :param reversed_at: When the reversal occurred, at most a day ahead. Defaults to the current time.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -243,7 +250,7 @@ class InvoicesPayments(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     ReverseInvoicePaymentRequest(
-                        kind=t.cast("ReversalKind", kind),
+                        kind=kind,
                         reason=reason,
                         reversed_at=reversed_at,
                     ),

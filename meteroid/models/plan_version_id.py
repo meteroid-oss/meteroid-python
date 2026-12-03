@@ -2,3 +2,4 @@
 import typing as t
 
 PlanVersionId: t.TypeAlias = str
+"""An id in its prefixed form, `plv_` and base62."""

@@ -8,7 +8,7 @@ from ..serialization import UNSET, BaseModel, Unset
 
 if t.TYPE_CHECKING:
     from .country_code import CountryCode
-    from .onboarding_mode import OnboardingMode
+    from .onboarding_mode import OnboardingMode, OnboardingModeLiteral
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -23,6 +23,26 @@ class CreateConnectedAccountRequest(BaseModel):
 
     metadata: t.Any = None
 
-    mode: OnboardingMode | None | Unset = UNSET
+    mode: OnboardingMode | OnboardingModeLiteral | None | Unset = UNSET
 
     redirect_url: str | None | Unset = UNSET
+
+
+class _CreateConnectedAccountRequestParamRequired(t.TypedDict):
+    email: str
+
+    organization_name: str
+
+
+class CreateConnectedAccountRequestParam(
+    _CreateConnectedAccountRequestParamRequired, total=False
+):
+    """The JSON of :class:`CreateConnectedAccountRequest` as a dict, keyed by its JSON names: methods take either."""
+
+    country: CountryCode | None
+
+    metadata: t.Any
+
+    mode: OnboardingMode | OnboardingModeLiteral | None
+
+    redirect_url: str | None

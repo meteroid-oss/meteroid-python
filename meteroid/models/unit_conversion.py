@@ -7,7 +7,10 @@ import typing as t
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .unit_conversion_rounding_enum import UnitConversionRoundingEnum
+    from .unit_conversion_rounding_enum import (
+        UnitConversionRoundingEnum,
+        UnitConversionRoundingEnumLiteral,
+    )
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -21,3 +24,12 @@ class UnitConversion(BaseModel):
     """Raw units per priced unit, e.g. `1000000` to price per 1M."""
 
     rounding: UnitConversionRoundingEnum
+
+
+class UnitConversionParam(t.TypedDict):
+    """The JSON of :class:`UnitConversion` as a dict, keyed by its JSON names: methods take either."""
+
+    factor: int
+    """Raw units per priced unit, e.g. `1000000` to price per 1M."""
+
+    rounding: UnitConversionRoundingEnum | UnitConversionRoundingEnumLiteral

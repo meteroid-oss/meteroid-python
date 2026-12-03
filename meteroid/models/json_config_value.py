@@ -14,3 +14,11 @@ class JsonConfigValue(BaseModel):
     kind: t.Literal["JSON"] = "JSON"
 
     value: t.Any
+
+
+class JsonConfigValueParam(t.TypedDict):
+    """The JSON of :class:`JsonConfigValue` as a dict, keyed by its JSON names: methods take either."""
+
+    kind: t.Literal["JSON"]
+
+    value: t.Any

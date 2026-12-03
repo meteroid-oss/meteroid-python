@@ -24,6 +24,9 @@ from .common import (
     decode_response,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncOauthApps(ApiBaseAsync):
     """Oauth apps API, for asyncio."""
@@ -43,6 +46,8 @@ class AsyncOauthApps(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> OAuthAppsResponse:
         """List OAuth apps
+
+        Plan feature.
 
         List all OAuth applications registered for this platform."""
         response = await self._request(
@@ -74,6 +79,8 @@ class AsyncOauthApps(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> OAuthAppWithSecret:
         """Create OAuth app
+
+        Plan feature.
 
         Register a new OAuth application. Returns the app with its client secret
         (only shown once)."""
@@ -113,6 +120,8 @@ class AsyncOauthApps(ApiBaseAsync):
     ) -> OAuthApp:
         """Get OAuth app
 
+        Plan feature.
+
         Retrieve an OAuth application by ID."""
         response = await self._request(
             ApiRequest(
@@ -145,6 +154,8 @@ class AsyncOauthApps(ApiBaseAsync):
     ) -> None:
         """Delete OAuth app
 
+        Plan feature.
+
         Delete an OAuth application and revoke all associated tokens."""
         await self._request(
             ApiRequest(
@@ -175,6 +186,8 @@ class AsyncOauthApps(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> RotatedSecret:
         """Rotate client secret
+
+        Plan feature.
 
         Generate a new client secret for an OAuth app. The old secret is
         immediately invalidated."""
@@ -228,6 +241,8 @@ class OauthApps(ApiBaseSync):
     ) -> OAuthAppsResponse:
         """List OAuth apps
 
+        Plan feature.
+
         List all OAuth applications registered for this platform."""
         response = self._request(
             ApiRequest(
@@ -258,6 +273,8 @@ class OauthApps(ApiBaseSync):
         max_retries: int | None = None,
     ) -> OAuthAppWithSecret:
         """Create OAuth app
+
+        Plan feature.
 
         Register a new OAuth application. Returns the app with its client secret
         (only shown once)."""
@@ -297,6 +314,8 @@ class OauthApps(ApiBaseSync):
     ) -> OAuthApp:
         """Get OAuth app
 
+        Plan feature.
+
         Retrieve an OAuth application by ID."""
         response = self._request(
             ApiRequest(
@@ -329,6 +348,8 @@ class OauthApps(ApiBaseSync):
     ) -> None:
         """Delete OAuth app
 
+        Plan feature.
+
         Delete an OAuth application and revoke all associated tokens."""
         self._request(
             ApiRequest(
@@ -359,6 +380,8 @@ class OauthApps(ApiBaseSync):
         max_retries: int | None = None,
     ) -> RotatedSecret:
         """Rotate client secret
+
+        Plan feature.
 
         Generate a new client secret for an OAuth app. The old secret is
         immediately invalidated."""

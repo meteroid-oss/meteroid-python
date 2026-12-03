@@ -38,6 +38,8 @@ class AutoTopUpConsentChangedEventData(BaseModel):
     """When that attestation was made."""
 
     consent_attested_by: Actor | None = None
+    """Terms set by you rather than confirmed by the customer: who attested that the customer
+    agreed to automatic charges on them."""
 
     previous_configuration_revision: str | None = None
     """Identifies the terms authorized before the change; absent when none were."""

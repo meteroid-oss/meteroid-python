@@ -16,6 +16,7 @@ from ..models import (
     BatchJobResponse,
     BatchJobStatus,
     BatchJobType,
+    BatchJobTypeLiteral,
 )
 from ..serialization import UNSET, Unset
 from ._pages import (
@@ -52,7 +53,7 @@ class AsyncBatchJobs(ApiBaseAsync):
     def list(
         self,
         *,
-        job_type: BatchJobType | None = None,
+        job_type: BatchJobType | BatchJobTypeLiteral | None = None,
         status: builtins.list[BatchJobStatus] | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -208,7 +209,7 @@ class BatchJobs(ApiBaseSync):
     def list(
         self,
         *,
-        job_type: BatchJobType | None = None,
+        job_type: BatchJobType | BatchJobTypeLiteral | None = None,
         status: builtins.list[BatchJobStatus] | None = None,
         page: int | None = None,
         per_page: int | None = None,

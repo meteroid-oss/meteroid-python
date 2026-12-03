@@ -29,6 +29,10 @@ class SubscriptionCoupon(BaseModel):
 
     reusable: bool
 
+    duration_months: int | None = None
+    """Applies to billing periods starting within this many months of the first paid period, as
+    redeemed; neither this nor `recurring_value`: forever."""
+
     expires_at: datetime | None = None
 
     recurring_value: int | None = None

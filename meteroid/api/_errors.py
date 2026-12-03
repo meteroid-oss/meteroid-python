@@ -41,8 +41,10 @@ class APIStatusError(APIError):
     """The error response decoded into the schema the operation declares for its
     status; its JSON when it declares none or it does not match; else `None`."""
 
-    def __init__(self, response: httpx.Response, body: object) -> None:
-        detail = _body_text(response) or response.reason_phrase or "error"
+    def __init__(
+        self, response: httpx.Response, body: object, detail: str | None = None
+    ) -> None:
+        detail = detail or _body_text(response) or response.reason_phrase or "error"
         super().__init__(
             f"Error code: {response.status_code} - {detail}", request_of(response)
         )

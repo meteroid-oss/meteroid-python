@@ -19,3 +19,15 @@ class CapacityPricing(BaseModel):
     rate: Decimal
 
     type: t.Literal["CAPACITY"] = "CAPACITY"
+
+
+class CapacityPricingParam(t.TypedDict):
+    """The JSON of :class:`CapacityPricing` as a dict, keyed by its JSON names: methods take either."""
+
+    included: int
+
+    overage_rate: Decimal
+
+    rate: Decimal
+
+    type: t.Literal["CAPACITY"]

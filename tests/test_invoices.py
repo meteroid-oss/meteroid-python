@@ -46,7 +46,8 @@ class InvoicesTest(unittest.TestCase):
 
     def test_download(self) -> None:
         client, requests = mock(200, "application/octet-stream", "sample")
-        call(client.invoices.download, "invoice_id")
+        with call(client.invoices.download, "invoice_id") as response:
+            self.assertEqual(response.read(), b"sample")
         self.assertEqual(requests, ["GET /api/v1/invoices/invoice_id/download"])
 
     def test_refresh(self) -> None:
@@ -60,5 +61,6 @@ class InvoicesTest(unittest.TestCase):
 
     def test_download_xml(self) -> None:
         client, requests = mock(200, "application/octet-stream", "sample")
-        call(client.invoices.download_xml, "invoice_id")
+        with call(client.invoices.download_xml, "invoice_id") as response:
+            self.assertEqual(response.read(), b"sample")
         self.assertEqual(requests, ["GET /api/v1/invoices/invoice_id/xml"])

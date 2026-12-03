@@ -11,7 +11,11 @@ but only when replaying it is safe: for GET, HEAD, OPTIONS, TRACE, PUT and DELET
 for any request carrying an ``idempotency-key``, which every POST gets
 automatically when the API deduplicates by it. A timed-out request can therefore take up to
 ``timeout * (1 + max_retries)`` plus the backoff delays before
-:class:`APITimeoutError` is raised.
+:class:`APITimeoutError` is raised. A binary response is retried until its headers arrive;
+its body is then read as the caller consumes it, the timeout applying to each read.
+
+Logging: the ``meteroid`` logger records each attempt at DEBUG and each retry at INFO,
+without headers, query or body. ``METEROID_LOG=debug`` (or ``info``) sends them to stderr.
 """
 
 from __future__ import annotations
@@ -22,6 +26,8 @@ import datetime as _datetime
 import email.utils
 import enum
 import json
+import logging
+import os
 import random
 import time
 import typing as t
@@ -91,6 +97,8 @@ __all__ = [
 
 DEFAULT_TIMEOUT: float = 60
 DEFAULT_MAX_RETRIES = 2
+FIXED_HEADERS: t.Final[t.Mapping[str, str]] = {}
+"""Sent with every request unless the client or the call sets them, such as the API version."""
 AUTO_IDEMPOTENCY_KEY: bool = json.loads("false")
 """Whether the API deduplicates POSTs by ``idempotency-key``, so that each gets one to be retried."""
 INITIAL_RETRY_DELAY = 0.5
@@ -98,6 +106,29 @@ INITIAL_RETRY_DELAY = 0.5
 MAX_RETRY_DELAY = 8.0
 _MAX_RETRY_AFTER = 60.0
 _REPLAYABLE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE", "PUT", "DELETE"})
+
+_logger = logging.getLogger("meteroid")
+
+
+def _setup_logging() -> None:
+    """Logs at the level of ``METEROID_LOG``, to stderr unless a handler is configured."""
+    level = {"debug": logging.DEBUG, "info": logging.INFO}.get(
+        os.environ.get("METEROID_LOG", "").lower()
+    )
+    if level is None or _logger.level != logging.NOTSET:
+        return
+    _logger.setLevel(level)
+    if not _logger.hasHandlers():
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s")
+        )
+        _logger.addHandler(handler)
+        # A root handler set up later, as by `logging.basicConfig`, would print each line again.
+        _logger.propagate = False
+
+
+_setup_logging()
 
 QueryParams: t.TypeAlias = "list[tuple[str, str]]"
 Timeout: t.TypeAlias = "float | httpx.Timeout | None"
@@ -172,7 +203,9 @@ def header_value(value: object) -> str | None:
     if value is None or value is UNSET:
         return None
     if isinstance(value, (list, tuple, set, frozenset)):
-        return ",".join(_serialize_scalar(item) for item in value)
+        return ",".join(
+            _serialize_scalar(item) for item in t.cast("t.Iterable[object]", value)
+        )
     return _serialize_scalar(value)
 
 
@@ -227,16 +260,15 @@ def _encode_styled_path_param(
     head, separator = {"label": (".", "."), "matrix": (";", ";")}.get(style, ("", ","))
     key = _quote_unreserved(name)
     if isinstance(value, list):
-        values = [quote(item) for item in value]
+        values = [quote(item) for item in t.cast("list[object]", value)]
         if style == "matrix":
             if explode:
                 return "".join(f";{key}={item}" for item in values)
             return f";{key}=" + ",".join(values)
         return head + (separator if explode else ",").join(values)
     if isinstance(value, dict):
-        pairs = [
-            (_quote_unreserved(field), quote(item)) for field, item in value.items()
-        ]
+        fields = t.cast("dict[str, t.Any]", value).items()
+        pairs = [(_quote_unreserved(field), quote(item)) for field, item in fields]
         flat = ",".join(part for pair in pairs for part in pair)
         if style == "matrix":
             if explode:
@@ -334,7 +366,11 @@ class Configuration:
 
     def headers(self) -> httpx.Headers:
         headers = httpx.Headers(
-            {"user-agent": self.user_agent, "accept": "application/json"}
+            {
+                **FIXED_HEADERS,
+                "user-agent": self.user_agent,
+                "accept": "application/json",
+            }
         )
         headers.update(self.default_headers)
         return headers
@@ -367,6 +403,8 @@ class ApiRequest:
     timeout: Timeout | Unset = UNSET
     max_retries: int | None = None
     stream: bool = False
+    binary: bool = False
+    """Whether the 2xx body is left unread, for a ``BinaryResponse`` to stream."""
     replayable: bool = False
     """Whether a POST is safe to retry without an ``idempotency-key``."""
 
@@ -398,9 +436,10 @@ def _with_extra_body(
         raise TypeError("extra_body needs a JSON, form or multipart request body")
     if spec.json_body is None:
         return extra, None, None
-    if not isinstance(spec.json_body, dict):
+    body = spec.json_body
+    if not isinstance(body, dict):
         raise TypeError("extra_body needs a JSON object request body")
-    return {**t.cast("dict[str, JSONValue]", spec.json_body), **extra}, None, None
+    return {**t.cast("dict[str, JSONValue]", body), **extra}, None, None
 
 
 def _raise_for_status(response: httpx.Response, error_types: ErrorTypes | None) -> None:
@@ -495,6 +534,19 @@ def _retryable_status(status: int) -> bool:
     return status in (408, 429) or status >= 500
 
 
+def _log_url(request: httpx.Request) -> httpx.URL:
+    # The query and user info may carry credentials.
+    return request.url.copy_with(query=None, userinfo=b"")
+
+
+class _Replay(t.NamedTuple):
+    """Whether a request can be sent again (``resendable``), and whether that cannot apply it
+    twice (``safe``). A 429 needs the first only: the server refused the request."""
+
+    safe: bool
+    resendable: bool
+
+
 class ApiBase:
     """Turns one operation into ``httpx`` requests and decides on retries."""
 
@@ -508,8 +560,8 @@ class ApiBase:
         client: httpx.Client | httpx.AsyncClient,
         spec: ApiRequest,
         token: str | None,
-    ) -> tuple[httpx.Request, bool]:
-        """The ``httpx`` request of ``spec``, and whether it is safe to send again."""
+    ) -> tuple[httpx.Request, _Replay]:
+        """The ``httpx`` request of ``spec``, and whether it can be sent again."""
         path = spec.path
         if spec.path_params:
             path = path.format(
@@ -605,7 +657,7 @@ class ApiBase:
             or method in _REPLAYABLE_METHODS
             or "idempotency-key" in headers
         )
-        return request, safe and replayable(content, files)
+        return request, _Replay(safe, replayable(content, files))
 
     def _needs_token(self, spec: ApiRequest) -> bool:
         security = self._cfg.security if spec.security is None else spec.security
@@ -671,27 +723,67 @@ class ApiBase:
                 f"the token endpoint response has no usable access_token: {exc}",
             ) from exc
 
+    def _max_retries(self, spec: ApiRequest) -> int:
+        return self._cfg.max_retries if spec.max_retries is None else spec.max_retries
+
     def _retry_delay(
         self,
         spec: ApiRequest,
         attempt: int,
-        replayable: bool,
+        replay: _Replay,
         response: httpx.Response | None,
     ) -> float | None:
         """Seconds to wait before retrying, or ``None`` to give up."""
-        max_retries = (
-            self._cfg.max_retries if spec.max_retries is None else spec.max_retries
-        )
-        if attempt >= max_retries or not replayable:
+        if attempt >= self._max_retries(spec) or not replay.resendable:
+            return None
+        if response is None and not replay.safe:
             return None
         if response is not None:
-            if not _retryable_status(response.status_code):
+            status = response.status_code
+            if not _retryable_status(status) or not (replay.safe or status == 429):
                 return None
             retry_after = _retry_after(response)
             if retry_after is not None and 0 <= retry_after <= _MAX_RETRY_AFTER:
                 return retry_after
         backoff = min(INITIAL_RETRY_DELAY * 2.0**attempt, MAX_RETRY_DELAY)
         return backoff * (1 - 0.25 * random.random())
+
+    @staticmethod
+    def _log_attempt(
+        request: httpx.Request,
+        attempt: int,
+        started: float,
+        outcome: httpx.Response | Exception,
+    ) -> None:
+        if not _logger.isEnabledFor(logging.DEBUG):
+            return
+        result = (
+            outcome.status_code
+            if isinstance(outcome, httpx.Response)
+            else type(outcome).__name__
+        )
+        _logger.debug(
+            "%s %s -> %s in %.3fs (retry %d)",
+            request.method,
+            _log_url(request),
+            result,
+            time.monotonic() - started,
+            attempt,
+        )
+
+    def _log_retry(
+        self, request: httpx.Request, spec: ApiRequest, attempt: int, delay: float
+    ) -> None:
+        if not _logger.isEnabledFor(logging.INFO):
+            return
+        _logger.info(
+            "Retrying %s %s in %.2fs (retry %d of %d)",
+            request.method,
+            _log_url(request),
+            delay,
+            attempt + 1,
+            self._max_retries(spec),
+        )
 
     @staticmethod
     def _finish(response: httpx.Response, spec: ApiRequest) -> None:
@@ -738,19 +830,22 @@ class ApiBaseSync(ApiBase):
         if scheme is not None:
             used = self._oauth_token(scheme)
             token = used[1]
-        request, replayable = self._build(self._httpx_client, spec, token)
+        request, replay = self._build(self._httpx_client, spec, token)
         attempt = 0
         renewed = False
         while True:
+            started = time.monotonic()
             try:
-                response = self._send(request, spec.stream)
+                response = self._send(request, spec.stream or spec.binary)
             except httpx.RequestError as exc:
-                delay = self._retry_delay(spec, attempt, replayable, None)
+                self._log_attempt(request, attempt, started, exc)
+                delay = self._retry_delay(spec, attempt, replay, None)
                 if delay is None:
                     raise connection_error(exc) from exc
             else:
+                self._log_attempt(request, attempt, started, response)
                 if scheme is not None and self._rejected_token(
-                    response, request, used, renewed, replayable
+                    response, request, used, renewed, replay.safe and replay.resendable
                 ):
                     # The API rejected the access token: one request with a new one, which
                     # does not use up a retry.
@@ -759,7 +854,7 @@ class ApiBaseSync(ApiBase):
                     used = self._oauth_token(scheme)
                     request.headers["authorization"] = f"Bearer {used[1]}"
                     continue
-                delay = self._retry_delay(spec, attempt, replayable, response)
+                delay = self._retry_delay(spec, attempt, replay, response)
                 if delay is None:
                     try:
                         self._finish(response, spec)
@@ -768,6 +863,7 @@ class ApiBaseSync(ApiBase):
                         raise
                     return response
                 response.close()
+            self._log_retry(request, spec, attempt, delay)
             time.sleep(delay)
             attempt += 1
             request.headers["meteroid-retry-count"] = str(attempt)
@@ -810,19 +906,22 @@ class ApiBaseAsync(ApiBase):
         if scheme is not None:
             used = await self._oauth_token(scheme)
             token = used[1]
-        request, replayable = self._build(self._httpx_client, spec, token)
+        request, replay = self._build(self._httpx_client, spec, token)
         attempt = 0
         renewed = False
         while True:
+            started = time.monotonic()
             try:
-                response = await self._send(request, spec.stream)
+                response = await self._send(request, spec.stream or spec.binary)
             except httpx.RequestError as exc:
-                delay = self._retry_delay(spec, attempt, replayable, None)
+                self._log_attempt(request, attempt, started, exc)
+                delay = self._retry_delay(spec, attempt, replay, None)
                 if delay is None:
                     raise connection_error(exc) from exc
             else:
+                self._log_attempt(request, attempt, started, response)
                 if scheme is not None and self._rejected_token(
-                    response, request, used, renewed, replayable
+                    response, request, used, renewed, replay.safe and replay.resendable
                 ):
                     # The API rejected the access token: one request with a new one, which
                     # does not use up a retry.
@@ -831,7 +930,7 @@ class ApiBaseAsync(ApiBase):
                     used = await self._oauth_token(scheme)
                     request.headers["authorization"] = f"Bearer {used[1]}"
                     continue
-                delay = self._retry_delay(spec, attempt, replayable, response)
+                delay = self._retry_delay(spec, attempt, replay, response)
                 if delay is None:
                     try:
                         self._finish(response, spec)
@@ -840,6 +939,7 @@ class ApiBaseAsync(ApiBase):
                         raise
                     return response
                 await response.aclose()
+            self._log_retry(request, spec, attempt, delay)
             await asyncio.sleep(delay)
             attempt += 1
             request.headers["meteroid-retry-count"] = str(attempt)

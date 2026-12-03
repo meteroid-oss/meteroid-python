@@ -41,6 +41,11 @@ from .products_entitlements import (
     ProductsEntitlementsWithRawResponse,
 )
 
+if t.TYPE_CHECKING:
+    from ..models import (
+        ProductFeeStructureParam,
+    )
+
 
 class AsyncProducts(ApiBaseAsync):
     """Products API, for asyncio."""
@@ -113,18 +118,20 @@ class AsyncProducts(ApiBaseAsync):
     async def create(
         self,
         *,
-        fee_structure: ProductFeeStructure,
         name: str,
         product_family_id: ProductFamilyId,
         catalog: bool | None = None,
         description: str | None | Unset = UNSET,
+        fee_structure: ProductFeeStructure | ProductFeeStructureParam | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Product:
-        """Create a product"""
+        """Create a product
+
+        :param fee_structure: Kept and shown back while the product's charges don't bill it one way; billing reads the charges' own structure."""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -186,7 +193,10 @@ class AsyncProducts(ApiBaseAsync):
         product_id: str,
         *,
         description: str | None | Unset = UNSET,
-        fee_structure: ProductFeeStructure | None | Unset = UNSET,
+        fee_structure: ProductFeeStructure
+        | ProductFeeStructureParam
+        | None
+        | Unset = UNSET,
         name: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -196,7 +206,10 @@ class AsyncProducts(ApiBaseAsync):
     ) -> Product:
         """Update a product
 
-        Partially update product fields. The fee_type is immutable and cannot be changed."""
+        Partially update product fields. A `fee_structure` is ignored: the charges using the product
+        own how it is billed.
+
+        :param fee_structure: Ignored: the charges using the product own how it is billed."""
         response = await self._request(
             ApiRequest(
                 method="patch",
@@ -372,18 +385,20 @@ class Products(ApiBaseSync):
     def create(
         self,
         *,
-        fee_structure: ProductFeeStructure,
         name: str,
         product_family_id: ProductFamilyId,
         catalog: bool | None = None,
         description: str | None | Unset = UNSET,
+        fee_structure: ProductFeeStructure | ProductFeeStructureParam | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Product:
-        """Create a product"""
+        """Create a product
+
+        :param fee_structure: Kept and shown back while the product's charges don't bill it one way; billing reads the charges' own structure."""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -445,7 +460,10 @@ class Products(ApiBaseSync):
         product_id: str,
         *,
         description: str | None | Unset = UNSET,
-        fee_structure: ProductFeeStructure | None | Unset = UNSET,
+        fee_structure: ProductFeeStructure
+        | ProductFeeStructureParam
+        | None
+        | Unset = UNSET,
         name: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -455,7 +473,10 @@ class Products(ApiBaseSync):
     ) -> Product:
         """Update a product
 
-        Partially update product fields. The fee_type is immutable and cannot be changed."""
+        Partially update product fields. A `fee_structure` is ignored: the charges using the product
+        own how it is billed.
+
+        :param fee_structure: Ignored: the charges using the product own how it is billed."""
         response = self._request(
             ApiRequest(
                 method="patch",

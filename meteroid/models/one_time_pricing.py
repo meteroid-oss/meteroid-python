@@ -17,3 +17,13 @@ class OneTimePricing(BaseModel):
     type: t.Literal["ONE_TIME"] = "ONE_TIME"
 
     unit_price: Decimal
+
+
+class OneTimePricingParam(t.TypedDict):
+    """The JSON of :class:`OneTimePricing` as a dict, keyed by its JSON names: methods take either."""
+
+    quantity: int
+
+    type: t.Literal["ONE_TIME"]
+
+    unit_price: Decimal

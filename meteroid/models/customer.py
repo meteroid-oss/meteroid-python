@@ -12,6 +12,7 @@ if t.TYPE_CHECKING:
     from .custom_tax_rate import CustomTaxRate
     from .customer_id import CustomerId
     from .customer_type import CustomerType
+    from .electronic_address import ElectronicAddress
     from .invoicing_entity_id import InvoicingEntityId
     from .shipping_address import ShippingAddress
 
@@ -21,6 +22,8 @@ class Customer(BaseModel):
     """The `Customer` object."""
 
     currency: Currency
+    """The customer's currency; the tenant's reporting currency until its first subscription,
+    invoice or wallet credit sets one."""
 
     custom_properties: t.Any
     """User-defined custom property values, keyed by definition `key`."""
@@ -52,6 +55,9 @@ class Customer(BaseModel):
     connected_account_id: str | None = None
 
     customer_type: CustomerType | None = None
+
+    electronic_address: ElectronicAddress | None = None
+    """BT-49 — where the buyer receives e-invoices."""
 
     first_name: str | None = None
 
