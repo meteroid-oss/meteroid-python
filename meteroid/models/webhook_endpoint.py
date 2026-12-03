@@ -25,8 +25,8 @@ class WebhookEndpoint(BaseModel):
     disabled: bool
 
     event_types: list[str]
-    """Subscribed event types. Empty means every event type except Beta ones, which are sent
-    only to endpoints that list them."""
+    """Subscribed event types. Empty means every event type of the endpoint's API version (API v1's on v1 payloads, every type on
+    API v2's) except Beta ones, which are sent only to endpoints that list them."""
 
     headers: list[WebhookHeader]
     """Custom headers sent with every delivery."""

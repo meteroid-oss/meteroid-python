@@ -58,6 +58,7 @@ class WalletCheck(BaseModel):
     """Decimal places of `credit_unit`: `balance` is in integers of 10^-precision credit."""
 
     currency: Currency | None = None
+    """Absent when a credit unit was checked."""
 
     shared_balance: int | None = None
     """With `subscription_id` only: the part of `balance` that belongs to no subscription, which

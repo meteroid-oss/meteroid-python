@@ -8,7 +8,8 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .coupon_event_data import CouponEventData
+    from .coupon_discount import CouponDiscount
+    from .coupon_id import CouponId
     from .event_id import EventId
     from .event_type import EventType
 
@@ -17,12 +18,33 @@ if t.TYPE_CHECKING:
 class CouponEvent(BaseModel):
     """The `CouponEvent` object."""
 
-    _FLATTENED: t.ClassVar[tuple[str, ...]] = ("coupon_event_data",)
+    code: str
 
-    coupon_event_data: CouponEventData
+    coupon_id: CouponId
+
+    created_at: datetime
+
+    description: str
+
+    disabled: bool
+
+    discount: CouponDiscount
+
+    reusable: bool
 
     id: EventId
 
     timestamp: datetime
 
     type: EventType
+
+    duration_months: int | None = None
+    """Applies to billing periods starting within this many months of the first paid period;
+    neither this nor `recurring_value`: forever."""
+
+    expires_at: datetime | None = None
+
+    recurring_value: int | None = None
+    """Invoices it discounts on a subscription, for coupons made before `duration_months`."""
+
+    redemption_limit: int | None = None

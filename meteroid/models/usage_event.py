@@ -23,6 +23,9 @@ class UsageEvent(BaseModel):
     timestamp: datetime
 
     cost: UsageCost | None = None
+    """The event's cost at the price in force, unrounded. Present for per-unit and matrix pricing
+    only: absent for tiered, volume, package and capacity pricing, whose price depends on the
+    whole period's usage, and for a metric whose unit conversion rounds."""
 
     quantity: Decimal | None = None
     """Billed units the event adds. Absent when the metric's aggregation cannot be split per

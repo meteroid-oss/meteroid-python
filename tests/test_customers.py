@@ -17,7 +17,7 @@ class CustomersTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_39","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_23","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+            '{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_27","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_67","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
         )
         call(client.customers.list)
         self.assertEqual(requests, ["GET /api/v1/customers"])
@@ -26,19 +26,16 @@ class CustomersTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
         )
-        call(
-            client.customers.create,
-            body=decode(CustomerCreateRequest, '{"currency":"ERN"}'),
-        )
+        call(client.customers.create, body=decode(CustomerCreateRequest, "{}"))
         self.assertEqual(requests, ["POST /api/v1/customers"])
 
     def test_retrieve(self) -> None:
         client, requests = mock(
             200,
             "application/json",
-            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
         )
         call(client.customers.retrieve, "id_or_alias")
         self.assertEqual(requests, ["GET /api/v1/customers/id_or_alias"])
@@ -47,14 +44,14 @@ class CustomersTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
         )
         call(
             client.customers.replace,
             "id_or_alias",
             body=decode(
                 CustomerUpdateRequest,
-                '{"currency":"MMK","custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_26"}',
+                '{"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83"}',
             ),
         )
         self.assertEqual(requests, ["PUT /api/v1/customers/id_or_alias"])
@@ -68,7 +65,7 @@ class CustomersTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+            '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
         )
         call(
             client.customers.update,
@@ -81,7 +78,7 @@ class CustomersTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"feature":{"code":"sample","id":"feature_id_53","name":"sample"},"value":{"type":"BOOLEAN","enabled":false}}]}',
+            '{"attributes_ignored":["sample"],"data":[{"feature":{"code":"sample","id":"feature_id_41","name":"sample"},"levels":[{"path":"sample","policy":{"at_limit":"DENY","resets":"BILLING_CYCLE"}}],"scope":"resource","value":{"type":"BOOLEAN","enabled":true}}],"etag":"sample","warnings":["sample"]}',
         )
         call(client.customers.list_entitlements, "id_or_alias")
         self.assertEqual(requests, ["GET /api/v1/customers/id_or_alias/entitlements"])

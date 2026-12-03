@@ -15,3 +15,7 @@ class EffectiveEntitlementListResponse(BaseModel):
     """The `EffectiveEntitlementListResponse` object."""
 
     data: list[EffectiveEntitlement]
+
+    warnings: list[str]
+    """New: `usage_unavailable` when metering could not answer for an entitlement's usage, whose
+    `consumed` is then absent."""

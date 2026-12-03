@@ -39,11 +39,17 @@ class CreditGrant(BaseModel):
     created_at: datetime
     """When the grant was recorded."""
 
+    credit_note_id: str | None
+    """The credit note that gave the credit back."""
+
     effective_at: datetime
     """When the credit became spendable."""
 
     id: str
     """The grant's id (`cgr_…`)."""
+
+    invoice_id: str | None
+    """The invoice that sold the credit, or whose void or negative total gave it back."""
 
     kind: CreditGrantKind
     """The group the grant is shown in: INCLUDED, PREPAID, BONUS or ACCOUNT_BALANCE."""
@@ -68,6 +74,11 @@ class CreditGrant(BaseModel):
     status: CreditGrantStatus
     """PENDING until `effective_at`, then ACTIVE, DEPLETED once spent, or EXPIRED."""
 
+    subscription_id: str | None
+    """The subscription the grant belongs to (`sub_…`): it pays only that subscription's
+    charges, and lapses when the subscription ends. Null when it pays any of the customer's
+    subscriptions."""
+
     type: CreditGrantType
     """PAID or PROMOTIONAL: whether it applies after or before tax."""
 
@@ -77,13 +88,13 @@ class CreditGrant(BaseModel):
     the same expiry, scope and priority."""
 
     cost: CreditCost | None = None
+    """What the whole grant was paid, net of tax: zero for promotional or included credit. A
+    PAID grant created through the API without an invoice ("Paid outside Meteroid") carries
+    the cost it was given. Absent for credit granted before costs were recorded."""
 
     cost_basis: str | None = None
     """`cost` per one major unit of credit, in major units of the cost currency (e.g. "0.008"),
     rounded to 12 decimal places, for display only."""
-
-    credit_note_id: str | None = None
-    """The credit note that gave the credit back."""
 
     credit_unit: str | None = None
     """The credit unit (its code) the amounts are in; absent for a currency."""
@@ -92,6 +103,7 @@ class CreditGrant(BaseModel):
     """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
 
     currency: Currency | None = None
+    """Absent when the grant is in a credit unit."""
 
     ended_at: datetime | None = None
     """When the subscription the grant belongs to ended, if it ended. Unspent credit lapses then
@@ -103,13 +115,5 @@ class CreditGrant(BaseModel):
     expires_at: datetime | None = None
     """When unspent credit lapses; absent never expires."""
 
-    invoice_id: str | None = None
-    """The invoice that sold the credit, or whose void or negative total gave it back."""
-
     reference: str | None = None
     """Your own reference, e.g. a contract or support ticket."""
-
-    subscription_id: str | None = None
-    """The subscription the grant belongs to (`sub_…`): it pays only that subscription's
-    charges, and lapses when the subscription ends. Null when it pays any of the customer's
-    subscriptions."""

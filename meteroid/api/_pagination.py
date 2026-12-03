@@ -161,7 +161,7 @@ class _Page(BaseModel, t.Generic[_Item, _M]):
         )
 
     def __eq__(self, other: object) -> bool:
-        if type(other) is not type(self) or not isinstance(other, _Page):
+        if type(other) is not type(self):
             return NotImplemented
         return self._field_values() == other._field_values()
 

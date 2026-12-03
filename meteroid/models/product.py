@@ -22,10 +22,6 @@ class Product(BaseModel):
 
     created_at: datetime
 
-    fee_structure: ProductFeeStructure
-
-    fee_type: ProductFeeTypeEnum
-
     id: ProductId
 
     name: str
@@ -34,4 +30,16 @@ class Product(BaseModel):
 
     archived_at: datetime | None = None
 
+    color: str | None = None
+    """The color token of its icon."""
+
     description: str | None = None
+
+    fee_structure: ProductFeeStructure | None = None
+
+    fee_type: ProductFeeTypeEnum | None = None
+    """How the product's charges bill it, when they all bill it one way; else the structure it
+    was created with (or had before charges owned theirs); absent otherwise."""
+
+    icon: str | None = None
+    """The icon the dashboard draws the product with, a lucide name."""

@@ -28,6 +28,7 @@ from ..models import (
     ProductFamilyId,
     ReplacePlanRequest,
     ResolvedEntitlementListResponse,
+    ResourceTypeId,
     TrialConfig,
 )
 from ..serialization import UNSET, Unset, to_json_value
@@ -55,6 +56,17 @@ from .plans_versions import (
     PlansVersions,
     PlansVersionsWithRawResponse,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        BillingConfigParam,
+        CreditExhaustedRuleParam,
+        EntitlementSpecRequestParam,
+        MinimumCommitmentInputParam,
+        PlanAddOnInputParam,
+        PriceComponentInputParam,
+        TrialConfigParam,
+    )
 
 
 class AsyncPlans(ApiBaseAsync):
@@ -104,7 +116,7 @@ class AsyncPlans(ApiBaseAsync):
         self,
         plan_version_id: str,
         *,
-        entitlements: builtins.list[EntitlementSpecRequest],
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam],
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -204,20 +216,25 @@ class AsyncPlans(ApiBaseAsync):
     async def create(
         self,
         *,
-        components: builtins.list[PriceComponentInput],
+        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
         currency: str,
         name: str,
         plan_type: PlanTypeEnum | PlanTypeEnumLiteral,
         product_family_id: ProductFamilyId,
         status: PlanStatusEnum | PlanStatusEnumLiteral,
-        add_ons: builtins.list[PlanAddOnInput] | None = None,
-        billing: BillingConfig | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule | None | Unset = UNSET,
+        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
+        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
+        credit_exhausted_rule: CreditExhaustedRule
+        | CreditExhaustedRuleParam
+        | None
+        | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        entitlements: builtins.list[EntitlementSpecRequest] | None = None,
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
+        | None = None,
         self_service_rank: int | None | Unset = UNSET,
+        sold_for_resource_type_id: ResourceTypeId | None | Unset = UNSET,
         tax_inclusive: bool | None = None,
-        trial: TrialConfig | None | Unset = UNSET,
+        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -229,7 +246,9 @@ class AsyncPlans(ApiBaseAsync):
         Create a new plan with components and pricing. Set `status` to `ACTIVE` to
         publish immediately, or `DRAFT` to stage for review.
 
+        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
         :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
+        :param sold_for_resource_type_id: The resource type its subscriptions are for; omit for the customer.
         :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
         response = await self._request(
             ApiRequest(
@@ -245,10 +264,11 @@ class AsyncPlans(ApiBaseAsync):
                         description=description,
                         entitlements=entitlements,
                         name=name,
-                        plan_type=t.cast("PlanTypeEnum", plan_type),
+                        plan_type=plan_type,
                         product_family_id=product_family_id,
                         self_service_rank=self_service_rank,
-                        status=t.cast("PlanStatusEnum", status),
+                        sold_for_resource_type_id=sold_for_resource_type_id,
+                        status=status,
                         tax_inclusive=tax_inclusive,
                         trial=trial,
                     ),
@@ -311,18 +331,25 @@ class AsyncPlans(ApiBaseAsync):
         self,
         plan_id: str,
         *,
-        components: builtins.list[PriceComponentInput],
+        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
         currency: str,
         name: str,
-        add_ons: builtins.list[PlanAddOnInput] | None = None,
-        billing: BillingConfig | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule | None | Unset = UNSET,
+        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
+        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
+        credit_exhausted_rule: CreditExhaustedRule
+        | CreditExhaustedRuleParam
+        | None
+        | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        entitlements: builtins.list[EntitlementSpecRequest] | None = None,
-        minimum_commitment: MinimumCommitmentInput | None | Unset = UNSET,
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
+        | None = None,
+        minimum_commitment: MinimumCommitmentInput
+        | MinimumCommitmentInputParam
+        | None
+        | Unset = UNSET,
         status: PlanStatusEnum | PlanStatusEnumLiteral | None | Unset = UNSET,
         tax_inclusive: bool | None = None,
-        trial: TrialConfig | None | Unset = UNSET,
+        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -337,7 +364,9 @@ class AsyncPlans(ApiBaseAsync):
         unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
         its credits as money.
 
+        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
         :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
+        :param minimum_commitment: Optional plan-level period minimum commitment. Component scope must reference names that exist in `components` (matched by name, not by ID, since component IDs are assigned by the server). Use `MinimumCommitmentInput` so the client can express scope by component name.
         :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
         response = await self._request(
             ApiRequest(
@@ -357,7 +386,7 @@ class AsyncPlans(ApiBaseAsync):
                         entitlements=entitlements,
                         minimum_commitment=minimum_commitment,
                         name=name,
-                        status=t.cast("PlanStatusEnum | None | Unset", status),
+                        status=status,
                         tax_inclusive=tax_inclusive,
                         trial=trial,
                     ),
@@ -382,6 +411,7 @@ class AsyncPlans(ApiBaseAsync):
         description: str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
         self_service_rank: int | None | Unset = UNSET,
+        sold_for_resource_type_id: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -390,8 +420,10 @@ class AsyncPlans(ApiBaseAsync):
     ) -> Plan:
         """Update plan metadata
 
-        Partially update plan-level fields (name, description, self_service_rank).
-        Does not modify version-level configuration or components."""
+        Partially update plan-level fields (name, description, self_service_rank, sold for).
+        Does not modify version-level configuration or components.
+
+        :param sold_for_resource_type_id: "Sold for": the resource type its subscriptions are for, `null` for the customer."""
         response = await self._request(
             ApiRequest(
                 method="patch",
@@ -404,6 +436,7 @@ class AsyncPlans(ApiBaseAsync):
                         description=description,
                         name=name,
                         self_service_rank=self_service_rank,
+                        sold_for_resource_type_id=sold_for_resource_type_id,
                     ),
                     PatchPlanRequest,
                 ),
@@ -583,7 +616,7 @@ class Plans(ApiBaseSync):
         self,
         plan_version_id: str,
         *,
-        entitlements: builtins.list[EntitlementSpecRequest],
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam],
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -683,20 +716,25 @@ class Plans(ApiBaseSync):
     def create(
         self,
         *,
-        components: builtins.list[PriceComponentInput],
+        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
         currency: str,
         name: str,
         plan_type: PlanTypeEnum | PlanTypeEnumLiteral,
         product_family_id: ProductFamilyId,
         status: PlanStatusEnum | PlanStatusEnumLiteral,
-        add_ons: builtins.list[PlanAddOnInput] | None = None,
-        billing: BillingConfig | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule | None | Unset = UNSET,
+        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
+        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
+        credit_exhausted_rule: CreditExhaustedRule
+        | CreditExhaustedRuleParam
+        | None
+        | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        entitlements: builtins.list[EntitlementSpecRequest] | None = None,
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
+        | None = None,
         self_service_rank: int | None | Unset = UNSET,
+        sold_for_resource_type_id: ResourceTypeId | None | Unset = UNSET,
         tax_inclusive: bool | None = None,
-        trial: TrialConfig | None | Unset = UNSET,
+        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -708,7 +746,9 @@ class Plans(ApiBaseSync):
         Create a new plan with components and pricing. Set `status` to `ACTIVE` to
         publish immediately, or `DRAFT` to stage for review.
 
+        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
         :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
+        :param sold_for_resource_type_id: The resource type its subscriptions are for; omit for the customer.
         :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
         response = self._request(
             ApiRequest(
@@ -724,10 +764,11 @@ class Plans(ApiBaseSync):
                         description=description,
                         entitlements=entitlements,
                         name=name,
-                        plan_type=t.cast("PlanTypeEnum", plan_type),
+                        plan_type=plan_type,
                         product_family_id=product_family_id,
                         self_service_rank=self_service_rank,
-                        status=t.cast("PlanStatusEnum", status),
+                        sold_for_resource_type_id=sold_for_resource_type_id,
+                        status=status,
                         tax_inclusive=tax_inclusive,
                         trial=trial,
                     ),
@@ -790,18 +831,25 @@ class Plans(ApiBaseSync):
         self,
         plan_id: str,
         *,
-        components: builtins.list[PriceComponentInput],
+        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
         currency: str,
         name: str,
-        add_ons: builtins.list[PlanAddOnInput] | None = None,
-        billing: BillingConfig | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule | None | Unset = UNSET,
+        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
+        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
+        credit_exhausted_rule: CreditExhaustedRule
+        | CreditExhaustedRuleParam
+        | None
+        | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        entitlements: builtins.list[EntitlementSpecRequest] | None = None,
-        minimum_commitment: MinimumCommitmentInput | None | Unset = UNSET,
+        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
+        | None = None,
+        minimum_commitment: MinimumCommitmentInput
+        | MinimumCommitmentInputParam
+        | None
+        | Unset = UNSET,
         status: PlanStatusEnum | PlanStatusEnumLiteral | None | Unset = UNSET,
         tax_inclusive: bool | None = None,
-        trial: TrialConfig | None | Unset = UNSET,
+        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -816,7 +864,9 @@ class Plans(ApiBaseSync):
         unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
         its credits as money.
 
+        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
         :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
+        :param minimum_commitment: Optional plan-level period minimum commitment. Component scope must reference names that exist in `components` (matched by name, not by ID, since component IDs are assigned by the server). Use `MinimumCommitmentInput` so the client can express scope by component name.
         :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
         response = self._request(
             ApiRequest(
@@ -836,7 +886,7 @@ class Plans(ApiBaseSync):
                         entitlements=entitlements,
                         minimum_commitment=minimum_commitment,
                         name=name,
-                        status=t.cast("PlanStatusEnum | None | Unset", status),
+                        status=status,
                         tax_inclusive=tax_inclusive,
                         trial=trial,
                     ),
@@ -861,6 +911,7 @@ class Plans(ApiBaseSync):
         description: str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
         self_service_rank: int | None | Unset = UNSET,
+        sold_for_resource_type_id: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -869,8 +920,10 @@ class Plans(ApiBaseSync):
     ) -> Plan:
         """Update plan metadata
 
-        Partially update plan-level fields (name, description, self_service_rank).
-        Does not modify version-level configuration or components."""
+        Partially update plan-level fields (name, description, self_service_rank, sold for).
+        Does not modify version-level configuration or components.
+
+        :param sold_for_resource_type_id: "Sold for": the resource type its subscriptions are for, `null` for the customer."""
         response = self._request(
             ApiRequest(
                 method="patch",
@@ -883,6 +936,7 @@ class Plans(ApiBaseSync):
                         description=description,
                         name=name,
                         self_service_rank=self_service_rank,
+                        sold_for_resource_type_id=sold_for_resource_type_id,
                     ),
                     PatchPlanRequest,
                 ),

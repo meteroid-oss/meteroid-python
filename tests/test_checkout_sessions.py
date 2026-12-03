@@ -12,7 +12,7 @@ class CheckoutSessionsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"sessions":[{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_67","status":"AWAITING_PAYMENT"}]}',
+            '{"sessions":[{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}]}',
         )
         call(client.checkout_sessions.list)
         self.assertEqual(requests, ["GET /api/v1/checkout-sessions"])
@@ -21,13 +21,13 @@ class CheckoutSessionsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_67","status":"AWAITING_PAYMENT"}}',
+            '{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}}',
         )
         call(
             client.checkout_sessions.create,
             body=decode(
                 CreateCheckoutSessionRequest,
-                '{"customer_id":"sample","plan_version_id":"plan_version_id_2"}',
+                '{"customer_id":"sample","plan_version_id":"plan_version_id_92"}',
             ),
         )
         self.assertEqual(requests, ["POST /api/v1/checkout-sessions"])
@@ -36,7 +36,7 @@ class CheckoutSessionsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_67","status":"AWAITING_PAYMENT"}}',
+            '{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}}',
         )
         call(client.checkout_sessions.retrieve, "id")
         self.assertEqual(requests, ["GET /api/v1/checkout-sessions/id"])
@@ -45,7 +45,7 @@ class CheckoutSessionsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_67","status":"AWAITING_PAYMENT"}}',
+            '{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}}',
         )
         call(client.checkout_sessions.cancel, "id")
         self.assertEqual(requests, ["POST /api/v1/checkout-sessions/id/cancel"])

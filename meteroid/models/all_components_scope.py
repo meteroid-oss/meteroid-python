@@ -12,3 +12,9 @@ class AllComponentsScope(BaseModel):
     """Every revenue line counts toward the floor."""
 
     type: t.Literal["all_components"] = "all_components"
+
+
+class AllComponentsScopeParam(t.TypedDict):
+    """The JSON of :class:`AllComponentsScope` as a dict, keyed by its JSON names: methods take either."""
+
+    type: t.Literal["all_components"]

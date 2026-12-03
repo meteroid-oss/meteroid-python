@@ -11,9 +11,14 @@ from ..models import (
     CreateFeatureRequest,
     EntitlementValue,
     Feature,
+    FeatureKind,
+    FeatureKindLiteral,
+    FeatureLimitSpec,
     FeatureListResponse,
+    FeaturePolicy,
     FeatureStatus,
     FeatureType,
+    FeatureValueSpec,
     ProductId,
     UpdateFeatureRequest,
 )
@@ -36,6 +41,15 @@ from .common import (
     decode_response,
     serialize_query_params,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        EntitlementValueParam,
+        FeatureLimitSpecParam,
+        FeaturePolicyParam,
+        FeatureTypeParam,
+        FeatureValueSpecParam,
+    )
 
 
 class AsyncFeatures(ApiBaseAsync):
@@ -107,11 +121,17 @@ class AsyncFeatures(ApiBaseAsync):
         self,
         *,
         code: str,
-        feature_type: FeatureType,
         name: str,
         description: str | None | Unset = UNSET,
-        entitlement: EntitlementValue | None | Unset = UNSET,
+        entitlement: EntitlementValue | EntitlementValueParam | None | Unset = UNSET,
+        feature_type: FeatureType | FeatureTypeParam | None | Unset = UNSET,
+        kind: FeatureKind | FeatureKindLiteral | None | Unset = UNSET,
+        level: str | None | Unset = UNSET,
+        limit: FeatureLimitSpec | FeatureLimitSpecParam | None | Unset = UNSET,
+        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
         product_id: ProductId | None | Unset = UNSET,
+        unit: str | None | Unset = UNSET,
+        value: FeatureValueSpec | FeatureValueSpecParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -121,7 +141,14 @@ class AsyncFeatures(ApiBaseAsync):
         """Create a feature
 
         :param code: Unique key used to reference this feature in your code. Cannot be changed after creation.
-        :param feature_type: Fixed at creation — a feature never changes type."""
+        :param entitlement: Feature-level (default) entitlement, applied to all subscriptions as the lowest-priority.
+        :param feature_type: Deprecated: send `kind`. `METERED` is a `LIMIT` counted from events, a `CONFIG` boolean is `BOOLEAN`, any other `CONFIG` a `VALUE` (`MAP` is `JSON`). With `kind`, both must agree.
+        :param kind: Fixed at creation. Required, unless the deprecated `feature_type` is sent.
+        :param level: The resource type the feature applies per (`rty_…`). Omit for the customer.
+        :param limit: `LIMIT` only.
+        :param policy: Limits only.
+        :param product_id: Product this feature belongs to. Omit for a tenant-global feature.
+        :param value: `VALUE` only."""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -132,8 +159,14 @@ class AsyncFeatures(ApiBaseAsync):
                         description=description,
                         entitlement=entitlement,
                         feature_type=feature_type,
+                        kind=kind,
+                        level=level,
+                        limit=limit,
                         name=name,
+                        policy=policy,
                         product_id=product_id,
+                        unit=unit,
+                        value=value,
                     ),
                     CreateFeatureRequest,
                 ),
@@ -184,7 +217,13 @@ class AsyncFeatures(ApiBaseAsync):
         id_or_code: str,
         *,
         description: str | None | Unset = UNSET,
+        higher_is_better: bool | None | Unset = UNSET,
+        level: str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
+        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
+        select_options: builtins.list[str] | None | Unset = UNSET,
+        select_ordered: bool | None | Unset = UNSET,
+        unit: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -193,9 +232,13 @@ class AsyncFeatures(ApiBaseAsync):
     ) -> Feature:
         """Update a feature
 
-        Partially update feature fields. Code, feature type and product are immutable.
+        Partially update feature fields. Code, kind and product are immutable. Changing the level moves
+        the rows on the feature's level with it.
 
-        :param description: Omit to leave unchanged; send `null` to clear."""
+        :param description: Omit to leave unchanged; send `null` to clear.
+        :param higher_is_better: Numbers only.
+        :param level: Moves the rows on the feature's level with it. `null`: the customer.
+        :param select_options: Selects only. An option a row still uses can't be removed."""
         response = await self._request(
             ApiRequest(
                 method="patch",
@@ -206,7 +249,13 @@ class AsyncFeatures(ApiBaseAsync):
                 json_body=to_json_value(
                     UpdateFeatureRequest(
                         description=description,
+                        higher_is_better=higher_is_better,
+                        level=level,
                         name=name,
+                        policy=policy,
+                        select_options=select_options,
+                        select_ordered=select_ordered,
+                        unit=unit,
                     ),
                     UpdateFeatureRequest,
                 ),
@@ -368,11 +417,17 @@ class Features(ApiBaseSync):
         self,
         *,
         code: str,
-        feature_type: FeatureType,
         name: str,
         description: str | None | Unset = UNSET,
-        entitlement: EntitlementValue | None | Unset = UNSET,
+        entitlement: EntitlementValue | EntitlementValueParam | None | Unset = UNSET,
+        feature_type: FeatureType | FeatureTypeParam | None | Unset = UNSET,
+        kind: FeatureKind | FeatureKindLiteral | None | Unset = UNSET,
+        level: str | None | Unset = UNSET,
+        limit: FeatureLimitSpec | FeatureLimitSpecParam | None | Unset = UNSET,
+        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
         product_id: ProductId | None | Unset = UNSET,
+        unit: str | None | Unset = UNSET,
+        value: FeatureValueSpec | FeatureValueSpecParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -382,7 +437,14 @@ class Features(ApiBaseSync):
         """Create a feature
 
         :param code: Unique key used to reference this feature in your code. Cannot be changed after creation.
-        :param feature_type: Fixed at creation — a feature never changes type."""
+        :param entitlement: Feature-level (default) entitlement, applied to all subscriptions as the lowest-priority.
+        :param feature_type: Deprecated: send `kind`. `METERED` is a `LIMIT` counted from events, a `CONFIG` boolean is `BOOLEAN`, any other `CONFIG` a `VALUE` (`MAP` is `JSON`). With `kind`, both must agree.
+        :param kind: Fixed at creation. Required, unless the deprecated `feature_type` is sent.
+        :param level: The resource type the feature applies per (`rty_…`). Omit for the customer.
+        :param limit: `LIMIT` only.
+        :param policy: Limits only.
+        :param product_id: Product this feature belongs to. Omit for a tenant-global feature.
+        :param value: `VALUE` only."""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -393,8 +455,14 @@ class Features(ApiBaseSync):
                         description=description,
                         entitlement=entitlement,
                         feature_type=feature_type,
+                        kind=kind,
+                        level=level,
+                        limit=limit,
                         name=name,
+                        policy=policy,
                         product_id=product_id,
+                        unit=unit,
+                        value=value,
                     ),
                     CreateFeatureRequest,
                 ),
@@ -445,7 +513,13 @@ class Features(ApiBaseSync):
         id_or_code: str,
         *,
         description: str | None | Unset = UNSET,
+        higher_is_better: bool | None | Unset = UNSET,
+        level: str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
+        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
+        select_options: builtins.list[str] | None | Unset = UNSET,
+        select_ordered: bool | None | Unset = UNSET,
+        unit: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -454,9 +528,13 @@ class Features(ApiBaseSync):
     ) -> Feature:
         """Update a feature
 
-        Partially update feature fields. Code, feature type and product are immutable.
+        Partially update feature fields. Code, kind and product are immutable. Changing the level moves
+        the rows on the feature's level with it.
 
-        :param description: Omit to leave unchanged; send `null` to clear."""
+        :param description: Omit to leave unchanged; send `null` to clear.
+        :param higher_is_better: Numbers only.
+        :param level: Moves the rows on the feature's level with it. `null`: the customer.
+        :param select_options: Selects only. An option a row still uses can't be removed."""
         response = self._request(
             ApiRequest(
                 method="patch",
@@ -467,7 +545,13 @@ class Features(ApiBaseSync):
                 json_body=to_json_value(
                     UpdateFeatureRequest(
                         description=description,
+                        higher_is_better=higher_is_better,
+                        level=level,
                         name=name,
+                        policy=policy,
+                        select_options=select_options,
+                        select_ordered=select_ordered,
+                        unit=unit,
                     ),
                     UpdateFeatureRequest,
                 ),

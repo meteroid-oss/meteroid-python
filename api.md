@@ -9,8 +9,11 @@ marks optional keyword arguments. Models are in [`meteroid/models`](meteroid/mod
 A list method returns its first page, such as a `AddOnsListPage`: a subclass of the response
 model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, `get_next_page()`,
 `iter_pages()` and `body`, which iterates every item. The page classes are in `meteroid.api`.
+A method answering a file returns a `BinaryResponse` (`AsyncBinaryResponse`), its body unread:
+`read()` gives the bytes, `iter_bytes()` the chunks as they arrive and `write_to_file(path)`
+streams them to disk. Use it in a `with` block when the body may be left unread.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Budgets](#budgets) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
 
 ## Add ons
 
@@ -19,7 +22,7 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.add_ons.list(*, search=..., currency=..., include_archived=..., order_by=..., page=..., per_page=...) -> AddOnsListPage` | `GET /api/v1/addons` | [`AddOnListResponse`](meteroid/models/add_on_list_response.py) pages of [`AddOn`](meteroid/models/add_on.py) |
-| `client.add_ons.create(*, name: str, price_id: PriceId, product_id: ProductId, description=..., max_instances_per_subscription=..., self_serviceable=...) -> AddOn` | `POST /api/v1/addons` | [`AddOn`](meteroid/models/add_on.py) |
+| `client.add_ons.create(*, name: str, price_id: PriceId, product_id: ProductId, description=..., fee_structure=..., max_instances_per_subscription=..., self_serviceable=...) -> AddOn` | `POST /api/v1/addons` | [`AddOn`](meteroid/models/add_on.py) |
 | `client.add_ons.retrieve(addon_id: str) -> AddOn` | `GET /api/v1/addons/{addon_id}` | [`AddOn`](meteroid/models/add_on.py) |
 | `client.add_ons.update(addon_id: str, *, description=..., max_instances_per_subscription=..., name=..., price_id=..., self_serviceable=...) -> AddOn` | `PATCH /api/v1/addons/{addon_id}` | [`AddOn`](meteroid/models/add_on.py) |
 | `client.add_ons.archive(addon_id: str) -> None` | `POST /api/v1/addons/{addon_id}/archive` | nothing |
@@ -44,17 +47,6 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | `client.batch_jobs.retrieve(batch_job_id: str) -> BatchJobDetailResponse` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](meteroid/models/batch_job_detail_response.py) |
 | `client.batch_jobs.list_failures(batch_job_id: str, *, chunk_id=..., limit=..., offset=...) -> BatchJobsListFailuresPage` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](meteroid/models/batch_job_failures_response.py) pages of [`BatchJobItemFailureResponse`](meteroid/models/batch_job_item_failure_response.py) |
 
-## Budgets
-
-[`client.budgets`](meteroid/api/budgets.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.budgets.list(id_or_alias: str, *, include_archived=..., page=..., per_page=...) -> BudgetsListPage` | `GET /api/v1/customers/{id_or_alias}/budgets` | [`BudgetListResponse`](meteroid/models/budget_list_response.py) pages of [`Budget`](meteroid/models/budget.py) |
-| `client.budgets.create(id_or_alias: str, *, amount: int, idempotency_key: str, behavior=..., credit_unit=..., currency=..., subscription_id=..., thresholds=...) -> Budget` | `POST /api/v1/customers/{id_or_alias}/budgets` | [`Budget`](meteroid/models/budget.py) |
-| `client.budgets.update(id_or_alias: str, budget_id: str, *, expected_version: int, idempotency_key: str, amount=..., behavior=..., thresholds=...) -> Budget` | `PATCH /api/v1/customers/{id_or_alias}/budgets/{budget_id}` | [`Budget`](meteroid/models/budget.py) |
-| `client.budgets.archive(id_or_alias: str, budget_id: str, *, idempotency_key: str) -> Budget` | `POST /api/v1/customers/{id_or_alias}/budgets/{budget_id}/archive` | [`Budget`](meteroid/models/budget.py) |
-
 ## Checkout sessions
 
 [`client.checkout_sessions`](meteroid/api/checkout_sessions.py)
@@ -62,7 +54,7 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.checkout_sessions.list(*, customer_id=..., status=...) -> ListCheckoutSessionsResponse` | `GET /api/v1/checkout-sessions` | [`ListCheckoutSessionsResponse`](meteroid/models/list_checkout_sessions_response.py) |
-| `client.checkout_sessions.create(*, customer_id: str, plan_version_id: PlanVersionId, add_ons=..., auto_advance_invoices=..., billing_day_anchor=..., billing_start_date=..., cancel_url=..., charge_automatically=..., components=..., coupon_code=..., coupon_ids=..., end_date=..., expires_in_hours=..., invoice_memo=..., invoice_threshold=..., metadata=..., net_terms=..., payment_methods_config=..., purchase_order=..., success_url=..., trial_duration_days=...) -> CreateCheckoutSessionResponse` | `POST /api/v1/checkout-sessions` | [`CreateCheckoutSessionResponse`](meteroid/models/create_checkout_session_response.py) |
+| `client.checkout_sessions.create(*, customer_id: str, plan_version_id: PlanVersionId, add_ons=..., auto_advance_invoices=..., billing_day_anchor=..., billing_start_date=..., cancel_url=..., charge_automatically=..., components=..., coupon_code=..., coupon_ids=..., end_date=..., expires_in_hours=..., invoice_memo=..., invoice_threshold=..., metadata=..., net_terms=..., option=..., payment_methods_config=..., purchase_order=..., resource_id=..., success_url=..., trial_duration_days=...) -> CreateCheckoutSessionResponse` | `POST /api/v1/checkout-sessions` | [`CreateCheckoutSessionResponse`](meteroid/models/create_checkout_session_response.py) |
 | `client.checkout_sessions.retrieve(id: str) -> GetCheckoutSessionResponse` | `GET /api/v1/checkout-sessions/{id}` | [`GetCheckoutSessionResponse`](meteroid/models/get_checkout_session_response.py) |
 | `client.checkout_sessions.cancel(id: str) -> CancelCheckoutSessionResponse` | `POST /api/v1/checkout-sessions/{id}/cancel` | [`CancelCheckoutSessionResponse`](meteroid/models/cancel_checkout_session_response.py) |
 
@@ -72,7 +64,7 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.checks.check_entitlement(id_or_alias: str, feature_id_or_code: str, *, requested=..., subscription_id=..., group=...) -> EntitlementCheck` | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](meteroid/models/entitlement_check.py) |
+| `client.checks.check_entitlement(id_or_alias: str, feature_id_or_code: str, *, requested=..., current_count=..., explain=..., subscription_id=..., resources=..., attributes=..., group=...) -> EntitlementCheck` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](meteroid/models/entitlement_check.py) |
 
 ## Connect
 
@@ -93,9 +85,9 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.coupons.list(*, search=..., filter=..., order_by=..., page=..., per_page=...) -> CouponsListPage` | `GET /api/v1/coupons` | [`CouponListResponse`](meteroid/models/coupon_list_response.py) pages of [`Coupon`](meteroid/models/coupon.py) |
-| `client.coupons.create(*, code: str, discount: CouponDiscount, description=..., expires_at=..., plan_ids=..., recurring_value=..., redemption_limit=..., reusable=...) -> Coupon` | `POST /api/v1/coupons` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.create(*, code: str, discount: CouponDiscount, description=..., duration_months=..., expires_at=..., plan_ids=..., recurring_value=..., redemption_limit=..., reusable=...) -> Coupon` | `POST /api/v1/coupons` | [`Coupon`](meteroid/models/coupon.py) |
 | `client.coupons.retrieve(coupon_id: str) -> Coupon` | `GET /api/v1/coupons/{coupon_id}` | [`Coupon`](meteroid/models/coupon.py) |
-| `client.coupons.update(coupon_id: str, *, description=..., discount=..., plan_ids=...) -> Coupon` | `PATCH /api/v1/coupons/{coupon_id}` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.update(coupon_id: str, *, clear_duration_months=..., description=..., discount=..., duration_months=..., plan_ids=...) -> Coupon` | `PATCH /api/v1/coupons/{coupon_id}` | [`Coupon`](meteroid/models/coupon.py) |
 | `client.coupons.archive(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/archive` | nothing |
 | `client.coupons.disable(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/disable` | nothing |
 | `client.coupons.enable(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/enable` | nothing |
@@ -110,8 +102,8 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | `client.credit_notes.list(*, customer_id=..., invoice_id=..., status=..., search=..., order_by=..., page=..., per_page=...) -> CreditNotesListPage` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](meteroid/models/credit_note_list_response.py) pages of [`CreditNote`](meteroid/models/credit_note.py) |
 | `client.credit_notes.retrieve(credit_note_id: str) -> CreditNote` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](meteroid/models/credit_note.py) |
 | `client.credit_notes.update_custom_properties(credit_note_id: str, *, custom_properties: t.Any) -> CreditNote` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](meteroid/models/credit_note.py) |
-| `client.credit_notes.download(credit_note_id: str) -> bytes` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes |
-| `client.credit_notes.download_xml(credit_note_id: str) -> bytes` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes |
+| `client.credit_notes.download(credit_note_id: str) -> BinaryResponse` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes, streamed |
+| `client.credit_notes.download_xml(credit_note_id: str) -> BinaryResponse` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes, streamed |
 
 ## Credit units
 
@@ -181,13 +173,13 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.customers.list(*, order_by=..., page=..., per_page=..., search=..., archived=...) -> CustomersListPage` | `GET /api/v1/customers` | [`CustomerListResponse`](meteroid/models/customer_list_response.py) pages of [`Customer`](meteroid/models/customer.py) |
-| `client.customers.create(*, currency: Currency, alias=..., billing_address=..., billing_email=..., buyer_reference=..., connected_account_id=..., custom_properties=..., custom_taxes=..., customer_type=..., exemption_reason=..., first_name=..., invoicing_emails=..., invoicing_entity_id=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `POST /api/v1/customers` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.create(*, alias=..., billing_address=..., billing_email=..., buyer_reference=..., connected_account_id=..., currency=..., custom_properties=..., custom_taxes=..., customer_type=..., electronic_address=..., exemption_reason=..., first_name=..., invoicing_emails=..., invoicing_entity_id=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., signup_product_family_id=..., subscribe_to_signup_plan=..., vat_number=...) -> Customer` | `POST /api/v1/customers` | [`Customer`](meteroid/models/customer.py) |
 | `client.customers.retrieve(id_or_alias: str) -> Customer` | `GET /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.replace(id_or_alias: str, *, currency: Currency, custom_taxes: list[CustomTaxRate], invoicing_emails: list[str], invoicing_entity_id: InvoicingEntityId, alias=..., billing_address=..., billing_email=..., buyer_reference=..., custom_properties=..., customer_type=..., exemption_reason=..., first_name=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.replace(id_or_alias: str, *, custom_taxes: list[CustomTaxRate], invoicing_emails: list[str], invoicing_entity_id: InvoicingEntityId, alias=..., billing_address=..., billing_email=..., buyer_reference=..., currency=..., custom_properties=..., customer_type=..., electronic_address=..., exemption_reason=..., first_name=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
 | `client.customers.archive(id_or_alias: str) -> None` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
-| `client.customers.update(id_or_alias: str, *, alias=..., billing_address=..., billing_email=..., buyer_reference=..., currency=..., custom_properties=..., custom_taxes=..., customer_type=..., exemption_reason=..., first_name=..., invoicing_emails=..., invoicing_entity_id=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.list_entitlements(id_or_alias: str) -> EffectiveEntitlementListResponse` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EffectiveEntitlementListResponse`](meteroid/models/effective_entitlement_list_response.py) |
-| `client.customers.create_portal_token(id_or_alias: str, *, expires_in_seconds=..., scopes=...) -> CustomerPortalTokenResponse` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](meteroid/models/customer_portal_token_response.py) |
+| `client.customers.update(id_or_alias: str, *, alias=..., billing_address=..., billing_email=..., buyer_reference=..., currency=..., custom_properties=..., custom_taxes=..., customer_type=..., electronic_address=..., exemption_reason=..., first_name=..., invoicing_emails=..., invoicing_entity_id=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.list_entitlements(id_or_alias: str, *, resources=..., if_none_match=...) -> EntitlementSnapshot` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](meteroid/models/entitlement_snapshot.py) |
+| `client.customers.create_portal_token(id_or_alias: str, *, attributes=..., expires_in_seconds=..., resources=..., scopes=...) -> CustomerPortalTokenResponse` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](meteroid/models/customer_portal_token_response.py) |
 | `client.customers.unarchive(id_or_alias: str) -> None` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
 
 ## Entitlements
@@ -198,7 +190,7 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | --- | --- | --- |
 | `client.entitlements.retrieve(entitlement_id: str) -> Entitlement` | `GET /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](meteroid/models/entitlement.py) |
 | `client.entitlements.delete(entitlement_id: str) -> None` | `DELETE /api/v1/entitlements/{entitlement_id}` | nothing |
-| `client.entitlements.update(entitlement_id: str, *, value=...) -> Entitlement` | `PATCH /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.update(entitlement_id: str, *, condition=..., effect=..., policy_override=..., reason=..., valid_from=..., valid_until=..., value=...) -> Entitlement` | `PATCH /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](meteroid/models/entitlement.py) |
 
 ## Events
 
@@ -217,9 +209,9 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.features.list(*, statuses=..., product_id=..., search=..., page=..., per_page=...) -> FeaturesListPage` | `GET /api/v1/features` | [`FeatureListResponse`](meteroid/models/feature_list_response.py) pages of [`Feature`](meteroid/models/feature.py) |
-| `client.features.create(*, code: str, feature_type: FeatureType, name: str, description=..., entitlement=..., product_id=...) -> Feature` | `POST /api/v1/features` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.create(*, code: str, name: str, description=..., entitlement=..., feature_type=..., kind=..., level=..., limit=..., policy=..., product_id=..., unit=..., value=...) -> Feature` | `POST /api/v1/features` | [`Feature`](meteroid/models/feature.py) |
 | `client.features.retrieve(id_or_code: str) -> Feature` | `GET /api/v1/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
-| `client.features.update(id_or_code: str, *, description=..., name=...) -> Feature` | `PATCH /api/v1/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.update(id_or_code: str, *, description=..., higher_is_better=..., level=..., name=..., policy=..., select_options=..., select_ordered=..., unit=...) -> Feature` | `PATCH /api/v1/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
 | `client.features.archive(id_or_code: str) -> None` | `POST /api/v1/features/{id_or_code}/archive` | nothing |
 | `client.features.unarchive(id_or_code: str) -> None` | `POST /api/v1/features/{id_or_code}/unarchive` | nothing |
 
@@ -232,11 +224,11 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | `client.invoices.list(*, customer_id=..., subscription_id=..., statuses=..., einvoicing_status=..., order_by=..., page=..., per_page=...) -> InvoicesListPage` | `GET /api/v1/invoices` | [`InvoiceListResponse`](meteroid/models/invoice_list_response.py) pages of [`Invoice`](meteroid/models/invoice.py) |
 | `client.invoices.retrieve(invoice_id: str) -> Invoice` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](meteroid/models/invoice.py) |
 | `client.invoices.update_custom_properties(invoice_id: str, *, custom_properties: t.Any) -> Invoice` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](meteroid/models/invoice.py) |
-| `client.invoices.download(invoice_id: str) -> bytes` | `GET /api/v1/invoices/{invoice_id}/download` | bytes |
+| `client.invoices.download(invoice_id: str) -> BinaryResponse` | `GET /api/v1/invoices/{invoice_id}/download` | bytes, streamed |
 | `client.invoices.mark_paid(invoice_id: str, *, amount: int, idempotency_key: str, paid_at=..., reference=...) -> Transaction` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](meteroid/models/transaction.py) |
 | `client.invoices.mark_uncollectible(invoice_id: str, *, idempotency_key: str) -> None` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
 | `client.invoices.refresh(invoice_id: str) -> Invoice` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](meteroid/models/invoice.py) |
-| `client.invoices.download_xml(invoice_id: str) -> bytes` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes |
+| `client.invoices.download_xml(invoice_id: str) -> BinaryResponse` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes, streamed |
 
 ### Invoices payments
 
@@ -268,9 +260,9 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.metrics.list(*, product_family_id=..., search=..., order_by=..., page=..., per_page=...) -> MetricsListPage` | `GET /api/v1/metrics` | [`MetricListResponse`](meteroid/models/metric_list_response.py) pages of [`MetricSummary`](meteroid/models/metric_summary.py) |
-| `client.metrics.create(*, aggregation_type: BillingMetricAggregateEnum, code: str, name: str, product_family_id: ProductFamilyId, aggregation_key=..., description=..., filters=..., product_id=..., segmentation_matrix=..., unit_conversion=..., unit_plural=..., unit_singular=..., usage_breakdown_key=..., usage_group_key=...) -> Metric` | `POST /api/v1/metrics` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.create(*, aggregation_type: BillingMetricAggregateEnum, code: str, name: str, product_family_id: ProductFamilyId, aggregation_key=..., attributed_to=..., description=..., filters=..., product_id=..., segmentation_matrix=..., unit_conversion=..., unit_plural=..., unit_singular=..., usage_breakdown_key=..., usage_group_key=...) -> Metric` | `POST /api/v1/metrics` | [`Metric`](meteroid/models/metric.py) |
 | `client.metrics.retrieve(metric_id: str) -> Metric` | `GET /api/v1/metrics/{metric_id}` | [`Metric`](meteroid/models/metric.py) |
-| `client.metrics.update(metric_id: str, *, description=..., filters=..., name=..., segmentation_matrix=..., unit_conversion=..., unit_plural=..., unit_singular=..., usage_breakdown_key=...) -> Metric` | `PATCH /api/v1/metrics/{metric_id}` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.update(metric_id: str, *, attributed_to=..., description=..., filters=..., name=..., segmentation_matrix=..., unit_conversion=..., unit_plural=..., unit_singular=..., usage_breakdown_key=...) -> Metric` | `PATCH /api/v1/metrics/{metric_id}` | [`Metric`](meteroid/models/metric.py) |
 | `client.metrics.archive(metric_id: str) -> None` | `POST /api/v1/metrics/{metric_id}/archive` | nothing |
 | `client.metrics.unarchive(metric_id: str) -> None` | `POST /api/v1/metrics/{metric_id}/unarchive` | nothing |
 
@@ -305,10 +297,10 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | `client.plans.list_plan_version_entitlements(plan_version_id: str) -> ResolvedEntitlementListResponse` | `GET /api/v1/plan-versions/{plan_version_id}/entitlements` | [`ResolvedEntitlementListResponse`](meteroid/models/resolved_entitlement_list_response.py) |
 | `client.plans.create_plan_version_entitlement(plan_version_id: str, *, entitlements: list[EntitlementSpecRequest]) -> EntitlementListResponse` | `POST /api/v1/plan-versions/{plan_version_id}/entitlements` | [`EntitlementListResponse`](meteroid/models/entitlement_list_response.py) |
 | `client.plans.list(*, product_family_id=..., search=..., status=..., plan_type=..., order_by=..., page=..., per_page=...) -> PlansListPage` | `GET /api/v1/plans` | [`PlanListResponse`](meteroid/models/plan_list_response.py) pages of [`Plan`](meteroid/models/plan.py) |
-| `client.plans.create(*, components: list[PriceComponentInput], currency: str, name: str, plan_type: PlanTypeEnum, product_family_id: ProductFamilyId, status: PlanStatusEnum, add_ons=..., billing=..., credit_exhausted_rule=..., description=..., entitlements=..., self_service_rank=..., tax_inclusive=..., trial=...) -> Plan` | `POST /api/v1/plans` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.create(*, components: list[PriceComponentInput], currency: str, name: str, plan_type: PlanTypeEnum, product_family_id: ProductFamilyId, status: PlanStatusEnum, add_ons=..., billing=..., credit_exhausted_rule=..., description=..., entitlements=..., self_service_rank=..., sold_for_resource_type_id=..., tax_inclusive=..., trial=...) -> Plan` | `POST /api/v1/plans` | [`Plan`](meteroid/models/plan.py) |
 | `client.plans.retrieve(plan_id: str, *, version=...) -> Plan` | `GET /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
 | `client.plans.replace(plan_id: str, *, components: list[PriceComponentInput], currency: str, name: str, add_ons=..., billing=..., credit_exhausted_rule=..., description=..., entitlements=..., minimum_commitment=..., status=..., tax_inclusive=..., trial=...) -> Plan` | `PUT /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
-| `client.plans.update(plan_id: str, *, description=..., name=..., self_service_rank=...) -> Plan` | `PATCH /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.update(plan_id: str, *, description=..., name=..., self_service_rank=..., sold_for_resource_type_id=...) -> Plan` | `PATCH /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
 | `client.plans.archive(plan_id: str) -> None` | `POST /api/v1/plans/{plan_id}/archive` | nothing |
 | `client.plans.publish(plan_id: str) -> Plan` | `POST /api/v1/plans/{plan_id}/publish` | [`Plan`](meteroid/models/plan.py) |
 | `client.plans.unarchive(plan_id: str) -> None` | `POST /api/v1/plans/{plan_id}/unarchive` | nothing |
@@ -340,7 +332,7 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.products.list(*, product_family_id=..., search=..., order_by=..., page=..., per_page=...) -> ProductsListPage` | `GET /api/v1/products` | [`ProductListResponse`](meteroid/models/product_list_response.py) pages of [`Product`](meteroid/models/product.py) |
-| `client.products.create(*, fee_structure: ProductFeeStructure, name: str, product_family_id: ProductFamilyId, catalog=..., description=...) -> Product` | `POST /api/v1/products` | [`Product`](meteroid/models/product.py) |
+| `client.products.create(*, name: str, product_family_id: ProductFamilyId, catalog=..., description=..., fee_structure=...) -> Product` | `POST /api/v1/products` | [`Product`](meteroid/models/product.py) |
 | `client.products.retrieve(product_id: str) -> Product` | `GET /api/v1/products/{product_id}` | [`Product`](meteroid/models/product.py) |
 | `client.products.update(product_id: str, *, description=..., fee_structure=..., name=...) -> Product` | `PATCH /api/v1/products/{product_id}` | [`Product`](meteroid/models/product.py) |
 | `client.products.archive(product_id: str) -> None` | `POST /api/v1/products/{product_id}/archive` | nothing |
@@ -362,9 +354,9 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.subscriptions.list(*, customer_id=..., plan_id=..., statuses=..., order_by=..., page=..., per_page=...) -> SubscriptionsListPage` | `GET /api/v1/subscriptions` | [`SubscriptionListResponse`](meteroid/models/subscription_list_response.py) pages of [`Subscription`](meteroid/models/subscription.py) |
-| `client.subscriptions.create(*, activation_condition: SubscriptionActivationConditionEnum, customer_id_or_alias: str, plan_id: PlanId, start_date: date, add_ons=..., auto_advance_invoices=..., backdate_invoices=..., billing_day_anchor=..., charge_automatically=..., coupon_codes=..., custom_properties=..., end_date=..., invoice_memo=..., net_terms=..., payment_methods_config=..., price_components=..., purchase_order=..., skip_past_invoices=..., trial_days=..., usage_filter=..., version=...) -> SubscriptionDetails` | `POST /api/v1/subscriptions` | [`SubscriptionDetails`](meteroid/models/subscription_details.py) |
+| `client.subscriptions.create(*, activation_condition: SubscriptionActivationConditionEnum, customer_id_or_alias: str, plan_id: PlanId, start_date: date, add_ons=..., auto_advance_invoices=..., backdate_invoices=..., billing_day_anchor=..., charge_automatically=..., coupon_codes=..., custom_properties=..., end_date=..., invoice_memo=..., net_terms=..., option=..., payment_methods_config=..., price_components=..., purchase_order=..., resource_id=..., skip_past_invoices=..., trial_days=..., usage_filter=..., version=...) -> SubscriptionDetails` | `POST /api/v1/subscriptions` | [`SubscriptionDetails`](meteroid/models/subscription_details.py) |
 | `client.subscriptions.retrieve(subscription_id: str) -> SubscriptionDetails` | `GET /api/v1/subscriptions/{subscription_id}` | [`SubscriptionDetails`](meteroid/models/subscription_details.py) |
-| `client.subscriptions.update(subscription_id: str, *, auto_advance_invoices=..., charge_automatically=..., custom_properties=..., invoice_memo=..., net_terms=..., payment_methods_config=..., purchase_order=..., usage_filter=...) -> SubscriptionUpdateResponse` | `PATCH /api/v1/subscriptions/{subscription_id}` | [`SubscriptionUpdateResponse`](meteroid/models/subscription_update_response.py) |
+| `client.subscriptions.update(subscription_id: str, *, auto_advance_invoices=..., charge_automatically=..., custom_properties=..., invoice_memo=..., net_terms=..., payment_methods_config=..., purchase_order=..., resource_id=..., usage_filter=...) -> SubscriptionUpdateResponse` | `PATCH /api/v1/subscriptions/{subscription_id}` | [`SubscriptionUpdateResponse`](meteroid/models/subscription_update_response.py) |
 | `client.subscriptions.cancel(subscription_id: str, *, effective_date=..., reason=...) -> CancelSubscriptionResponse` | `POST /api/v1/subscriptions/{subscription_id}/cancel` | [`CancelSubscriptionResponse`](meteroid/models/cancel_subscription_response.py) |
 | `client.subscriptions.list_entitlements(subscription_id: str) -> EffectiveEntitlementListResponse` | `GET /api/v1/subscriptions/{subscription_id}/entitlements` | [`EffectiveEntitlementListResponse`](meteroid/models/effective_entitlement_list_response.py) |
 | `client.subscriptions.retrieve_summary(subscription_id: str) -> Subscription` | `GET /api/v1/subscriptions/{subscription_id}/summary` | [`Subscription`](meteroid/models/subscription.py) |
@@ -400,8 +392,8 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage_costs.customer.list_costs(customer_id: str, *, metric: str, granularity: ListCustomerUsageCostsGranularity, from_: datetime, to: datetime, group_by=...) -> UsageCostListResponse` | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](meteroid/models/usage_cost_list_response.py) |
-| `client.usage_costs.customer.list_events(customer_id: str, *, metric: str, from_: datetime, to: datetime, cursor=..., limit=...) -> UsageEventListResponse` | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](meteroid/models/usage_event_list_response.py) |
+| `client.usage_costs.customer.list_costs(customer_id: str, *, metric: str, granularity: ListCustomerUsageCostsGranularity, from_: datetime, to: datetime, group_by=...) -> UsageCostListResponse` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](meteroid/models/usage_cost_list_response.py) |
+| `client.usage_costs.customer.list_events(customer_id: str, *, metric: str, from_: datetime, to: datetime, cursor=..., limit=...) -> UsageCostsCustomerListEventsPage` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](meteroid/models/usage_event_list_response.py) pages of [`UsageEvent`](meteroid/models/usage_event.py) |
 
 ### Usage costs subscription
 
@@ -409,8 +401,8 @@ model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage_costs.subscription.list_costs(subscription_id: str, *, metric: str, granularity: ListSubscriptionUsageCostsGranularity, from_: datetime, to: datetime, group_by=...) -> UsageCostListResponse` | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](meteroid/models/usage_cost_list_response.py) |
-| `client.usage_costs.subscription.list_events(subscription_id: str, *, metric: str, from_: datetime, to: datetime, cursor=..., limit=...) -> UsageEventListResponse` | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](meteroid/models/usage_event_list_response.py) |
+| `client.usage_costs.subscription.list_costs(subscription_id: str, *, metric: str, granularity: ListSubscriptionUsageCostsGranularity, from_: datetime, to: datetime, group_by=...) -> UsageCostListResponse` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](meteroid/models/usage_cost_list_response.py) |
+| `client.usage_costs.subscription.list_events(subscription_id: str, *, metric: str, from_: datetime, to: datetime, cursor=..., limit=...) -> UsageCostsSubscriptionListEventsPage` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](meteroid/models/usage_event_list_response.py) pages of [`UsageEvent`](meteroid/models/usage_event.py) |
 
 ## Webhook endpoints
 

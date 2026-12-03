@@ -9,6 +9,7 @@ from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
     from .billing_type_enum import BillingTypeEnum
+    from .usage_pricing_model import UsagePricingModel
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -22,3 +23,6 @@ class RecurringFee(BaseModel):
     rate: Decimal
 
     type: t.Literal["RECURRING"] = "RECURRING"
+
+    model: UsagePricingModel | None = None
+    """Tiered, volume or package pricing of the quantity; `rate` per unit when absent."""

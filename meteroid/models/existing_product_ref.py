@@ -17,3 +17,11 @@ class ExistingProductRef(BaseModel):
     id: ProductId
 
     type: t.Literal["EXISTING"] = "EXISTING"
+
+
+class ExistingProductRefParam(t.TypedDict):
+    """The JSON of :class:`ExistingProductRef` as a dict, keyed by its JSON names: methods take either."""
+
+    id: ProductId
+
+    type: t.Literal["EXISTING"]

@@ -39,8 +39,11 @@ class InvoiceEventData(BaseModel):
     total: int
 
     consolidated_into_invoice_id: InvoiceId | None = None
+    """Set on `invoice.consolidated`: the parent invoice this one was merged into."""
 
     invoice_number: str | None = None
     """Absent while the invoice is a draft — the number is assigned at finalization."""
 
     parent_invoice_id: InvoiceId | None = None
+    """Set on a corrective invoice: the cancelled invoice this one replaces
+    ("cancels and replaces"). The original is credited in full by a credit note."""

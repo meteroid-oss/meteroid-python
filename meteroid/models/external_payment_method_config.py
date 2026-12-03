@@ -12,3 +12,9 @@ class ExternalPaymentMethodConfig(BaseModel):
     """The `ExternalPaymentMethodConfig` object."""
 
     type: t.Literal["external"] = "external"
+
+
+class ExternalPaymentMethodConfigParam(t.TypedDict):
+    """The JSON of :class:`ExternalPaymentMethodConfig` as a dict, keyed by its JSON names: methods take either."""
+
+    type: t.Literal["external"]

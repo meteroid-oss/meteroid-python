@@ -14,3 +14,11 @@ class TextConfigValue(BaseModel):
     kind: t.Literal["TEXT"] = "TEXT"
 
     value: str
+
+
+class TextConfigValueParam(t.TypedDict):
+    """The JSON of :class:`TextConfigValue` as a dict, keyed by its JSON names: methods take either."""
+
+    kind: t.Literal["TEXT"]
+
+    value: str

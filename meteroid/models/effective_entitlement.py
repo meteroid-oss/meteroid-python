@@ -9,6 +9,7 @@ from ..serialization import BaseModel
 if t.TYPE_CHECKING:
     from .effective_entitlement_value import EffectiveEntitlementValue
     from .feature_ref import FeatureRef
+    from .subscription_grant import SubscriptionGrant
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -18,3 +19,6 @@ class EffectiveEntitlement(BaseModel):
     feature: FeatureRef
 
     value: EffectiveEntitlementValue
+
+    own_grant: SubscriptionGrant | None = None
+    """On a subscription's entitlements, when another subscription decides the value."""

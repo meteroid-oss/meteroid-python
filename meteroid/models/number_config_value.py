@@ -15,3 +15,11 @@ class NumberConfigValue(BaseModel):
     kind: t.Literal["NUMBER"] = "NUMBER"
 
     value: Decimal
+
+
+class NumberConfigValueParam(t.TypedDict):
+    """The JSON of :class:`NumberConfigValue` as a dict, keyed by its JSON names: methods take either."""
+
+    kind: t.Literal["NUMBER"]
+
+    value: Decimal

@@ -12,7 +12,7 @@ class ConnectTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"connection_type":"standard","created_at":"2024-03-15T10:30:45.123+02:00","id":"connected_account_id_67","onboarding_mode":"full","platform_organization_id":"organization_id_23","status":"active"}]}',
+            '{"data":[{"connected_organization_id":"organization_id_9","connected_tenant_id":"tenant_id_39","connection_type":"standard","created_at":"2024-03-15T10:30:45.123+02:00","id":"connected_account_id_67","onboarding_mode":"full","platform_customer_id":"customer_id_27","platform_organization_id":"organization_id_23","status":"active"}]}',
         )
         call(client.connect.list_connected_accounts)
         self.assertEqual(requests, ["GET /api/v1/connected-accounts"])
@@ -21,7 +21,7 @@ class ConnectTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"connection_type":"standard","created_at":"2024-03-15T10:30:45.123+02:00","id":"connected_account_id_67","onboarding_mode":"full","platform_organization_id":"organization_id_23","status":"active","onboarding_link":{"expires_at":"2023-12-31T23:59:59.999-05:30","url":"sample"}}',
+            '{"connected_organization_id":"organization_id_35","connected_tenant_id":"tenant_id_0","connection_type":"express","created_at":"2024-03-15T10:30:45.123+02:00","id":"connected_account_id_47","onboarding_mode":"express","platform_customer_id":"customer_id_26","platform_organization_id":"organization_id_83","status":"active","onboarding_link":{"expires_at":"2023-12-31T23:59:59.999-05:30","url":"sample"}}',
         )
         call(
             client.connect.create_connected_account,
@@ -36,7 +36,7 @@ class ConnectTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"connection_type":"express","created_at":"2024-03-15T10:30:45.123+02:00","id":"connected_account_id_47","onboarding_mode":"express","platform_organization_id":"organization_id_83","status":"active"}',
+            '{"connected_organization_id":"organization_id_35","connected_tenant_id":"tenant_id_0","connection_type":"express","created_at":"2024-03-15T10:30:45.123+02:00","id":"connected_account_id_47","onboarding_mode":"express","platform_customer_id":"customer_id_26","platform_organization_id":"organization_id_83","status":"active"}',
         )
         call(client.connect.retrieve_connected_account, "id")
         self.assertEqual(requests, ["GET /api/v1/connected-accounts/id"])

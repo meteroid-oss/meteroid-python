@@ -36,7 +36,7 @@ class CreditUnit(BaseModel):
     prices: list[CreditUnitPrice]
     """The active selling prices, one per currency."""
 
-    product_id: str | None = None
+    product_id: str | None
     """The product sales of this unit are booked under: their tax category and accounting code.
     The unit can be sold (top-ups) only once it is set."""
 

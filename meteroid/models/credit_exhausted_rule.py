@@ -4,20 +4,23 @@ from __future__ import annotations
 import typing as t
 
 from ..serialization import Discriminator, UnknownVariant
-from .credit_caps import CreditCaps
-from .credit_exhausted_rule_invoice_variant import CreditExhaustedRuleInvoiceVariant
-from .credit_exhausted_rule_pause_variant import CreditExhaustedRulePauseVariant
+from .credit_caps import CreditCaps, CreditCapsParam
+from .credit_exhausted_rule_invoice import (
+    CreditExhaustedRuleInvoice,
+    CreditExhaustedRuleInvoiceParam,
+)
+from .credit_exhausted_rule_pause import (
+    CreditExhaustedRulePause,
+    CreditExhaustedRulePauseParam,
+)
 
 CreditExhaustedRule: t.TypeAlias = t.Annotated[
-    CreditExhaustedRuleInvoiceVariant
-    | CreditExhaustedRulePauseVariant
-    | CreditCaps
-    | UnknownVariant,
+    CreditExhaustedRuleInvoice | CreditExhaustedRulePause | CreditCaps | UnknownVariant,
     Discriminator(
         "type",
         {
-            "invoice": CreditExhaustedRuleInvoiceVariant,
-            "pause": CreditExhaustedRulePauseVariant,
+            "invoice": CreditExhaustedRuleInvoice,
+            "pause": CreditExhaustedRulePause,
             "invoice_up_to": CreditCaps,
         },
     ),
@@ -26,3 +29,8 @@ CreditExhaustedRule: t.TypeAlias = t.Annotated[
 credit unit) the plan charges usage in. A customer's wallet can override it.
 
 Told apart by `type`; a variant this SDK version does not know is an `UnknownVariant`."""
+
+CreditExhaustedRuleParam: t.TypeAlias = (
+    CreditExhaustedRuleInvoiceParam | CreditExhaustedRulePauseParam | CreditCapsParam
+)
+"""The JSON of a :data:`CreditExhaustedRule` variant as a dict, its `type` naming it: methods take either."""

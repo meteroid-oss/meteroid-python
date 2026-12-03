@@ -29,12 +29,6 @@ if t.TYPE_CHECKING:
         BatchJobs,
         BatchJobsWithRawResponse,
     )
-    from .budgets import (
-        AsyncBudgets,
-        AsyncBudgetsWithRawResponse,
-        Budgets,
-        BudgetsWithRawResponse,
-    )
     from .checkout_sessions import (
         AsyncCheckoutSessions,
         AsyncCheckoutSessionsWithRawResponse,
@@ -341,13 +335,6 @@ class Meteroid:
         return BatchJobs(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def budgets(self) -> Budgets:
-        """The budgets API."""
-        from .budgets import Budgets
-
-        return Budgets(self._cfg, self._httpx_client)
-
-    @functools.cached_property
     def checkout_sessions(self) -> CheckoutSessions:
         """The checkout sessions API."""
         from .checkout_sessions import CheckoutSessions
@@ -535,13 +522,6 @@ class MeteroidWithRawResponse:
         from .batch_jobs import BatchJobsWithRawResponse
 
         return BatchJobsWithRawResponse(self._client.batch_jobs)
-
-    @property
-    def budgets(self) -> BudgetsWithRawResponse:
-        """The budgets API."""
-        from .budgets import BudgetsWithRawResponse
-
-        return BudgetsWithRawResponse(self._client.budgets)
 
     @property
     def checkout_sessions(self) -> CheckoutSessionsWithRawResponse:
@@ -833,13 +813,6 @@ class AsyncMeteroid:
         return AsyncBatchJobs(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def budgets(self) -> AsyncBudgets:
-        """The budgets API."""
-        from .budgets import AsyncBudgets
-
-        return AsyncBudgets(self._cfg, self._httpx_client)
-
-    @functools.cached_property
     def checkout_sessions(self) -> AsyncCheckoutSessions:
         """The checkout sessions API."""
         from .checkout_sessions import AsyncCheckoutSessions
@@ -1027,13 +1000,6 @@ class AsyncMeteroidWithRawResponse:
         from .batch_jobs import AsyncBatchJobsWithRawResponse
 
         return AsyncBatchJobsWithRawResponse(self._client.batch_jobs)
-
-    @property
-    def budgets(self) -> AsyncBudgetsWithRawResponse:
-        """The budgets API."""
-        from .budgets import AsyncBudgetsWithRawResponse
-
-        return AsyncBudgetsWithRawResponse(self._client.budgets)
 
     @property
     def checkout_sessions(self) -> AsyncCheckoutSessionsWithRawResponse:

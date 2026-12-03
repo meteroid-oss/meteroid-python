@@ -34,6 +34,7 @@ class MeteredResolvedEntitlementValue(BaseModel):
     limit: Decimal | None = None
 
     overage_behavior: EntitlementOverageBehavior | None = None
+    """What happens at the limit."""
 
     thresholds: list[int] | None = None
     """Percents of the limit at which an alert is sent, ascending."""

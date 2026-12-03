@@ -34,6 +34,7 @@ class InvoiceDocumentsEventData(BaseModel):
     """The profile the document was checked against, e.g. "EN 16931"."""
 
     einvoicing_status: EInvoicingStatus | None = None
+    """Absent when the invoicing entity had not opted in."""
 
     xml_document_id: str | None = None
     """The structured e-invoice stored beside the PDF, when one was produced."""

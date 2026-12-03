@@ -12,3 +12,9 @@ class RateFeeStructure(BaseModel):
     """The `RateFeeStructure` object."""
 
     type: t.Literal["RATE"] = "RATE"
+
+
+class RateFeeStructureParam(t.TypedDict):
+    """The JSON of :class:`RateFeeStructure` as a dict, keyed by its JSON names: methods take either."""
+
+    type: t.Literal["RATE"]

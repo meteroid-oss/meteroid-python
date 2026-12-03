@@ -28,6 +28,9 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncLicenses(ApiBaseAsync):
     """Licenses API, for asyncio."""
@@ -50,6 +53,8 @@ class AsyncLicenses(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> LicenseListResponse:
         """List licenses
+
+        Plan feature.
 
         :param customer_id: Filter by customer ID or alias
         :param include_revoked: Include revoked licenses. Default: false."""
@@ -93,6 +98,8 @@ class AsyncLicenses(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> IssueLicenseResponse:
         """Issue a license
+
+        Plan feature.
 
         Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
         license is pending until their installation activates it with the returned one-time code.
@@ -143,7 +150,9 @@ class AsyncLicenses(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> License:
-        """Get a license"""
+        """Get a license
+
+        Plan feature."""
         response = await self._request(
             ApiRequest(
                 method="get",
@@ -174,6 +183,8 @@ class AsyncLicenses(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> LicenseActivationCode:
         """Get a license's activation code
+
+        Plan feature.
 
         Available until the license is activated or revoked; for an ephemeral license, until revoked."""
         response = await self._request(
@@ -208,6 +219,8 @@ class AsyncLicenses(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> OfflineLicense:
         """Issue an offline license
+
+        Plan feature.
 
         Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
         renew an offline license before it expires. Given an instance id, binds the license to it.
@@ -253,6 +266,8 @@ class AsyncLicenses(ApiBaseAsync):
     ) -> License:
         """Revoke a license
 
+        Plan feature.
+
         :param immediately: Stop at once: the installation drops its license on its next refresh. Otherwise the license keeps working until it expires, and is not renewed."""
         response = await self._request(
             ApiRequest(
@@ -289,6 +304,8 @@ class AsyncLicenses(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> LicenseSigningKeysResponse:
         """Get the licensing signing keys
+
+        Plan feature.
 
         The keys licenses are signed with, and the public endpoints installations talk to."""
         response = await self._request(
@@ -347,6 +364,8 @@ class Licenses(ApiBaseSync):
     ) -> LicenseListResponse:
         """List licenses
 
+        Plan feature.
+
         :param customer_id: Filter by customer ID or alias
         :param include_revoked: Include revoked licenses. Default: false."""
         response = self._request(
@@ -389,6 +408,8 @@ class Licenses(ApiBaseSync):
         max_retries: int | None = None,
     ) -> IssueLicenseResponse:
         """Issue a license
+
+        Plan feature.
 
         Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
         license is pending until their installation activates it with the returned one-time code.
@@ -439,7 +460,9 @@ class Licenses(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> License:
-        """Get a license"""
+        """Get a license
+
+        Plan feature."""
         response = self._request(
             ApiRequest(
                 method="get",
@@ -470,6 +493,8 @@ class Licenses(ApiBaseSync):
         max_retries: int | None = None,
     ) -> LicenseActivationCode:
         """Get a license's activation code
+
+        Plan feature.
 
         Available until the license is activated or revoked; for an ephemeral license, until revoked."""
         response = self._request(
@@ -504,6 +529,8 @@ class Licenses(ApiBaseSync):
         max_retries: int | None = None,
     ) -> OfflineLicense:
         """Issue an offline license
+
+        Plan feature.
 
         Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
         renew an offline license before it expires. Given an instance id, binds the license to it.
@@ -549,6 +576,8 @@ class Licenses(ApiBaseSync):
     ) -> License:
         """Revoke a license
 
+        Plan feature.
+
         :param immediately: Stop at once: the installation drops its license on its next refresh. Otherwise the license keeps working until it expires, and is not renewed."""
         response = self._request(
             ApiRequest(
@@ -585,6 +614,8 @@ class Licenses(ApiBaseSync):
         max_retries: int | None = None,
     ) -> LicenseSigningKeysResponse:
         """Get the licensing signing keys
+
+        Plan feature.
 
         The keys licenses are signed with, and the public endpoints installations talk to."""
         response = self._request(

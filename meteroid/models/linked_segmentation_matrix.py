@@ -18,3 +18,15 @@ class LinkedSegmentationMatrix(BaseModel):
     type: t.Literal["LINKED"] = "LINKED"
 
     values: dict[str, list[str]]
+
+
+class LinkedSegmentationMatrixParam(t.TypedDict):
+    """The JSON of :class:`LinkedSegmentationMatrix` as a dict, keyed by its JSON names: methods take either."""
+
+    dimension1_key: str
+
+    dimension2_key: str
+
+    type: t.Literal["LINKED"]
+
+    values: dict[str, list[str]]

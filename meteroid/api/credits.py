@@ -51,6 +51,9 @@ from .credits_wallets import (
     CreditsWalletsWithRawResponse,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncCredits(ApiBaseAsync):
     """Credits API, for asyncio."""
@@ -74,7 +77,7 @@ class AsyncCredits(ApiBaseAsync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | None = None,
+        currency: Currency | CurrencyLiteral | None = None,
         credit_unit: str | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -164,9 +167,11 @@ class AsyncCredits(ApiBaseAsync):
         :param amount: Credit to buy, positive, applying to ALL charges. In minor units of `currency`, charged one for one without tax: the usage it pays is taxed on the invoice that bills it. With `credit_unit`, in minor units of that unit (e.g. 500000 is 5,000.00 credits of a unit with precision 2), charged at the unit's price per credit in the customer's currency, plus tax under the unit's product.
         :param collection: CHARGE (default) charges a saved payment method now; SEND_INVOICE issues an invoice and grants the credit once it is paid.
         :param credit_unit: Buy credits of this credit unit (its code) instead of money; excludes `currency`. They are charged in the customer's currency at the customer's agreed price for the unit (the wallet's `unit_price`), else its list price, plus tax, under the unit's product.
+        :param currency: Defaults to the customer's currency. SEND_INVOICE sells only in the customer's currency.
         :param expires_at: Absolute expiry of the purchased credit; unset never expires.
         :param payment_method_id: CHARGE only; defaults to the customer's default payment method.
-        :param unit_price: With `credit_unit`: the negotiated price of one credit for this purchase, in major units of the customer's currency, as a decimal string (e.g. "0.0008"). Defaults to the wallet's `unit_price` when set, else the list price; the unit must still have a list price in that currency."""
+        :param unit_price: With `credit_unit`: the negotiated price of one credit for this purchase, in major units of the customer's currency, as a decimal string (e.g. "0.0008"). Defaults to the wallet's `unit_price` when set, else the list price; the unit must still have a list price in that currency.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -180,9 +185,9 @@ class AsyncCredits(ApiBaseAsync):
                 json_body=to_json_value(
                     CreateTopUpRequest(
                         amount=amount,
-                        collection=t.cast("TopUpCollection | None", collection),
+                        collection=collection,
                         credit_unit=credit_unit,
-                        currency=t.cast("Currency | None | Unset", currency),
+                        currency=currency,
                         expires_at=expires_at,
                         payment_method_id=payment_method_id,
                         unit_price=unit_price,
@@ -247,7 +252,7 @@ class Credits(ApiBaseSync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | None = None,
+        currency: Currency | CurrencyLiteral | None = None,
         credit_unit: str | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -335,9 +340,11 @@ class Credits(ApiBaseSync):
         :param amount: Credit to buy, positive, applying to ALL charges. In minor units of `currency`, charged one for one without tax: the usage it pays is taxed on the invoice that bills it. With `credit_unit`, in minor units of that unit (e.g. 500000 is 5,000.00 credits of a unit with precision 2), charged at the unit's price per credit in the customer's currency, plus tax under the unit's product.
         :param collection: CHARGE (default) charges a saved payment method now; SEND_INVOICE issues an invoice and grants the credit once it is paid.
         :param credit_unit: Buy credits of this credit unit (its code) instead of money; excludes `currency`. They are charged in the customer's currency at the customer's agreed price for the unit (the wallet's `unit_price`), else its list price, plus tax, under the unit's product.
+        :param currency: Defaults to the customer's currency. SEND_INVOICE sells only in the customer's currency.
         :param expires_at: Absolute expiry of the purchased credit; unset never expires.
         :param payment_method_id: CHARGE only; defaults to the customer's default payment method.
-        :param unit_price: With `credit_unit`: the negotiated price of one credit for this purchase, in major units of the customer's currency, as a decimal string (e.g. "0.0008"). Defaults to the wallet's `unit_price` when set, else the list price; the unit must still have a list price in that currency."""
+        :param unit_price: With `credit_unit`: the negotiated price of one credit for this purchase, in major units of the customer's currency, as a decimal string (e.g. "0.0008"). Defaults to the wallet's `unit_price` when set, else the list price; the unit must still have a list price in that currency.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -351,9 +358,9 @@ class Credits(ApiBaseSync):
                 json_body=to_json_value(
                     CreateTopUpRequest(
                         amount=amount,
-                        collection=t.cast("TopUpCollection | None", collection),
+                        collection=collection,
                         credit_unit=credit_unit,
-                        currency=t.cast("Currency | None | Unset", currency),
+                        currency=currency,
                         expires_at=expires_at,
                         payment_method_id=payment_method_id,
                         unit_price=unit_price,

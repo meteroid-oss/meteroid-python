@@ -46,10 +46,12 @@ class CreditNotesTest(unittest.TestCase):
 
     def test_download(self) -> None:
         client, requests = mock(200, "application/octet-stream", "sample")
-        call(client.credit_notes.download, "credit_note_id")
+        with call(client.credit_notes.download, "credit_note_id") as response:
+            self.assertEqual(response.read(), b"sample")
         self.assertEqual(requests, ["GET /api/v1/credit-notes/credit_note_id/download"])
 
     def test_download_xml(self) -> None:
         client, requests = mock(200, "application/octet-stream", "sample")
-        call(client.credit_notes.download_xml, "credit_note_id")
+        with call(client.credit_notes.download_xml, "credit_note_id") as response:
+            self.assertEqual(response.read(), b"sample")
         self.assertEqual(requests, ["GET /api/v1/credit-notes/credit_note_id/xml"])

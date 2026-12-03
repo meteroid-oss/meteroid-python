@@ -8,7 +8,7 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_event_data import CustomerEventData
+    from .customer_id import CustomerId
     from .event_id import EventId
     from .event_type import EventType
 
@@ -17,12 +17,26 @@ if t.TYPE_CHECKING:
 class CustomerEvent(BaseModel):
     """Event-specific webhook schemas for type-safe webhook payloads"""
 
-    _FLATTENED: t.ClassVar[tuple[str, ...]] = ("customer_event_data",)
+    custom_properties: t.Any
+    """User-defined custom property values, keyed by definition key."""
 
-    customer_event_data: CustomerEventData
+    customer_id: CustomerId
+
+    invoicing_emails: list[str]
+
+    name: str
 
     id: EventId
 
     timestamp: datetime
 
     type: EventType
+
+    alias: str | None = None
+
+    billing_email: str | None = None
+
+    currency: str | None = None
+    """Absent until the customer's first subscription, invoice or wallet credit."""
+
+    phone: str | None = None

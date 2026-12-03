@@ -4,7 +4,7 @@ from __future__ import annotations
 import dataclasses
 import typing as t
 
-from ..serialization import UNSET, BaseModel, Unset
+from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
     from .bank_account_id import BankAccountId
@@ -16,4 +16,16 @@ class BankTransferPaymentMethodConfig(BaseModel):
 
     type: t.Literal["bank_transfer"] = "bank_transfer"
 
-    account_id: BankAccountId | None | Unset = UNSET
+    account_id: BankAccountId | None = None
+
+
+class _BankTransferPaymentMethodConfigParamRequired(t.TypedDict):
+    type: t.Literal["bank_transfer"]
+
+
+class BankTransferPaymentMethodConfigParam(
+    _BankTransferPaymentMethodConfigParamRequired, total=False
+):
+    """The JSON of :class:`BankTransferPaymentMethodConfig` as a dict, keyed by its JSON names: methods take either."""
+
+    account_id: BankAccountId | None

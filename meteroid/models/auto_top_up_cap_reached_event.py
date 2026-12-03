@@ -8,7 +8,7 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .auto_top_up_cap_reached_event_data import AutoTopUpCapReachedEventData
+    from .customer_id import CustomerId
     from .event_id import EventId
     from .event_type import EventType
 
@@ -17,9 +17,27 @@ if t.TYPE_CHECKING:
 class AutoTopUpCapReachedEvent(BaseModel):
     """The `AutoTopUpCapReachedEvent` object."""
 
-    _FLATTENED: t.ClassVar[tuple[str, ...]] = ("auto_top_up_cap_reached_event_data",)
+    attempted_amount: int
+    """What the suppressed top-up would have charged, tax included once it was quoted (before
+    tax when the cap stopped it before then). Caps are always money: for a credit unit wallet,
+    `currency` is the customer's currency."""
 
-    auto_top_up_cap_reached_event_data: AutoTopUpCapReachedEventData
+    cap: int
+    """The cap, tax included, in minor units of `currency`."""
+
+    currency: str
+    """The currency the cap and the charge are in (ISO 4217)."""
+
+    customer_id: CustomerId
+
+    period: str
+    """`DAILY` (rolling day) or `MONTHLY` (calendar month, UTC)."""
+
+    period_end: datetime
+    """End of the capped period."""
+
+    period_start: datetime
+    """Start of the capped period."""
 
     id: EventId
 

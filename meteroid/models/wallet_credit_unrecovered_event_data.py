@@ -38,6 +38,7 @@ class WalletCreditUnrecoveredEventData(BaseModel):
     customer_id: CustomerId
 
     credit_note_id: CreditNoteId | None = None
+    """The refund credit note that caused the loss; absent for a reversed payment."""
 
     credit_unit: str | None = None
     """The credit unit (its code) the amounts are in; absent for a currency."""
@@ -49,5 +50,9 @@ class WalletCreditUnrecoveredEventData(BaseModel):
     """Absent when the amounts are in a credit unit."""
 
     invoice_id: InvoiceId | None = None
+    """The invoice whose money bought the credit; absent for a payment no invoice took (a
+    plan-change payment kept as credit)."""
 
     payment_id: PaymentTransactionId | None = None
+    """The payment whose reversal or reinstatement moved the loss; always set when `invoice_id`
+    is absent."""

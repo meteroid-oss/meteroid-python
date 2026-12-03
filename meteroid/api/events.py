@@ -25,6 +25,11 @@ from .common import (
     decode_response,
 )
 
+if t.TYPE_CHECKING:
+    from ..models import (
+        EventParam,
+    )
+
 
 class AsyncEvents(ApiBaseAsync):
     """Events API, for asyncio."""
@@ -37,7 +42,7 @@ class AsyncEvents(ApiBaseAsync):
     async def ingest(
         self,
         *,
-        events: list[Event],
+        events: t.Sequence[Event | EventParam],
         allow_backfilling: bool | None | Unset = UNSET,
         allow_partial_failures: bool | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -99,6 +104,8 @@ class AsyncEvents(ApiBaseAsync):
     ) -> EventChangeResponse:
         """Amend an event
 
+        Plan feature.
+
         Replaces the timestamp and the properties of an ingested event. The code and the customer
         cannot change: void the event and send a new one instead. The change is applied asynchronously,
         in order with the event's other copies.
@@ -159,6 +166,8 @@ class AsyncEvents(ApiBaseAsync):
     ) -> EventChangeResponse:
         """Void an event
 
+        Plan feature.
+
         Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
         in order with the event's other copies.
 
@@ -218,7 +227,7 @@ class Events(ApiBaseSync):
     def ingest(
         self,
         *,
-        events: list[Event],
+        events: t.Sequence[Event | EventParam],
         allow_backfilling: bool | None | Unset = UNSET,
         allow_partial_failures: bool | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -280,6 +289,8 @@ class Events(ApiBaseSync):
     ) -> EventChangeResponse:
         """Amend an event
 
+        Plan feature.
+
         Replaces the timestamp and the properties of an ingested event. The code and the customer
         cannot change: void the event and send a new one instead. The change is applied asynchronously,
         in order with the event's other copies.
@@ -339,6 +350,8 @@ class Events(ApiBaseSync):
         max_retries: int | None = None,
     ) -> EventChangeResponse:
         """Void an event
+
+        Plan feature.
 
         Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
         in order with the event's other copies.

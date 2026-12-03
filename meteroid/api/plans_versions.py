@@ -32,6 +32,11 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    from ..models import (
+        MinimumCommitmentScopeParam,
+    )
+
 
 class AsyncPlansVersions(ApiBaseAsync):
     """Plans versions API, for asyncio."""
@@ -46,7 +51,7 @@ class AsyncPlansVersions(ApiBaseAsync):
         plan_version_id: str,
         *,
         amount: str,
-        scope: MinimumCommitmentScope,
+        scope: MinimumCommitmentScope | MinimumCommitmentScopeParam,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -66,7 +71,7 @@ class AsyncPlansVersions(ApiBaseAsync):
                 json_body=to_json_value(
                     MinimumCommitment(
                         amount=amount,
-                        scope=scope,
+                        scope=t.cast("MinimumCommitmentScope", scope),
                     ),
                     MinimumCommitment,
                 ),
@@ -188,7 +193,7 @@ class PlansVersions(ApiBaseSync):
         plan_version_id: str,
         *,
         amount: str,
-        scope: MinimumCommitmentScope,
+        scope: MinimumCommitmentScope | MinimumCommitmentScopeParam,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -208,7 +213,7 @@ class PlansVersions(ApiBaseSync):
                 json_body=to_json_value(
                     MinimumCommitment(
                         amount=amount,
-                        scope=scope,
+                        scope=t.cast("MinimumCommitmentScope", scope),
                     ),
                     MinimumCommitment,
                 ),

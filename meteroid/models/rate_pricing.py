@@ -15,3 +15,11 @@ class RatePricing(BaseModel):
     rate: Decimal
 
     type: t.Literal["RATE"] = "RATE"
+
+
+class RatePricingParam(t.TypedDict):
+    """The JSON of :class:`RatePricing` as a dict, keyed by its JSON names: methods take either."""
+
+    rate: Decimal
+
+    type: t.Literal["RATE"]

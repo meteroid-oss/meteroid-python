@@ -9,7 +9,8 @@ from ..serialization import BaseModel
 
 @dataclasses.dataclass(kw_only=True)
 class EventChangeResponse(BaseModel):
-    """The `EventChangeResponse` object."""
+    """A change to an event, queued: metering applies it asynchronously, in order with the event's
+    other copies."""
 
     ingested_at: datetime
     """RFC 3339 stamp of the queued change, with nanoseconds. Changes to the same event resolve by

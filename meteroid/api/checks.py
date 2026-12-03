@@ -36,7 +36,11 @@ class AsyncChecks(ApiBaseAsync):
         feature_id_or_code: str,
         *,
         requested: Decimal | None = None,
+        current_count: Decimal | None = None,
+        explain: bool | None = None,
         subscription_id: str | None = None,
+        resources: dict[str, str] | None = None,
+        attributes: dict[str, str] | None = None,
         group: dict[str, str] | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -46,26 +50,27 @@ class AsyncChecks(ApiBaseAsync):
     ) -> EntitlementCheck:
         """Check customer entitlement
 
-        Whether the customer may consume `requested` more of a feature right now, given their
-        entitlement, the hard budgets that count the feature's usage, and their prepaid credit.
-        Boolean features answer from their enabled state; config features grant access and return
-        their `value`. An `ALLOW` limit never refuses: `in_overage` tells when the requested units go
-        beyond it. Sliding windows send no threshold webhooks. Pass the group as
-        `group[<property>]=<value>`: it is required when the entitlement is grouped. Pass
-        `subscription_id` when the usage belongs to one subscription, so that a hard budget on another
-        subscription does not refuse it.
+        Beta: this operation may change in a minor release.
 
-        The answer reflects usage up to `as_of`: typically less than a minute old, and less than 10
-        seconds old once `near_limit` is true. A hard limit can therefore be exceeded by the usage of
-        those few seconds. While `near_limit` is true, check before every request with its actual
-        `requested` and do not cache the answer; `retry_after_ms` says when to check again. Use the
-        check to gate access, not to bill.
+        Plan feature.
+
+        Whether the customer may consume `requested` more of a feature right now, at every level of
+        the path: the customer, and the resource named by `resources[<key>]=<value>`, with asserted
+        attributes as `attributes[<type>.<attribute>]=<value>`. Each level answers from its own value
+        and usage, and all must allow. A limit that allows overage never refuses: `in_overage` tells
+        when the request goes beyond it. Usage that cannot be read refuses a limit that denies with
+        `USAGE_UNAVAILABLE` (`reason_type: unavailable`), and warns `usage_unavailable`. `explain` and
+        `current_count` take a server key.
 
         Beta: the request and response shapes of this endpoint may change before general availability.
 
-        :param requested: Units the customer is about to consume. Defaults to 1.
-        :param subscription_id: The subscription (`sub_…`) the usage belongs to: only its own budgets and the customer-wide ones apply. Without it, a budget on one subscription refuses only once every subscription charging the feature's metric is refused by its own budget.
-        :param group: The group to check, as `group[<property>]=<value>`: required when the entitlement is grouped"""
+        :param requested: Units about to be consumed. Defaults to 1. `0` asks whether the customer is still within the limit: refused once usage is already past a limit that refuses, as a credit balance below 0 is.
+        :param current_count: Limits counted by your app: replaces the stored count for this request. Server key only.
+        :param explain: Adds how each level's value was built. Server key only.
+        :param subscription_id: Deprecated: also applies that subscription's credit at zero, as before. The subscription deciding the feature still answers for its value.
+        :param resources: At most one resource, as `resources[<key>]=<value>`
+        :param attributes: Asserted attributes, as `attributes[<type>.<attribute>]=<value>`
+        :param group: No longer supported: limits are not grouped, and a check sending `group[<property>]` is refused with 400"""
         response = await self._request(
             ApiRequest(
                 method="get",
@@ -77,11 +82,23 @@ class AsyncChecks(ApiBaseAsync):
                 query_params=serialize_query_params(
                     {
                         "requested": requested,
+                        "current_count": current_count,
+                        "explain": explain,
                         "subscription_id": subscription_id,
+                        "resources": resources,
+                        "attributes": attributes,
                         "group": group,
                     },
-                    structured=("group",),
-                    deep_object=("group",),
+                    structured=(
+                        "resources",
+                        "attributes",
+                        "group",
+                    ),
+                    deep_object=(
+                        "resources",
+                        "attributes",
+                        "group",
+                    ),
                 ),
                 error_types={
                     "default": _models.RestErrorResponse,
@@ -119,7 +136,11 @@ class Checks(ApiBaseSync):
         feature_id_or_code: str,
         *,
         requested: Decimal | None = None,
+        current_count: Decimal | None = None,
+        explain: bool | None = None,
         subscription_id: str | None = None,
+        resources: dict[str, str] | None = None,
+        attributes: dict[str, str] | None = None,
         group: dict[str, str] | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -129,26 +150,27 @@ class Checks(ApiBaseSync):
     ) -> EntitlementCheck:
         """Check customer entitlement
 
-        Whether the customer may consume `requested` more of a feature right now, given their
-        entitlement, the hard budgets that count the feature's usage, and their prepaid credit.
-        Boolean features answer from their enabled state; config features grant access and return
-        their `value`. An `ALLOW` limit never refuses: `in_overage` tells when the requested units go
-        beyond it. Sliding windows send no threshold webhooks. Pass the group as
-        `group[<property>]=<value>`: it is required when the entitlement is grouped. Pass
-        `subscription_id` when the usage belongs to one subscription, so that a hard budget on another
-        subscription does not refuse it.
+        Beta: this operation may change in a minor release.
 
-        The answer reflects usage up to `as_of`: typically less than a minute old, and less than 10
-        seconds old once `near_limit` is true. A hard limit can therefore be exceeded by the usage of
-        those few seconds. While `near_limit` is true, check before every request with its actual
-        `requested` and do not cache the answer; `retry_after_ms` says when to check again. Use the
-        check to gate access, not to bill.
+        Plan feature.
+
+        Whether the customer may consume `requested` more of a feature right now, at every level of
+        the path: the customer, and the resource named by `resources[<key>]=<value>`, with asserted
+        attributes as `attributes[<type>.<attribute>]=<value>`. Each level answers from its own value
+        and usage, and all must allow. A limit that allows overage never refuses: `in_overage` tells
+        when the request goes beyond it. Usage that cannot be read refuses a limit that denies with
+        `USAGE_UNAVAILABLE` (`reason_type: unavailable`), and warns `usage_unavailable`. `explain` and
+        `current_count` take a server key.
 
         Beta: the request and response shapes of this endpoint may change before general availability.
 
-        :param requested: Units the customer is about to consume. Defaults to 1.
-        :param subscription_id: The subscription (`sub_…`) the usage belongs to: only its own budgets and the customer-wide ones apply. Without it, a budget on one subscription refuses only once every subscription charging the feature's metric is refused by its own budget.
-        :param group: The group to check, as `group[<property>]=<value>`: required when the entitlement is grouped"""
+        :param requested: Units about to be consumed. Defaults to 1. `0` asks whether the customer is still within the limit: refused once usage is already past a limit that refuses, as a credit balance below 0 is.
+        :param current_count: Limits counted by your app: replaces the stored count for this request. Server key only.
+        :param explain: Adds how each level's value was built. Server key only.
+        :param subscription_id: Deprecated: also applies that subscription's credit at zero, as before. The subscription deciding the feature still answers for its value.
+        :param resources: At most one resource, as `resources[<key>]=<value>`
+        :param attributes: Asserted attributes, as `attributes[<type>.<attribute>]=<value>`
+        :param group: No longer supported: limits are not grouped, and a check sending `group[<property>]` is refused with 400"""
         response = self._request(
             ApiRequest(
                 method="get",
@@ -160,11 +182,23 @@ class Checks(ApiBaseSync):
                 query_params=serialize_query_params(
                     {
                         "requested": requested,
+                        "current_count": current_count,
+                        "explain": explain,
                         "subscription_id": subscription_id,
+                        "resources": resources,
+                        "attributes": attributes,
                         "group": group,
                     },
-                    structured=("group",),
-                    deep_object=("group",),
+                    structured=(
+                        "resources",
+                        "attributes",
+                        "group",
+                    ),
+                    deep_object=(
+                        "resources",
+                        "attributes",
+                        "group",
+                    ),
                 ),
                 error_types={
                     "default": _models.RestErrorResponse,

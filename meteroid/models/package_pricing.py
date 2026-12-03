@@ -17,3 +17,13 @@ class PackagePricing(BaseModel):
     rate: Decimal
 
     type: t.Literal["PACKAGE"] = "PACKAGE"
+
+
+class PackagePricingParam(t.TypedDict):
+    """The JSON of :class:`PackagePricing` as a dict, keyed by its JSON names: methods take either."""
+
+    block_size: int
+
+    rate: Decimal
+
+    type: t.Literal["PACKAGE"]

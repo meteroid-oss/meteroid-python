@@ -11,6 +11,7 @@ from datetime import datetime
 from .. import models as _models
 from ..models import (
     EInvoicingStatus,
+    EInvoicingStatusLiteral,
     Invoice,
     InvoiceCustomPropertiesRequest,
     InvoiceListResponse,
@@ -30,6 +31,10 @@ from ._pagination import (
     step,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
+from ._streaming import (
+    AsyncBinaryResponse,
+    BinaryResponse,
+)
 from .common import (
     ApiBaseAsync,
     ApiBaseSync,
@@ -45,6 +50,9 @@ from .invoices_payments import (
     InvoicesPayments,
     InvoicesPaymentsWithRawResponse,
 )
+
+if t.TYPE_CHECKING:
+    pass
 
 
 class AsyncInvoices(ApiBaseAsync):
@@ -66,7 +74,7 @@ class AsyncInvoices(ApiBaseAsync):
         customer_id: str | None = None,
         subscription_id: SubscriptionId | None = None,
         statuses: builtins.list[InvoiceStatus] | None = None,
-        einvoicing_status: EInvoicingStatus | None = None,
+        einvoicing_status: EInvoicingStatus | EInvoicingStatusLiteral | None = None,
         order_by: str | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -204,7 +212,7 @@ class AsyncInvoices(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> AsyncBinaryResponse:
         """Download invoice PDF
 
         Download the PDF document for an invoice."""
@@ -215,6 +223,7 @@ class AsyncInvoices(ApiBaseAsync):
                 path_params={
                     "invoice_id": invoice_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -225,7 +234,7 @@ class AsyncInvoices(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return AsyncBinaryResponse(response)
 
     async def mark_paid(
         self,
@@ -248,7 +257,8 @@ class AsyncInvoices(ApiBaseAsync):
 
         :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
         :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID."""
+        :param reference: Reference for the external payment, such as a bank transfer ID.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -292,7 +302,9 @@ class AsyncInvoices(ApiBaseAsync):
     ) -> None:
         """Mark an invoice as uncollectible
 
-        Transition a finalized invoice to uncollectible and stop its payment reminders."""
+        Transition a finalized invoice to uncollectible and stop its payment reminders.
+
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         await self._request(
             ApiRequest(
                 method="post",
@@ -358,7 +370,7 @@ class AsyncInvoices(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> AsyncBinaryResponse:
         """Download invoice e-invoice XML
 
         Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
@@ -370,6 +382,7 @@ class AsyncInvoices(ApiBaseAsync):
                 path_params={
                     "invoice_id": invoice_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -380,7 +393,7 @@ class AsyncInvoices(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return AsyncBinaryResponse(response)
 
 
 class AsyncInvoicesWithRawResponse:
@@ -426,7 +439,7 @@ class Invoices(ApiBaseSync):
         customer_id: str | None = None,
         subscription_id: SubscriptionId | None = None,
         statuses: builtins.list[InvoiceStatus] | None = None,
-        einvoicing_status: EInvoicingStatus | None = None,
+        einvoicing_status: EInvoicingStatus | EInvoicingStatusLiteral | None = None,
         order_by: str | None = None,
         page: int | None = None,
         per_page: int | None = None,
@@ -564,7 +577,7 @@ class Invoices(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> BinaryResponse:
         """Download invoice PDF
 
         Download the PDF document for an invoice."""
@@ -575,6 +588,7 @@ class Invoices(ApiBaseSync):
                 path_params={
                     "invoice_id": invoice_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -585,7 +599,7 @@ class Invoices(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return BinaryResponse(response)
 
     def mark_paid(
         self,
@@ -608,7 +622,8 @@ class Invoices(ApiBaseSync):
 
         :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
         :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID."""
+        :param reference: Reference for the external payment, such as a bank transfer ID.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -652,7 +667,9 @@ class Invoices(ApiBaseSync):
     ) -> None:
         """Mark an invoice as uncollectible
 
-        Transition a finalized invoice to uncollectible and stop its payment reminders."""
+        Transition a finalized invoice to uncollectible and stop its payment reminders.
+
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         self._request(
             ApiRequest(
                 method="post",
@@ -718,7 +735,7 @@ class Invoices(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> bytes:
+    ) -> BinaryResponse:
         """Download invoice e-invoice XML
 
         Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
@@ -730,6 +747,7 @@ class Invoices(ApiBaseSync):
                 path_params={
                     "invoice_id": invoice_id,
                 },
+                binary=True,
                 error_types={
                     "default": _models.RestErrorResponse,
                 },
@@ -740,7 +758,7 @@ class Invoices(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return response.content
+        return BinaryResponse(response)
 
 
 class InvoicesWithRawResponse:

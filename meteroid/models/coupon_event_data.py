@@ -30,8 +30,13 @@ class CouponEventData(BaseModel):
 
     reusable: bool
 
+    duration_months: int | None = None
+    """Applies to billing periods starting within this many months of the first paid period;
+    neither this nor `recurring_value`: forever."""
+
     expires_at: datetime | None = None
 
     recurring_value: int | None = None
+    """Invoices it discounts on a subscription, for coupons made before `duration_months`."""
 
     redemption_limit: int | None = None

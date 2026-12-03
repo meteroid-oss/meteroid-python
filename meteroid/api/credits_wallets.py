@@ -10,6 +10,7 @@ from .. import models as _models
 from ..models import (
     AutoTopUpWriteRequest,
     Currency,
+    CurrencyLiteral,
     PatchWalletRequest,
     ProductId,
     SubscriptionId,
@@ -30,6 +31,11 @@ from .common import (
     header_value,
     serialize_query_params,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        AutoTopUpWriteRequestParam,
+    )
 
 
 class AsyncCreditsWallets(ApiBaseAsync):
@@ -87,7 +93,7 @@ class AsyncCreditsWallets(ApiBaseAsync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | None = None,
+        currency: Currency | CurrencyLiteral | None = None,
         credit_unit: str | None = None,
         product_id: ProductId | None = None,
         subscription_id: SubscriptionId | None = None,
@@ -98,6 +104,8 @@ class AsyncCreditsWallets(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> WalletCheck:
         """Check wallet access
+
+        Plan feature.
 
         Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
         usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
@@ -145,7 +153,10 @@ class AsyncCreditsWallets(ApiBaseAsync):
         currency: str,
         *,
         idempotency_key: str,
-        auto_top_up: AutoTopUpWriteRequest | None | Unset = UNSET,
+        auto_top_up: AutoTopUpWriteRequest
+        | AutoTopUpWriteRequestParam
+        | None
+        | Unset = UNSET,
         low_balance_thresholds: builtins.list[int] | None | Unset = UNSET,
         unit_price: str | None | Unset = UNSET,
         usage_at_zero: UsageAtZero | UsageAtZeroLiteral | None | Unset = UNSET,
@@ -162,8 +173,11 @@ class AsyncCreditsWallets(ApiBaseAsync):
         top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
         unchanged.
 
+        :param auto_top_up: Omit to leave the automatic top-up unchanged; `null` turns it off and removes its terms and the customer's confirmation; an object replaces the terms. Sending the stored terms unchanged changes nothing: a stopped rule stays stopped. Terms the customer confirmed in their portal and that this request changes stop until the customer confirms them again. Terms you created run as sent, and changing them lifts a stop caused by failed or reversed payments; otherwise such a stop lifts when the customer confirms the terms in their portal. Terms sent after a `null` are yours: an earlier confirmation does not carry over. Terms that turn automatic top-up on, or change what it charges, without the customer's confirmation need `customer_consent_attested`.
         :param low_balance_thresholds: Ascending, distinct, at most 5, non-negative. Omit to leave unchanged; an empty list clears every threshold.
-        :param unit_price: Credit unit wallets: the price this customer agreed for one credit, in major units of the customer's currency, as a decimal string (positive, at most 12 decimal places). Purchases and automatic top-ups default to it instead of the list price. Omit to leave it unchanged; `null` returns the customer to the list price. A change applies to purchases quoted after it. An automatic top-up keeps running at the new price when it is at or below the price its terms were authorized at, and stops until they are confirmed again when it is above."""
+        :param unit_price: Credit unit wallets: the price this customer agreed for one credit, in major units of the customer's currency, as a decimal string (positive, at most 12 decimal places). Purchases and automatic top-ups default to it instead of the list price. Omit to leave it unchanged; `null` returns the customer to the list price. A change applies to purchases quoted after it. An automatic top-up keeps running at the new price when it is at or below the price its terms were authorized at, and stops until they are confirmed again when it is above.
+        :param usage_at_zero: See `Wallet.usage_at_zero`. Omit to leave unchanged.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = await self._request(
             ApiRequest(
                 method="patch",
@@ -180,9 +194,7 @@ class AsyncCreditsWallets(ApiBaseAsync):
                         auto_top_up=auto_top_up,
                         low_balance_thresholds=low_balance_thresholds,
                         unit_price=unit_price,
-                        usage_at_zero=t.cast(
-                            "UsageAtZero | None | Unset", usage_at_zero
-                        ),
+                        usage_at_zero=usage_at_zero,
                     ),
                     PatchWalletRequest,
                 ),
@@ -263,7 +275,7 @@ class CreditsWallets(ApiBaseSync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | None = None,
+        currency: Currency | CurrencyLiteral | None = None,
         credit_unit: str | None = None,
         product_id: ProductId | None = None,
         subscription_id: SubscriptionId | None = None,
@@ -274,6 +286,8 @@ class CreditsWallets(ApiBaseSync):
         max_retries: int | None = None,
     ) -> WalletCheck:
         """Check wallet access
+
+        Plan feature.
 
         Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
         usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
@@ -321,7 +335,10 @@ class CreditsWallets(ApiBaseSync):
         currency: str,
         *,
         idempotency_key: str,
-        auto_top_up: AutoTopUpWriteRequest | None | Unset = UNSET,
+        auto_top_up: AutoTopUpWriteRequest
+        | AutoTopUpWriteRequestParam
+        | None
+        | Unset = UNSET,
         low_balance_thresholds: builtins.list[int] | None | Unset = UNSET,
         unit_price: str | None | Unset = UNSET,
         usage_at_zero: UsageAtZero | UsageAtZeroLiteral | None | Unset = UNSET,
@@ -338,8 +355,11 @@ class CreditsWallets(ApiBaseSync):
         top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
         unchanged.
 
+        :param auto_top_up: Omit to leave the automatic top-up unchanged; `null` turns it off and removes its terms and the customer's confirmation; an object replaces the terms. Sending the stored terms unchanged changes nothing: a stopped rule stays stopped. Terms the customer confirmed in their portal and that this request changes stop until the customer confirms them again. Terms you created run as sent, and changing them lifts a stop caused by failed or reversed payments; otherwise such a stop lifts when the customer confirms the terms in their portal. Terms sent after a `null` are yours: an earlier confirmation does not carry over. Terms that turn automatic top-up on, or change what it charges, without the customer's confirmation need `customer_consent_attested`.
         :param low_balance_thresholds: Ascending, distinct, at most 5, non-negative. Omit to leave unchanged; an empty list clears every threshold.
-        :param unit_price: Credit unit wallets: the price this customer agreed for one credit, in major units of the customer's currency, as a decimal string (positive, at most 12 decimal places). Purchases and automatic top-ups default to it instead of the list price. Omit to leave it unchanged; `null` returns the customer to the list price. A change applies to purchases quoted after it. An automatic top-up keeps running at the new price when it is at or below the price its terms were authorized at, and stops until they are confirmed again when it is above."""
+        :param unit_price: Credit unit wallets: the price this customer agreed for one credit, in major units of the customer's currency, as a decimal string (positive, at most 12 decimal places). Purchases and automatic top-ups default to it instead of the list price. Omit to leave it unchanged; `null` returns the customer to the list price. A change applies to purchases quoted after it. An automatic top-up keeps running at the new price when it is at or below the price its terms were authorized at, and stops until they are confirmed again when it is above.
+        :param usage_at_zero: See `Wallet.usage_at_zero`. Omit to leave unchanged.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = self._request(
             ApiRequest(
                 method="patch",
@@ -356,9 +376,7 @@ class CreditsWallets(ApiBaseSync):
                         auto_top_up=auto_top_up,
                         low_balance_thresholds=low_balance_thresholds,
                         unit_price=unit_price,
-                        usage_at_zero=t.cast(
-                            "UsageAtZero | None | Unset", usage_at_zero
-                        ),
+                        usage_at_zero=usage_at_zero,
                     ),
                     PatchWalletRequest,
                 ),

@@ -26,6 +26,8 @@ class UsageCostRow(BaseModel):
     quantity: Decimal
 
     cost: UsageCost | None = None
+    """Rounded to the currency's minor unit so that the rows of a billing period add up to the
+    invoiced amount. Absent when the metric's aggregation cannot be priced per bucket."""
 
     group: str | None = None
     """The value of `group_by` for the row. Absent when the request is not grouped, or the usage

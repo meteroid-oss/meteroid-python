@@ -22,6 +22,12 @@ if t.TYPE_CHECKING:
 class ConnectedAccount(BaseModel):
     """A connected account (relationship between platform and connected org)"""
 
+    connected_organization_id: OrganizationId | None
+    """For express accounts in pending status, this may be None until onboarding completes"""
+
+    connected_tenant_id: TenantId | None
+    """Tenant ID for express accounts (single-tenant). None for standard accounts (use tenant header)."""
+
     connection_type: ConnectionType
 
     created_at: datetime
@@ -30,26 +36,23 @@ class ConnectedAccount(BaseModel):
 
     onboarding_mode: OnboardingMode
 
+    platform_customer_id: CustomerId | None
+
     platform_organization_id: OrganizationId
 
     status: ConnectionStatus
-
-    connected_organization_id: OrganizationId | None = None
-
-    connected_tenant_id: TenantId | None = None
 
     metadata: t.Any = None
 
     onboarding_completed_at: datetime | None = None
 
     pending_country: CountryCode | None = None
+    """Country code for the organization to be created (express flow only)"""
 
     pending_email: str | None = None
     """Email of the user being invited (express flow only)"""
 
     pending_organization_name: str | None = None
     """Name of the organization to be created (express flow only)"""
-
-    platform_customer_id: CustomerId | None = None
 
     revoked_at: datetime | None = None

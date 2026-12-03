@@ -16,6 +16,7 @@ from ..models import (
     CreditGrant,
     CreditGrantListResponse,
     CreditGrantStatus,
+    CreditGrantStatusLiteral,
     CreditGrantType,
     CreditGrantTypeLiteral,
     Currency,
@@ -43,6 +44,11 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    from ..models import (
+        CreditCostRequestParam,
+    )
+
 
 class AsyncCreditsGrants(ApiBaseAsync):
     """Credits grants API, for asyncio."""
@@ -56,9 +62,9 @@ class AsyncCreditsGrants(ApiBaseAsync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | None = None,
+        currency: Currency | CurrencyLiteral | None = None,
         credit_unit: str | None = None,
-        status: CreditGrantStatus | None = None,
+        status: CreditGrantStatus | CreditGrantStatusLiteral | None = None,
         subscription_id: str | None = None,
         usable_by_subscription_id: str | None = None,
         page: int | None = None,
@@ -131,7 +137,7 @@ class AsyncCreditsGrants(ApiBaseAsync):
         idempotency_key: str,
         applicable_product_ids: builtins.list[ProductId] | None | Unset = UNSET,
         applies_to: CreditAppliesTo | CreditAppliesToLiteral | None = None,
-        cost: CreditCostRequest | None | Unset = UNSET,
+        cost: CreditCostRequest | CreditCostRequestParam | None | Unset = UNSET,
         credit_unit: str | None | Unset = UNSET,
         currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
@@ -158,13 +164,16 @@ class AsyncCreditsGrants(ApiBaseAsync):
         :param amount: Credit granted, in minor units of `currency`, or of `credit_unit` when set (e.g. 500000 is 5,000.00 credits of a unit with precision 2). Positive.
         :param applicable_product_ids: Restricts the credit to charges of these products; absent applies to every product. Combined with `applies_to`. Not available for credit units.
         :param applies_to: ALL pays any charge on an invoice; USAGE only usage charges.
+        :param cost: What the customer paid for the credit, net of tax. Required for PAID credit in a credit unit; defaults to zero for PROMOTIONAL credit and to `amount` for PAID currency credit. PAID currency credit cannot cost more than `amount`. When it costs less, the cost is granted as PAID credit and the rest as a separate PROMOTIONAL bonus grant with the same expiry, which applies before tax; PAID credit that cost nothing is granted as PROMOTIONAL.
         :param credit_unit: Grants in this credit unit (its code) instead of a currency; excludes `currency`. Credit in a credit unit pays the usage priced in that unit, so `applies_to` must stay ALL.
+        :param currency: Defaults to the customer's currency.
         :param expires_at: When unspent credit lapses; absent never expires.
         :param priority: Lower values are drawn first among grants of the same type that pay the same charges; defaults to 100.
         :param reason: Shown on the credit ledger.
         :param reference: Your own reference, e.g. a contract or support ticket. Required for PAID credit that cost more than zero when the customer's invoicing entity is in France: the number of the invoice or receipt for the payment, as French law requires a supporting document for every accounting entry. Refused with 400 when missing.
         :param subscription_id: The customer's subscription (`sub_…`) the credit belongs to: it pays only that subscription's charges and lapses when the subscription ends. It must not have ended, and its currency must be the grant's. Absent pays any of the customer's subscriptions.
-        :param type: PROMOTIONAL gives credit for free (a goodwill or marketing grant). PAID records credit the customer paid for outside of Meteroid: nothing is charged or invoiced, and the grant is shown as "Paid outside Meteroid". Usage paid with PAID currency credit is taxed on the invoice that bills it, so do not charge tax on the external sale of currency credit, or the customer is taxed twice. Credit in a credit unit is the exception: its usage is billed in credits, untaxed, so tax its sale as you would any other. Use a top-up to sell credit through Meteroid."""
+        :param type: PROMOTIONAL gives credit for free (a goodwill or marketing grant). PAID records credit the customer paid for outside of Meteroid: nothing is charged or invoiced, and the grant is shown as "Paid outside Meteroid". Usage paid with PAID currency credit is taxed on the invoice that bills it, so do not charge tax on the external sale of currency credit, or the customer is taxed twice. Credit in a credit unit is the exception: its usage is billed in credits, untaxed, so tax its sale as you would any other. Use a top-up to sell credit through Meteroid.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = await self._request(
             ApiRequest(
                 method="post",
@@ -179,16 +188,16 @@ class AsyncCreditsGrants(ApiBaseAsync):
                     CreateCreditGrantRequest(
                         amount=amount,
                         applicable_product_ids=applicable_product_ids,
-                        applies_to=t.cast("CreditAppliesTo | None", applies_to),
+                        applies_to=applies_to,
                         cost=cost,
                         credit_unit=credit_unit,
-                        currency=t.cast("Currency | None | Unset", currency),
+                        currency=currency,
                         expires_at=expires_at,
                         priority=priority,
                         reason=reason,
                         reference=reference,
                         subscription_id=subscription_id,
-                        type=t.cast("CreditGrantType", type),
+                        type=type,
                     ),
                     CreateCreditGrantRequest,
                 ),
@@ -225,9 +234,9 @@ class CreditsGrants(ApiBaseSync):
         self,
         id_or_alias: str,
         *,
-        currency: Currency | None = None,
+        currency: Currency | CurrencyLiteral | None = None,
         credit_unit: str | None = None,
-        status: CreditGrantStatus | None = None,
+        status: CreditGrantStatus | CreditGrantStatusLiteral | None = None,
         subscription_id: str | None = None,
         usable_by_subscription_id: str | None = None,
         page: int | None = None,
@@ -298,7 +307,7 @@ class CreditsGrants(ApiBaseSync):
         idempotency_key: str,
         applicable_product_ids: builtins.list[ProductId] | None | Unset = UNSET,
         applies_to: CreditAppliesTo | CreditAppliesToLiteral | None = None,
-        cost: CreditCostRequest | None | Unset = UNSET,
+        cost: CreditCostRequest | CreditCostRequestParam | None | Unset = UNSET,
         credit_unit: str | None | Unset = UNSET,
         currency: Currency | CurrencyLiteral | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
@@ -325,13 +334,16 @@ class CreditsGrants(ApiBaseSync):
         :param amount: Credit granted, in minor units of `currency`, or of `credit_unit` when set (e.g. 500000 is 5,000.00 credits of a unit with precision 2). Positive.
         :param applicable_product_ids: Restricts the credit to charges of these products; absent applies to every product. Combined with `applies_to`. Not available for credit units.
         :param applies_to: ALL pays any charge on an invoice; USAGE only usage charges.
+        :param cost: What the customer paid for the credit, net of tax. Required for PAID credit in a credit unit; defaults to zero for PROMOTIONAL credit and to `amount` for PAID currency credit. PAID currency credit cannot cost more than `amount`. When it costs less, the cost is granted as PAID credit and the rest as a separate PROMOTIONAL bonus grant with the same expiry, which applies before tax; PAID credit that cost nothing is granted as PROMOTIONAL.
         :param credit_unit: Grants in this credit unit (its code) instead of a currency; excludes `currency`. Credit in a credit unit pays the usage priced in that unit, so `applies_to` must stay ALL.
+        :param currency: Defaults to the customer's currency.
         :param expires_at: When unspent credit lapses; absent never expires.
         :param priority: Lower values are drawn first among grants of the same type that pay the same charges; defaults to 100.
         :param reason: Shown on the credit ledger.
         :param reference: Your own reference, e.g. a contract or support ticket. Required for PAID credit that cost more than zero when the customer's invoicing entity is in France: the number of the invoice or receipt for the payment, as French law requires a supporting document for every accounting entry. Refused with 400 when missing.
         :param subscription_id: The customer's subscription (`sub_…`) the credit belongs to: it pays only that subscription's charges and lapses when the subscription ends. It must not have ended, and its currency must be the grant's. Absent pays any of the customer's subscriptions.
-        :param type: PROMOTIONAL gives credit for free (a goodwill or marketing grant). PAID records credit the customer paid for outside of Meteroid: nothing is charged or invoiced, and the grant is shown as "Paid outside Meteroid". Usage paid with PAID currency credit is taxed on the invoice that bills it, so do not charge tax on the external sale of currency credit, or the customer is taxed twice. Credit in a credit unit is the exception: its usage is billed in credits, untaxed, so tax its sale as you would any other. Use a top-up to sell credit through Meteroid."""
+        :param type: PROMOTIONAL gives credit for free (a goodwill or marketing grant). PAID records credit the customer paid for outside of Meteroid: nothing is charged or invoiced, and the grant is shown as "Paid outside Meteroid". Usage paid with PAID currency credit is taxed on the invoice that bills it, so do not charge tax on the external sale of currency credit, or the customer is taxed twice. Credit in a credit unit is the exception: its usage is billed in credits, untaxed, so tax its sale as you would any other. Use a top-up to sell credit through Meteroid.
+        :param idempotency_key: Required; reuse it only to retry the same request"""
         response = self._request(
             ApiRequest(
                 method="post",
@@ -346,16 +358,16 @@ class CreditsGrants(ApiBaseSync):
                     CreateCreditGrantRequest(
                         amount=amount,
                         applicable_product_ids=applicable_product_ids,
-                        applies_to=t.cast("CreditAppliesTo | None", applies_to),
+                        applies_to=applies_to,
                         cost=cost,
                         credit_unit=credit_unit,
-                        currency=t.cast("Currency | None | Unset", currency),
+                        currency=currency,
                         expires_at=expires_at,
                         priority=priority,
                         reason=reason,
                         reference=reference,
                         subscription_id=subscription_id,
-                        type=t.cast("CreditGrantType", type),
+                        type=type,
                     ),
                     CreateCreditGrantRequest,
                 ),

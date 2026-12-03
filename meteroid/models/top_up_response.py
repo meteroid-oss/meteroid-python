@@ -21,6 +21,12 @@ class TopUpResponse(BaseModel):
     currency: Currency
     """The money the top-up is charged in."""
 
+    invoice_id: str | None
+    """The invoice documenting the purchase."""
+
+    payment_transaction_id: str | None
+    """The charge made on the payment method; absent until a charge is made."""
+
     status: TopUpStatus
     """SUCCEEDED once paid; otherwise what the payment is waiting for."""
 
@@ -33,9 +39,3 @@ class TopUpResponse(BaseModel):
 
     credit_unit: str | None = None
     """Set when credits of this credit unit were bought: `amount` is in its minor units."""
-
-    invoice_id: str | None = None
-    """The invoice documenting the purchase."""
-
-    payment_transaction_id: str | None = None
-    """The charge made on the payment method; absent until a charge is made."""

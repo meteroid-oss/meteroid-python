@@ -11,6 +11,7 @@ if t.TYPE_CHECKING:
     from .billing_period_enum import BillingPeriodEnum
     from .customer_id import CustomerId
     from .subscription_id import SubscriptionId
+    from .subscription_origin import SubscriptionOrigin
     from .subscription_status_enum import SubscriptionStatusEnum
     from .subscription_update_type import SubscriptionUpdateType
 
@@ -60,6 +61,7 @@ class SubscriptionEventData(BaseModel):
     """Present on `subscription.cancelled` when a reason was supplied."""
 
     change_type: SubscriptionUpdateType | None = None
+    """Present on `subscription.updated`: which mutation fired the event."""
 
     customer_alias: str | None = None
 
@@ -68,6 +70,9 @@ class SubscriptionEventData(BaseModel):
     invoice_memo: str | None = None
 
     invoice_threshold: str | None = None
+
+    origin: SubscriptionOrigin | None = None
+    """Present on `subscription.created` when no request for this subscription alone created it."""
 
     purchase_order: str | None = None
 

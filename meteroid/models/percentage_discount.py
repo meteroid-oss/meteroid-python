@@ -14,3 +14,11 @@ class PercentageDiscount(BaseModel):
     percentage: str
 
     type: t.Literal["PERCENTAGE"] = "PERCENTAGE"
+
+
+class PercentageDiscountParam(t.TypedDict):
+    """The JSON of :class:`PercentageDiscount` as a dict, keyed by its JSON names: methods take either."""
+
+    percentage: str
+
+    type: t.Literal["PERCENTAGE"]

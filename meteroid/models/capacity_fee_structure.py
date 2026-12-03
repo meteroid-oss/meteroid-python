@@ -17,3 +17,11 @@ class CapacityFeeStructure(BaseModel):
     metric_id: BillableMetricId
 
     type: t.Literal["CAPACITY"] = "CAPACITY"
+
+
+class CapacityFeeStructureParam(t.TypedDict):
+    """The JSON of :class:`CapacityFeeStructure` as a dict, keyed by its JSON names: methods take either."""
+
+    metric_id: BillableMetricId
+
+    type: t.Literal["CAPACITY"]

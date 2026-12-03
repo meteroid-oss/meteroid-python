@@ -15,3 +15,11 @@ class ProductsScope(BaseModel):
     product_ids: list[str]
 
     type: t.Literal["products"] = "products"
+
+
+class ProductsScopeParam(t.TypedDict):
+    """The JSON of :class:`ProductsScope` as a dict, keyed by its JSON names: methods take either."""
+
+    product_ids: list[str]
+
+    type: t.Literal["products"]

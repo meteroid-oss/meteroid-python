@@ -28,5 +28,6 @@ class MetricUsage(BaseModel):
     total_value: Decimal
 
     costs: list[UsageCost] | None = None
-    """Beta: what the metric's usage adds so far to the subscription's next invoice, per currency
-    or credit unit; empty while it bills nothing, as during a free trial or once cancelled."""
+    """Beta: what the metric's usage adds so far to the subscription's next invoice, before
+    discounts and credits, per currency or credit unit; empty while it bills nothing, as during
+    a free trial or once cancelled."""

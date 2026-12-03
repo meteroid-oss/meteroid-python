@@ -14,6 +14,7 @@ from ..models import (
     WebhookDelivery,
     WebhookDeliveryListResponse,
     WebhookDeliveryStatus,
+    WebhookDeliveryStatusLiteral,
     WebhookEndpoint,
     WebhookEndpointListResponse,
     WebhookEndpointSecret,
@@ -38,6 +39,11 @@ from .common import (
     decode_response,
     serialize_query_params,
 )
+
+if t.TYPE_CHECKING:
+    from ..models import (
+        WebhookHeaderInputParam,
+    )
 
 
 class AsyncWebhookEndpointsEndpoints(ApiBaseAsync):
@@ -80,7 +86,7 @@ class AsyncWebhookEndpointsEndpoints(ApiBaseAsync):
         url: str,
         description: str | None | Unset = UNSET,
         event_types: builtins.list[str] | None = None,
-        headers: builtins.list[WebhookHeaderInput] | None = None,
+        headers: t.Sequence[WebhookHeaderInput | WebhookHeaderInputParam] | None = None,
         rate_limit_per_sec: int | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -92,7 +98,7 @@ class AsyncWebhookEndpointsEndpoints(ApiBaseAsync):
 
         The signing secret is returned once, in this response only.
 
-        :param event_types: Event types to subscribe to. Omit or leave empty to receive every event type except Beta ones, which are sent only to endpoints that list them.
+        :param event_types: Event types to subscribe to. Omit or leave empty to receive every event type of the endpoint's API version (API v1's on v1 payloads, every type on API v2's) except Beta ones, which are sent only to endpoints that list them.
         :param headers: Custom headers sent with every delivery.
         :param rate_limit_per_sec: Deliveries started per second, at most (1 to 1000).
         :param url: HTTPS destination. Private and loopback addresses are rejected unless the instance is configured to allow them."""
@@ -190,7 +196,9 @@ class AsyncWebhookEndpointsEndpoints(ApiBaseAsync):
         description: str | None | Unset = UNSET,
         disabled: bool | None | Unset = UNSET,
         event_types: builtins.list[str] | None | Unset = UNSET,
-        headers: builtins.list[WebhookHeaderInput] | None | Unset = UNSET,
+        headers: t.Sequence[WebhookHeaderInput | WebhookHeaderInputParam]
+        | None
+        | Unset = UNSET,
         rate_limit_per_sec: int | None | Unset = UNSET,
         url: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -206,7 +214,7 @@ class AsyncWebhookEndpointsEndpoints(ApiBaseAsync):
 
         :param description: Omit to leave unchanged; send `null` or an empty string to clear.
         :param disabled: Re-enabling an endpoint also resets its consecutive failure count.
-        :param event_types: Replaces the subscription list. An empty array subscribes to every event type except Beta ones, which are sent only to endpoints that list them.
+        :param event_types: Replaces the subscription list. An empty array subscribes to every event type of the endpoint's API version (API v1's on v1 payloads, every type on API v2's) except Beta ones, which are sent only to endpoints that list them.
         :param headers: Replaces the custom header list. An empty array removes every header.
         :param rate_limit_per_sec: Omit to leave unchanged; send `null` to remove the rate limit."""
         response = await self._request(
@@ -243,7 +251,7 @@ class AsyncWebhookEndpointsEndpoints(ApiBaseAsync):
         self,
         endpoint_id: str,
         *,
-        status: WebhookDeliveryStatus | None = None,
+        status: WebhookDeliveryStatus | WebhookDeliveryStatusLiteral | None = None,
         page: int | None = None,
         per_page: int | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -418,7 +426,7 @@ class WebhookEndpointsEndpoints(ApiBaseSync):
         url: str,
         description: str | None | Unset = UNSET,
         event_types: builtins.list[str] | None = None,
-        headers: builtins.list[WebhookHeaderInput] | None = None,
+        headers: t.Sequence[WebhookHeaderInput | WebhookHeaderInputParam] | None = None,
         rate_limit_per_sec: int | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -430,7 +438,7 @@ class WebhookEndpointsEndpoints(ApiBaseSync):
 
         The signing secret is returned once, in this response only.
 
-        :param event_types: Event types to subscribe to. Omit or leave empty to receive every event type except Beta ones, which are sent only to endpoints that list them.
+        :param event_types: Event types to subscribe to. Omit or leave empty to receive every event type of the endpoint's API version (API v1's on v1 payloads, every type on API v2's) except Beta ones, which are sent only to endpoints that list them.
         :param headers: Custom headers sent with every delivery.
         :param rate_limit_per_sec: Deliveries started per second, at most (1 to 1000).
         :param url: HTTPS destination. Private and loopback addresses are rejected unless the instance is configured to allow them."""
@@ -528,7 +536,9 @@ class WebhookEndpointsEndpoints(ApiBaseSync):
         description: str | None | Unset = UNSET,
         disabled: bool | None | Unset = UNSET,
         event_types: builtins.list[str] | None | Unset = UNSET,
-        headers: builtins.list[WebhookHeaderInput] | None | Unset = UNSET,
+        headers: t.Sequence[WebhookHeaderInput | WebhookHeaderInputParam]
+        | None
+        | Unset = UNSET,
         rate_limit_per_sec: int | None | Unset = UNSET,
         url: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -544,7 +554,7 @@ class WebhookEndpointsEndpoints(ApiBaseSync):
 
         :param description: Omit to leave unchanged; send `null` or an empty string to clear.
         :param disabled: Re-enabling an endpoint also resets its consecutive failure count.
-        :param event_types: Replaces the subscription list. An empty array subscribes to every event type except Beta ones, which are sent only to endpoints that list them.
+        :param event_types: Replaces the subscription list. An empty array subscribes to every event type of the endpoint's API version (API v1's on v1 payloads, every type on API v2's) except Beta ones, which are sent only to endpoints that list them.
         :param headers: Replaces the custom header list. An empty array removes every header.
         :param rate_limit_per_sec: Omit to leave unchanged; send `null` to remove the rate limit."""
         response = self._request(
@@ -581,7 +591,7 @@ class WebhookEndpointsEndpoints(ApiBaseSync):
         self,
         endpoint_id: str,
         *,
-        status: WebhookDeliveryStatus | None = None,
+        status: WebhookDeliveryStatus | WebhookDeliveryStatusLiteral | None = None,
         page: int | None = None,
         per_page: int | None = None,
         extra_headers: t.Mapping[str, str] | None = None,

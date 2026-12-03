@@ -17,7 +17,9 @@ if t.TYPE_CHECKING:
     from .payment_methods_config import PaymentMethodsConfig
     from .pending_scheduled_event import PendingScheduledEvent
     from .plan_id import PlanId
+    from .plan_option_id import PlanOptionId
     from .plan_version_id import PlanVersionId
+    from .resource_id import ResourceId
     from .subscription_add_on import SubscriptionAddOn
     from .subscription_component import SubscriptionComponent
     from .subscription_id import SubscriptionId
@@ -104,14 +106,27 @@ class SubscriptionDetails(BaseModel):
     invoice_memo: str | None = None
     """Default memo for invoices"""
 
+    metrics_not_attributed: list[str] | None = None
+    """With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+    to its resource's type, so it bills none of their usage."""
+
     minimum_commitment: MinimumCommitment | None = None
+    """Materialized minimum-commitment floor on this subscription (plan snapshot or operator
+    override). Read-only here — set it at creation, or change it via a subscription amendment."""
 
     payment_methods_config: PaymentMethodsConfig | None = None
 
     pending_events: list[PendingScheduledEvent] | None = None
     """Changes scheduled to apply later: cancellation, plan change or amendment."""
 
+    plan_option_id: PlanOptionId | None = None
+    """The plan option it bought; absent for a subscription made before plan options."""
+
     purchase_order: str | None = None
+
+    resource_id: ResourceId | None = None
+    """The stored resource it is for: it bills the metrics attributed to that resource's type,
+    for the events carrying its key value. Absent for the whole customer."""
 
     scheduled_cancellation_date: date | None = None
     """Date the subscription ends at the start of, when a cancellation is scheduled: its first
@@ -121,7 +136,15 @@ class SubscriptionDetails(BaseModel):
     """Trial duration in days"""
 
     usage_filter: UsageFilter | None = None
+    """Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
+    (the key as `property`, its key value as `value`)."""
 
     usage_filter_effective_from: datetime | None = None
-    """When the current usage filter, or its removal, started to apply: the start of the usage
-    neither this subscription nor the customer's others had invoiced when it was set."""
+    """Deprecated: with `usage_filter`, the start date.
+
+    .. deprecated:: This field is deprecated."""
+
+    warnings: list[str] | None = None
+    """What it is sold with as it stands, worth showing: `plan_sold_for_mismatch` (the plan is
+    sold for another target), `metric_not_attributed` (its resource never bills some metrics
+    it prices, listed in `metrics_not_attributed`)."""

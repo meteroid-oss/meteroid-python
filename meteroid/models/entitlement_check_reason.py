@@ -14,6 +14,10 @@ class EntitlementCheckReason(StrEnum):
     BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
     INSUFFICIENT_BALANCE = "INSUFFICIENT_BALANCE"
     TOO_MANY_GROUPS = "TOO_MANY_GROUPS"
+    RESOURCE_REQUIRED = "RESOURCE_REQUIRED"
+    NOT_SUBSCRIBED = "NOT_SUBSCRIBED"
+    METRIC_NOT_FOUND = "METRIC_NOT_FOUND"
+    USAGE_UNAVAILABLE = "USAGE_UNAVAILABLE"
 
 
 EntitlementCheckReasonLiteral: t.TypeAlias = t.Literal[
@@ -24,5 +28,9 @@ EntitlementCheckReasonLiteral: t.TypeAlias = t.Literal[
     "BUDGET_EXCEEDED",
     "INSUFFICIENT_BALANCE",
     "TOO_MANY_GROUPS",
+    "RESOURCE_REQUIRED",
+    "NOT_SUBSCRIBED",
+    "METRIC_NOT_FOUND",
+    "USAGE_UNAVAILABLE",
 ]
 """The values of :class:`EntitlementCheckReason`, which arguments take as plain strings too."""

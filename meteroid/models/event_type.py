@@ -5,10 +5,12 @@ from ..serialization import StrEnum
 
 
 class EventType(StrEnum):
-    """The values of `EventType`; others are kept as received."""
+    """An event type, as a payload's `type` names it: the resource and what happened to it
+    (`invoice.paid`)."""
 
     METRIC_CREATED = "metric.created"
     CUSTOMER_CREATED = "customer.created"
+    CUSTOMER_UPDATED = "customer.updated"
     SUBSCRIPTION_CREATED = "subscription.created"
     SUBSCRIPTION_UPDATED = "subscription.updated"
     SUBSCRIPTION_CANCELLED = "subscription.cancelled"
@@ -23,6 +25,11 @@ class EventType(StrEnum):
     INVOICE_ACCOUNTING_PDF_GENERATED = "invoice.accounting_pdf_generated"
     QUOTE_ACCEPTED = "quote.accepted"
     QUOTE_CONVERTED = "quote.converted"
+    QUOTE_SENT = "quote.sent"
+    QUOTE_DECLINED = "quote.declined"
+    QUOTE_CANCELLED = "quote.cancelled"
+    QUOTE_EXPIRED = "quote.expired"
+    QUOTE_CONVERSION_FAILED = "quote.conversion_failed"
     CREDIT_NOTE_CREATED = "credit_note.created"
     CREDIT_NOTE_FINALIZED = "credit_note.finalized"
     CREDIT_NOTE_VOIDED = "credit_note.voided"
@@ -46,6 +53,7 @@ class EventType(StrEnum):
     PAYMENT_REVERSED = "payment.reversed"
     PAYMENT_REINSTATED = "payment.reinstated"
     PAYMENT_FAILED = "payment.failed"
+    PAYMENT_SUCCEEDED = "payment.succeeded"
     WALLET_FUNDED = "wallet.funded"
     WALLET_DEBITED = "wallet.debited"
     WALLET_BALANCE_LOW = "wallet.balance_low"
@@ -58,11 +66,35 @@ class EventType(StrEnum):
     WALLET_RECOVERED = "wallet.recovered"
     WALLET_AUTO_TOP_UP_CAP_REACHED = "wallet.auto_top_up_cap_reached"
     CREDIT_GRANT_EXPIRED = "credit_grant.expired"
+    CREDIT_GRANT_UPDATED = "credit_grant.updated"
+    SPEND_LIMIT_THRESHOLD_REACHED = "spend_limit.threshold_reached"
+    SPEND_LIMIT_REACHED = "spend_limit.reached"
+    SPEND_LIMIT_CLEARED = "spend_limit.cleared"
+    CHECKOUT_SESSION_PAYMENT_KEPT_AS_CREDIT = "checkout_session.payment_kept_as_credit"
+    RETENTION_SESSION_COMPLETED = "retention.session_completed"
+    RETENTION_CONTACT_REQUESTED = "retention.contact_requested"
+    SQL_SCHEDULED_RUN_COMPLETED = "sql.scheduled_run.completed"
+    ALERT_TRIGGERED = "alert.triggered"
+    SUBSCRIPTION_RENEWAL_UPCOMING = "subscription.renewal_upcoming"
+    SUBSCRIPTION_TRIAL_ENDING_SOON = "subscription.trial_ending_soon"
+    WORKFLOW_RUN_STARTED = "workflow_run.started"
+    WORKFLOW_RUN_SUCCEEDED = "workflow_run.succeeded"
+    WORKFLOW_RUN_FAILED = "workflow_run.failed"
+    CUSTOMER_SIGNAL_RAISED = "customer_signal.raised"
+    CUSTOMER_SIGNAL_ESCALATED = "customer_signal.escalated"
+    CUSTOMER_SIGNAL_RESOLVED = "customer_signal.resolved"
+    SUBSCRIPTION_TRIAL_ENDED = "subscription.trial_ended"
+    OFFER_APPLIED = "offer.applied"
+    OFFER_GRANT_ENDED = "offer.grant_ended"
+    SUBSCRIPTION_PRICE_CHANGE_SCHEDULED = "subscription.price_change.scheduled"
+    SUBSCRIPTION_PRICE_CHANGE_APPLIED = "subscription.price_change.applied"
+    SUBSCRIPTION_PRICE_CHANGE_WITHDRAWN = "subscription.price_change.withdrawn"
 
 
 EventTypeLiteral: t.TypeAlias = t.Literal[
     "metric.created",
     "customer.created",
+    "customer.updated",
     "subscription.created",
     "subscription.updated",
     "subscription.cancelled",
@@ -77,6 +109,11 @@ EventTypeLiteral: t.TypeAlias = t.Literal[
     "invoice.accounting_pdf_generated",
     "quote.accepted",
     "quote.converted",
+    "quote.sent",
+    "quote.declined",
+    "quote.cancelled",
+    "quote.expired",
+    "quote.conversion_failed",
     "credit_note.created",
     "credit_note.finalized",
     "credit_note.voided",
@@ -100,6 +137,7 @@ EventTypeLiteral: t.TypeAlias = t.Literal[
     "payment.reversed",
     "payment.reinstated",
     "payment.failed",
+    "payment.succeeded",
     "wallet.funded",
     "wallet.debited",
     "wallet.balance_low",
@@ -112,5 +150,28 @@ EventTypeLiteral: t.TypeAlias = t.Literal[
     "wallet.recovered",
     "wallet.auto_top_up_cap_reached",
     "credit_grant.expired",
+    "credit_grant.updated",
+    "spend_limit.threshold_reached",
+    "spend_limit.reached",
+    "spend_limit.cleared",
+    "checkout_session.payment_kept_as_credit",
+    "retention.session_completed",
+    "retention.contact_requested",
+    "sql.scheduled_run.completed",
+    "alert.triggered",
+    "subscription.renewal_upcoming",
+    "subscription.trial_ending_soon",
+    "workflow_run.started",
+    "workflow_run.succeeded",
+    "workflow_run.failed",
+    "customer_signal.raised",
+    "customer_signal.escalated",
+    "customer_signal.resolved",
+    "subscription.trial_ended",
+    "offer.applied",
+    "offer.grant_ended",
+    "subscription.price_change.scheduled",
+    "subscription.price_change.applied",
+    "subscription.price_change.withdrawn",
 ]
 """The values of :class:`EventType`, which arguments take as plain strings too."""

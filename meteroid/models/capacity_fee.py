@@ -27,3 +27,6 @@ class CapacityFee(BaseModel):
     type: t.Literal["CAPACITY"] = "CAPACITY"
 
     credit_unit: FeeCreditUnit | None = None
+    """Set when the overage is priced in a credit unit: `overage_rate` is then a number of
+    credits, drawn from the customer's balance in that unit before anything is billed in
+    money. Taken from the plan; read-only here."""

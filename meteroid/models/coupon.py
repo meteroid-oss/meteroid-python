@@ -41,8 +41,14 @@ class Coupon(BaseModel):
 
     description: str | None = None
 
+    duration_months: int | None = None
+    """Applies to billing periods starting within this many months of the first paid period: one
+    whose service period (not invoice date) starts before that start plus these months. A free
+    trial counts none; redemptions keep theirs. Neither this nor `recurring_value`: forever."""
+
     expires_at: datetime | None = None
 
     recurring_value: int | None = None
+    """Invoices it discounts on a subscription, for coupons made before `duration_months`."""
 
     redemption_limit: int | None = None

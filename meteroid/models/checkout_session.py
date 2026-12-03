@@ -48,12 +48,27 @@ class CheckoutSession(BaseModel):
     expires_at: datetime | None = None
     """When the session expires. None means the session never expires."""
 
+    metrics_not_attributed: list[str] | None = None
+    """With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+    to its resource's type, so its subscription would bill none of their usage."""
+
     net_terms: int | None = None
 
+    option: str | None = None
+    """The alias of the plan option bought."""
+
     payment_methods_config: PaymentMethodsConfig | None = None
+
+    resource_id: str | None = None
+    """The stored resource the subscription is for; absent for the customer."""
 
     subscription_id: SubscriptionId | None = None
 
     success_url: str | None = None
 
     trial_duration_days: int | None = None
+
+    warnings: list[str] | None = None
+    """On creation, what its subscription would be accepted with: `plan_sold_for_mismatch` (the
+    plan is sold for another target), `metric_not_attributed` (its resource would never bill
+    some metrics it prices, listed in `metrics_not_attributed`)."""

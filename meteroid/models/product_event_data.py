@@ -19,8 +19,6 @@ class ProductEventData(BaseModel):
 
     created_at: datetime
 
-    fee_type: ProductFeeTypeEnum
-
     name: str
 
     product_family_id: ProductFamilyId
@@ -28,3 +26,7 @@ class ProductEventData(BaseModel):
     product_id: ProductId
 
     description: str | None = None
+
+    fee_type: ProductFeeTypeEnum | None = None
+    """As REST v1 shows the product: its charges' fee type when they bill it one way, else the
+    one it kept; unset otherwise."""

@@ -2,3 +2,4 @@
 import typing as t
 
 AddOnId: t.TypeAlias = str
+"""An id in its prefixed form, `add_` and base62."""

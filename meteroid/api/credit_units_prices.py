@@ -22,6 +22,9 @@ from .common import (
     serialize_query_params,
 )
 
+if t.TYPE_CHECKING:
+    pass
+
 
 class AsyncCreditUnitsPrices(ApiBaseAsync):
     """Credit units prices API, for asyncio."""
