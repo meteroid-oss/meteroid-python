@@ -4,6 +4,21 @@ The official Python SDK for [Meteroid](https://meteroid.com), the open-source bi
 
 [Website](https://meteroid.com) · [Documentation](https://docs.meteroid.com) · [API reference](https://docs.meteroid.com/api-reference) · [Meteroid on GitHub](https://github.com/meteroid-oss/meteroid)
 
+## API v1 (this branch)
+
+This is the SDK's **v1 line**: it calls Meteroid's API v1 (`/api/v1`), is released as 0.x from the
+`v1` branch, and gets fixes only. New integrations should use the API v2 SDK, released from 1.0.0
+on `main`. Stay on 0.x by pinning it:
+
+```sh
+pip install "meteroid<1"
+```
+
+The operations API v1 alone keeps are only in this line: batch jobs, the per-owner entitlement
+writes (add-ons, plan versions, products, `PATCH`/`DELETE` of an entitlement), a plan's `PUT`,
+publish and minimum, a credit unit's prices, a customer's `PUT`, and the invoice and credit note
+downloads. API v2 covers the rest under its own model.
+
 ## Installation
 
 ```sh
