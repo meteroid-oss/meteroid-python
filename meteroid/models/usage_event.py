@@ -9,24 +9,26 @@ from decimal import Decimal
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .usage_cost import UsageCost
+    from .event_cost import EventCost
 
 
 @dataclasses.dataclass(kw_only=True)
 class UsageEvent(BaseModel):
-    """The `UsageEvent` object."""
+    """A usage event a metric read, as metering keeps it."""
 
     id: str
+    """The id the event was ingested with."""
 
     properties: dict[str, str]
+    """Its properties, each value as text."""
 
     timestamp: datetime
+    """When it happened: the `timestamp` it was ingested with."""
 
-    cost: UsageCost | None = None
-    """The event's cost at the price in force, unrounded. Present for per-unit and matrix pricing
-    only: absent for tiered, volume, package and capacity pricing, whose price depends on the
-    whole period's usage, and for a metric whose unit conversion rounds."""
+    cost: EventCost | None = None
+    """Per-unit prices and rates by dimension only: absent for prices depending on the whole
+    period's usage, and for a metric whose unit conversion rounds."""
 
     quantity: Decimal | None = None
-    """Billed units the event adds. Absent when the metric's aggregation cannot be split per
-    event, or when the event does not count towards the metric."""
+    """The billed units it adds; absent when the aggregation cannot be split per event, or the
+    event does not count."""

@@ -5,20 +5,17 @@ from __future__ import annotations
 
 import builtins
 import typing as t
+from decimal import Decimal
 
 from .. import models as _models
 from ..models import (
-    AutoTopUpWriteRequest,
-    Currency,
-    CurrencyLiteral,
-    PatchWalletRequest,
-    ProductId,
-    SubscriptionId,
+    AutoTopUpInput,
+    UpdateWallet,
     UsageAtZero,
     UsageAtZeroLiteral,
     Wallet,
     WalletCheck,
-    WalletListResponse,
+    WalletList,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
@@ -28,13 +25,12 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
-    header_value,
     serialize_query_params,
 )
 
 if t.TYPE_CHECKING:
     from ..models import (
-        AutoTopUpWriteRequestParam,
+        AutoTopUpInputParam,
     )
 
 
@@ -48,37 +44,29 @@ class AsyncCreditsWallets(ApiBaseAsync):
 
     async def list(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        subscription_id: SubscriptionId | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> WalletListResponse:
-        """List wallets
+    ) -> WalletList:
+        """List a customer's wallets
 
-        A customer's credit per currency and credit unit: the credit on account, the usage not
-        invoiced yet and the balance left after it, with the wallet's alerts and automatic top-up. The
-        customer's own currency comes first, even when empty. With `subscription_id`, each wallet
-        counts only the credit that subscription can use.
-
-        :param subscription_id: Only the credit this subscription (`sub_…`) can use: the credit that belongs to it and the customer's credit that belongs to no subscription. Every wallet is still listed."""
+        The customer's credit per currency and credit unit: on account, upcoming, its balance after the
+        usage not invoiced yet, with each wallet's alerts and automatic top-up. Credit pays usage from
+        when it takes effect: usage of a period that ended before it, back-billed later, stays due
+        (back-billed fixed fees are paid)."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/customers/{id_or_alias}/wallets",
+                path="/api/v2/customers/{id_or_external_id}/wallets",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
-                query_params=serialize_query_params(
-                    {
-                        "subscription_id": subscription_id,
-                    },
-                ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -87,56 +75,52 @@ class AsyncCreditsWallets(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, WalletListResponse)
+        return decode_response(response, WalletList)
 
     async def check(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        currency: Currency | CurrencyLiteral | None = None,
+        currency: str | None = None,
         credit_unit: str | None = None,
-        product_id: ProductId | None = None,
-        subscription_id: SubscriptionId | None = None,
+        product: str | None = None,
+        subscription: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> WalletCheck:
-        """Check wallet access
+        """Check a customer's wallet
 
         Plan feature.
 
-        Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
-        usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
-        otherwise access stays allowed and `exhausted` signals the empty balance on its own. With
-        `subscription_id`, only the credit that subscription can use counts: pass it when the
-        customer has several subscriptions, since one subscription's credit cannot pay another's
-        usage. The balance follows usage within a few seconds near zero or a threshold, within a
-        minute otherwise, and the answer is cached for one second: use it to gate consumption, not
-        to bill.
+        Whether the customer's prepaid credit still covers them, net of uninvoiced usage. Refuses
+        only when usage stops at zero credit; otherwise `exhausted` flags an empty balance. Pass
+        `subscription` if the customer has several: credit is per subscription. Lags usage by up to
+        a minute (seconds near zero) and is cached a second: gate access with it, never bill from it.
 
-        :param currency: Defaults to the customer's currency.
+        :param currency: An ISO 4217 currency; the customer's own when neither it nor `credit_unit` is sent.
         :param credit_unit: Checks the wallet of this credit unit (its code) instead of a currency.
-        :param product_id: Checks only the credit that can pay for this product: credit not restricted to products, and credit restricted to it. Absent checks all credit.
-        :param subscription_id: Checks only the credit this subscription (`sub_…`) can spend, net of its own usage no credit pays: the credit that belongs to it and the customer's credit that belongs to no subscription, once every subscription's unbilled usage is paid. `has_access` is then the decision the access gate makes for that subscription's usage. Absent checks the customer's credit as a whole."""
+        :param product: Checks only the credit that can pay for this product (code or id): credit not restricted to products, and credit restricted to it.
+        :param subscription: Checks only the credit this subscription (id or external id) can spend, net of its own usage no credit pays: `allowed` is then the decision the access gate makes for that subscription's usage."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/customers/{id_or_alias}/wallets/check",
+                path="/api/v2/customers/{id_or_external_id}/wallets/check",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 query_params=serialize_query_params(
                     {
                         "currency": currency,
                         "credit_unit": credit_unit,
-                        "product_id": product_id,
-                        "subscription_id": subscription_id,
+                        "product": product,
+                        "subscription": subscription,
                     },
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -147,19 +131,51 @@ class AsyncCreditsWallets(ApiBaseAsync):
         )
         return decode_response(response, WalletCheck)
 
+    async def retrieve(
+        self,
+        id_or_external_id: str,
+        wallet: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Wallet:
+        """Get a customer's wallet
+
+        The customer's credit in one currency or credit unit, as its wallets list it. The customer's
+        own currency always has one, even empty; another currency or credit unit has one once credit
+        was granted, bought or configured in it."""
+        response = await self._request(
+            ApiRequest(
+                method="get",
+                path="/api/v2/customers/{id_or_external_id}/wallets/{wallet}",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                    "wallet": wallet,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Wallet)
+
     async def update(
         self,
-        id_or_alias: str,
-        currency: str,
+        id_or_external_id: str,
+        wallet: str,
         *,
-        idempotency_key: str,
-        auto_top_up: AutoTopUpWriteRequest
-        | AutoTopUpWriteRequestParam
-        | None
-        | Unset = UNSET,
+        auto_top_up: AutoTopUpInput | AutoTopUpInputParam | None | Unset = UNSET,
         low_balance_thresholds: builtins.list[int] | None | Unset = UNSET,
-        unit_price: str | None | Unset = UNSET,
-        usage_at_zero: UsageAtZero | UsageAtZeroLiteral | None | Unset = UNSET,
+        unit_price: Decimal | None | Unset = UNSET,
+        usage_at_zero: UsageAtZero | UsageAtZeroLiteral | str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -168,38 +184,33 @@ class AsyncCreditsWallets(ApiBaseAsync):
     ) -> Wallet:
         """Configure a wallet
 
-        Settings of a customer's wallet in one currency or credit unit: whether usage is refused
-        once its credit is used up, the balances that fire `wallet.balance_low`, and its automatic
-        top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
-        unchanged.
+        A merge patch of the settings of the customer's wallet in a currency or a credit unit: whether
+        usage stops once its credit is used up, the balances alerting, its automatic top-up and agreed
+        price per credit. Opens the wallet when it does not exist yet.
 
-        :param auto_top_up: Omit to leave the automatic top-up unchanged; `null` turns it off and removes its terms and the customer's confirmation; an object replaces the terms. Sending the stored terms unchanged changes nothing: a stopped rule stays stopped. Terms the customer confirmed in their portal and that this request changes stop until the customer confirms them again. Terms you created run as sent, and changing them lifts a stop caused by failed or reversed payments; otherwise such a stop lifts when the customer confirms the terms in their portal. Terms sent after a `null` are yours: an earlier confirmation does not carry over. Terms that turn automatic top-up on, or change what it charges, without the customer's confirmation need `customer_consent_attested`.
-        :param low_balance_thresholds: Ascending, distinct, at most 5, non-negative. Omit to leave unchanged; an empty list clears every threshold.
-        :param unit_price: Credit unit wallets: the price this customer agreed for one credit, in major units of the customer's currency, as a decimal string (positive, at most 12 decimal places). Purchases and automatic top-ups default to it instead of the list price. Omit to leave it unchanged; `null` returns the customer to the list price. A change applies to purchases quoted after it. An automatic top-up keeps running at the new price when it is at or below the price its terms were authorized at, and stops until they are confirmed again when it is above.
-        :param usage_at_zero: See `Wallet.usage_at_zero`. Omit to leave unchanged.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param auto_top_up: The terms of its automatic top-up, replaced whole; `null` turns it off and removes them.
+        :param low_balance_thresholds: Ascending, distinct, non-negative, at most 5.
+        :param unit_price: Credit unit wallets: a decimal string, in major units of the customer's currency.
+        :param usage_at_zero: What the customer's usage does once the credit runs out."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/customers/{id_or_alias}/wallets/{currency}",
+                path="/api/v2/customers/{id_or_external_id}/wallets/{wallet}",
                 path_params={
-                    "id_or_alias": id_or_alias,
-                    "currency": currency,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
+                    "id_or_external_id": id_or_external_id,
+                    "wallet": wallet,
                 },
                 json_body=to_json_value(
-                    PatchWalletRequest(
+                    UpdateWallet(
                         auto_top_up=auto_top_up,
                         low_balance_thresholds=low_balance_thresholds,
                         unit_price=unit_price,
                         usage_at_zero=usage_at_zero,
                     ),
-                    PatchWalletRequest,
+                    UpdateWallet,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -217,6 +228,7 @@ class AsyncCreditsWalletsWithRawResponse:
     def __init__(self, resource: AsyncCreditsWallets) -> None:
         self.list = async_to_raw_response_wrapper(resource.list)
         self.check = async_to_raw_response_wrapper(resource.check)
+        self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.update = async_to_raw_response_wrapper(resource.update)
 
 
@@ -230,37 +242,29 @@ class CreditsWallets(ApiBaseSync):
 
     def list(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        subscription_id: SubscriptionId | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> WalletListResponse:
-        """List wallets
+    ) -> WalletList:
+        """List a customer's wallets
 
-        A customer's credit per currency and credit unit: the credit on account, the usage not
-        invoiced yet and the balance left after it, with the wallet's alerts and automatic top-up. The
-        customer's own currency comes first, even when empty. With `subscription_id`, each wallet
-        counts only the credit that subscription can use.
-
-        :param subscription_id: Only the credit this subscription (`sub_…`) can use: the credit that belongs to it and the customer's credit that belongs to no subscription. Every wallet is still listed."""
+        The customer's credit per currency and credit unit: on account, upcoming, its balance after the
+        usage not invoiced yet, with each wallet's alerts and automatic top-up. Credit pays usage from
+        when it takes effect: usage of a period that ended before it, back-billed later, stays due
+        (back-billed fixed fees are paid)."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/customers/{id_or_alias}/wallets",
+                path="/api/v2/customers/{id_or_external_id}/wallets",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
-                query_params=serialize_query_params(
-                    {
-                        "subscription_id": subscription_id,
-                    },
-                ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -269,56 +273,52 @@ class CreditsWallets(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, WalletListResponse)
+        return decode_response(response, WalletList)
 
     def check(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        currency: Currency | CurrencyLiteral | None = None,
+        currency: str | None = None,
         credit_unit: str | None = None,
-        product_id: ProductId | None = None,
-        subscription_id: SubscriptionId | None = None,
+        product: str | None = None,
+        subscription: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> WalletCheck:
-        """Check wallet access
+        """Check a customer's wallet
 
         Plan feature.
 
-        Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
-        usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
-        otherwise access stays allowed and `exhausted` signals the empty balance on its own. With
-        `subscription_id`, only the credit that subscription can use counts: pass it when the
-        customer has several subscriptions, since one subscription's credit cannot pay another's
-        usage. The balance follows usage within a few seconds near zero or a threshold, within a
-        minute otherwise, and the answer is cached for one second: use it to gate consumption, not
-        to bill.
+        Whether the customer's prepaid credit still covers them, net of uninvoiced usage. Refuses
+        only when usage stops at zero credit; otherwise `exhausted` flags an empty balance. Pass
+        `subscription` if the customer has several: credit is per subscription. Lags usage by up to
+        a minute (seconds near zero) and is cached a second: gate access with it, never bill from it.
 
-        :param currency: Defaults to the customer's currency.
+        :param currency: An ISO 4217 currency; the customer's own when neither it nor `credit_unit` is sent.
         :param credit_unit: Checks the wallet of this credit unit (its code) instead of a currency.
-        :param product_id: Checks only the credit that can pay for this product: credit not restricted to products, and credit restricted to it. Absent checks all credit.
-        :param subscription_id: Checks only the credit this subscription (`sub_…`) can spend, net of its own usage no credit pays: the credit that belongs to it and the customer's credit that belongs to no subscription, once every subscription's unbilled usage is paid. `has_access` is then the decision the access gate makes for that subscription's usage. Absent checks the customer's credit as a whole."""
+        :param product: Checks only the credit that can pay for this product (code or id): credit not restricted to products, and credit restricted to it.
+        :param subscription: Checks only the credit this subscription (id or external id) can spend, net of its own usage no credit pays: `allowed` is then the decision the access gate makes for that subscription's usage."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/customers/{id_or_alias}/wallets/check",
+                path="/api/v2/customers/{id_or_external_id}/wallets/check",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 query_params=serialize_query_params(
                     {
                         "currency": currency,
                         "credit_unit": credit_unit,
-                        "product_id": product_id,
-                        "subscription_id": subscription_id,
+                        "product": product,
+                        "subscription": subscription,
                     },
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -329,19 +329,51 @@ class CreditsWallets(ApiBaseSync):
         )
         return decode_response(response, WalletCheck)
 
+    def retrieve(
+        self,
+        id_or_external_id: str,
+        wallet: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Wallet:
+        """Get a customer's wallet
+
+        The customer's credit in one currency or credit unit, as its wallets list it. The customer's
+        own currency always has one, even empty; another currency or credit unit has one once credit
+        was granted, bought or configured in it."""
+        response = self._request(
+            ApiRequest(
+                method="get",
+                path="/api/v2/customers/{id_or_external_id}/wallets/{wallet}",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                    "wallet": wallet,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Wallet)
+
     def update(
         self,
-        id_or_alias: str,
-        currency: str,
+        id_or_external_id: str,
+        wallet: str,
         *,
-        idempotency_key: str,
-        auto_top_up: AutoTopUpWriteRequest
-        | AutoTopUpWriteRequestParam
-        | None
-        | Unset = UNSET,
+        auto_top_up: AutoTopUpInput | AutoTopUpInputParam | None | Unset = UNSET,
         low_balance_thresholds: builtins.list[int] | None | Unset = UNSET,
-        unit_price: str | None | Unset = UNSET,
-        usage_at_zero: UsageAtZero | UsageAtZeroLiteral | None | Unset = UNSET,
+        unit_price: Decimal | None | Unset = UNSET,
+        usage_at_zero: UsageAtZero | UsageAtZeroLiteral | str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -350,38 +382,33 @@ class CreditsWallets(ApiBaseSync):
     ) -> Wallet:
         """Configure a wallet
 
-        Settings of a customer's wallet in one currency or credit unit: whether usage is refused
-        once its credit is used up, the balances that fire `wallet.balance_low`, and its automatic
-        top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
-        unchanged.
+        A merge patch of the settings of the customer's wallet in a currency or a credit unit: whether
+        usage stops once its credit is used up, the balances alerting, its automatic top-up and agreed
+        price per credit. Opens the wallet when it does not exist yet.
 
-        :param auto_top_up: Omit to leave the automatic top-up unchanged; `null` turns it off and removes its terms and the customer's confirmation; an object replaces the terms. Sending the stored terms unchanged changes nothing: a stopped rule stays stopped. Terms the customer confirmed in their portal and that this request changes stop until the customer confirms them again. Terms you created run as sent, and changing them lifts a stop caused by failed or reversed payments; otherwise such a stop lifts when the customer confirms the terms in their portal. Terms sent after a `null` are yours: an earlier confirmation does not carry over. Terms that turn automatic top-up on, or change what it charges, without the customer's confirmation need `customer_consent_attested`.
-        :param low_balance_thresholds: Ascending, distinct, at most 5, non-negative. Omit to leave unchanged; an empty list clears every threshold.
-        :param unit_price: Credit unit wallets: the price this customer agreed for one credit, in major units of the customer's currency, as a decimal string (positive, at most 12 decimal places). Purchases and automatic top-ups default to it instead of the list price. Omit to leave it unchanged; `null` returns the customer to the list price. A change applies to purchases quoted after it. An automatic top-up keeps running at the new price when it is at or below the price its terms were authorized at, and stops until they are confirmed again when it is above.
-        :param usage_at_zero: See `Wallet.usage_at_zero`. Omit to leave unchanged.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param auto_top_up: The terms of its automatic top-up, replaced whole; `null` turns it off and removes them.
+        :param low_balance_thresholds: Ascending, distinct, non-negative, at most 5.
+        :param unit_price: Credit unit wallets: a decimal string, in major units of the customer's currency.
+        :param usage_at_zero: What the customer's usage does once the credit runs out."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/customers/{id_or_alias}/wallets/{currency}",
+                path="/api/v2/customers/{id_or_external_id}/wallets/{wallet}",
                 path_params={
-                    "id_or_alias": id_or_alias,
-                    "currency": currency,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
+                    "id_or_external_id": id_or_external_id,
+                    "wallet": wallet,
                 },
                 json_body=to_json_value(
-                    PatchWalletRequest(
+                    UpdateWallet(
                         auto_top_up=auto_top_up,
                         low_balance_thresholds=low_balance_thresholds,
                         unit_price=unit_price,
                         usage_at_zero=usage_at_zero,
                     ),
-                    PatchWalletRequest,
+                    UpdateWallet,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -399,4 +426,5 @@ class CreditsWalletsWithRawResponse:
     def __init__(self, resource: CreditsWallets) -> None:
         self.list = to_raw_response_wrapper(resource.list)
         self.check = to_raw_response_wrapper(resource.check)
+        self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.update = to_raw_response_wrapper(resource.update)

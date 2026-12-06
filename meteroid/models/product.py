@@ -8,38 +8,41 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .product_family_id import ProductFamilyId
-    from .product_fee_structure import ProductFeeStructure
-    from .product_fee_type_enum import ProductFeeTypeEnum
+    from .entitlement import Entitlement
+    from .product_family_ref import ProductFamilyRef
     from .product_id import ProductId
 
 
 @dataclasses.dataclass(kw_only=True)
 class Product(BaseModel):
-    """The `Product` object."""
+    """What is sold. A product has no price of its own: each charge naming it says how it bills."""
 
-    catalog: bool
+    archived: bool
+    """Off the catalog for new charges; the charges billing it keep billing it."""
+
+    code: str
+    """Unique per tenant, immutable; paths and charges take it in place of the id."""
 
     created_at: datetime
+    """When the product was created."""
+
+    entitlements: list[Entitlement]
+    """The default rows of its features, canonical."""
+
+    family: ProductFamilyRef
+    """The product family it is in."""
 
     id: ProductId
+    """The product's id, `prd_…`."""
 
     name: str
-
-    product_family_id: ProductFamilyId
-
-    archived_at: datetime | None = None
+    """What it is called: a charge billing it takes this name unless it has its own."""
 
     color: str | None = None
-    """The color token of its icon."""
+    """A color token the dashboard shows it in."""
 
     description: str | None = None
-
-    fee_structure: ProductFeeStructure | None = None
-
-    fee_type: ProductFeeTypeEnum | None = None
-    """How the product's charges bill it, when they all bill it one way; else the structure it
-    was created with (or had before charges owned theirs); absent otherwise."""
+    """What the product is, in the tenant's words."""
 
     icon: str | None = None
-    """The icon the dashboard draws the product with, a lucide name."""
+    """A lucide icon name the dashboard shows it with."""

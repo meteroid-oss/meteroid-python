@@ -3,52 +3,51 @@ from __future__ import annotations
 
 import dataclasses
 import typing as t
+from decimal import Decimal
 
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .coupon_credit_scope import CouponCreditScope, CouponCreditScopeLiteral
+    from .credit_scope import CreditScope, CreditScopeLiteral
 
 
 @dataclasses.dataclass(kw_only=True)
 class CreditDiscount(BaseModel):
-    """Promotional credit added to the customer's credit balance when the subscription the coupon is
-    redeemed on starts. It never discounts an invoice and applies before tax. A customer redeems
-    it at most once, so the coupon cannot be `reusable`. Its code is case-insensitive: it is stored
-    upper-case and redeemed whatever the case."""
+    """Credit added to the customer's balance when the subscription it is redeemed on starts; never
+    an invoice discount. Redeemed once per customer, its code matched whatever the case."""
 
-    amount: str
-    """Credit added per redemption, in major units (e.g. "25.00")."""
+    amount_decimal: Decimal
+    """Positive, in the major unit of `currency`."""
 
     currency: str
-    """ISO 4217 code; it must match the currency of the subscription the coupon is redeemed on."""
+    """The currency of the subscriptions that may redeem it."""
 
-    type: t.Literal["CREDIT"] = "CREDIT"
+    type: t.Literal["credit"] = "credit"
+    """`credit`: names this variant of `CouponDiscount`."""
 
     expires_in_days: int | None = None
-    """Days the credit stays spendable after redemption, 1 to 3660. Absent: it never expires."""
+    """Days the credit stays spendable, 1 to 3660; none: it never expires."""
 
-    scope: CouponCreditScope | None = None
-    """CUSTOMER (default): the credit pays any of the customer's subscriptions. SUBSCRIPTION: the
-    credit pays only the subscription the code is redeemed on, and ends with it."""
+    scope: CreditScope | None = None
+    """`customer` when left out."""
 
 
 class _CreditDiscountParamRequired(t.TypedDict):
-    amount: str
-    """Credit added per redemption, in major units (e.g. "25.00")."""
+    amount_decimal: Decimal
+    """Positive, in the major unit of `currency`."""
 
     currency: str
-    """ISO 4217 code; it must match the currency of the subscription the coupon is redeemed on."""
+    """The currency of the subscriptions that may redeem it."""
 
-    type: t.Literal["CREDIT"]
+    type: t.Literal["credit"]
+    """`credit`: names this variant of `CouponDiscount`."""
 
 
 class CreditDiscountParam(_CreditDiscountParamRequired, total=False):
     """The JSON of :class:`CreditDiscount` as a dict, keyed by its JSON names: methods take either."""
 
     expires_in_days: int | None
-    """Days the credit stays spendable after redemption, 1 to 3660. Absent: it never expires."""
+    """Days the credit stays spendable, 1 to 3660; none: it never expires."""
 
-    scope: CouponCreditScope | CouponCreditScopeLiteral
-    """CUSTOMER (default): the credit pays any of the customer's subscriptions. SUBSCRIPTION: the
-    credit pays only the subscription the code is redeemed on, and ends with it."""
+    scope: CreditScope | CreditScopeLiteral | str
+    """`customer` when left out."""

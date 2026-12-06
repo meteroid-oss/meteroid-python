@@ -8,31 +8,29 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
+    from .wallet import Wallet
 
 
 @dataclasses.dataclass(kw_only=True)
 class AutoTopUpCapReachedEventData(BaseModel):
-    """A spending cap stopped an automatic top-up."""
+    """A spending cap held back an automatic top-up. Amounts in minor units of `currency`."""
 
     attempted_amount: int
-    """What the suppressed top-up would have charged, tax included once it was quoted (before
-    tax when the cap stopped it before then). Caps are always money: for a credit unit wallet,
-    `currency` is the customer's currency."""
 
     cap: int
-    """The cap, tax included, in minor units of `currency`."""
 
     currency: str
-    """The currency the cap and the charge are in (ISO 4217)."""
+    """The money the cap counts (ISO 4217): the customer's currency for a credit unit wallet."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
     period: str
-    """`DAILY` (rolling day) or `MONTHLY` (calendar month, UTC)."""
+    """The cap's period: `daily` or `monthly`."""
 
     period_end: datetime
-    """End of the capped period."""
 
     period_start: datetime
-    """Start of the capped period."""
+
+    wallet: Wallet
+    """The wallet, with its automatic top-up, as `GET /customers/{id}/wallets/{wallet}` reads it."""

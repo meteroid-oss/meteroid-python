@@ -8,35 +8,47 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
+    from .license_delivery import LicenseDelivery
     from .license_id import LicenseId
     from .license_status import LicenseStatus
-    from .subscription_id import SubscriptionId
+    from .subscription_ref import SubscriptionRef
 
 
 @dataclasses.dataclass(kw_only=True)
 class License(BaseModel):
-    """The `License` object."""
+    """A license issued to a customer, tied to one of its subscriptions or not."""
 
     auto_issued: bool
     """Issued automatically for a subscription to a plan that issues licenses."""
 
     created_at: datetime
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
-    customer_name: str
+    delivery: LicenseDelivery
+    """How it reaches its installation."""
+
+    ephemeral_hours: int | None
+    """Ephemeral: the lifetime of the license each activation gets."""
 
     has_activation_code: bool
-    """Whether the activation code can still be retrieved: only until activation or revocation."""
+    """Whether the activation code can still be read: until activation or revocation (an
+    ephemeral license's, until revoked)."""
 
     id: LicenseId
+
+    instance_id: str | None
+    """The installation the license is bound to, once activated or when signed for one."""
+
+    last_refreshed_at: datetime | None
+    """When the installation last refreshed it; none before."""
 
     metadata: dict[str, str]
     """Signed into the license as is."""
 
-    offline: bool
-    """Issued as a signed offline license: never activated nor refreshed."""
+    revoked_at: datetime | None
+    """Null while not revoked."""
 
     revoked_immediately: bool
     """Revoked to stop at once: the installation drops its license on its next refresh instead
@@ -44,20 +56,10 @@ class License(BaseModel):
 
     status: LicenseStatus
 
+    subscription: SubscriptionRef | None
+    """The subscription it is renewed with and carries the plan's entitlements of; none for a
+    license issued to the customer alone."""
+
     validity_days: int
-    """Lifetime of each license token the installation receives on refresh; for an offline
-    license, the lifetime it was issued with."""
-
-    ephemeral_hours: int | None = None
-    """Ephemeral: each activation of the reusable code gets a license of this many hours."""
-
-    instance_id: str | None = None
-    """The installation the license is bound to, once activated."""
-
-    last_refreshed_at: datetime | None = None
-
-    plan_name: str | None = None
-
-    revoked_at: datetime | None = None
-
-    subscription_id: SubscriptionId | None = None
+    """Online: the lifetime of each token the installation refreshes. Offline: the lifetime it
+    was signed with."""

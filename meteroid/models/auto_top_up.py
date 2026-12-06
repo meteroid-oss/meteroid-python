@@ -10,55 +10,55 @@ from ..serialization import BaseModel
 if t.TYPE_CHECKING:
     from .auto_top_up_method import AutoTopUpMethod
     from .auto_top_up_status import AutoTopUpStatus
+    from .customer_payment_method_id import CustomerPaymentMethodId
 
 
 @dataclasses.dataclass(kw_only=True)
 class AutoTopUp(BaseModel):
-    """Automatic top-up of the credit that applies to ALL charges: it charges the customer's payment
-    method when the balance falls below `threshold`."""
+    """Automatic top-up of the credit that pays any charge: it charges the customer's payment method
+    when the balance falls to `threshold`. Threshold, amount and target are credit in minor units
+    of the wallet; for a credit unit wallet, the minimum, maximum and caps are money in minor
+    units of the customer's currency."""
 
     method: AutoTopUpMethod
-    """FIXED buys `amount` each time; TO_TARGET buys back up to `target`."""
-
-    payment_method_id: str | None
-    """Absent charges the customer's default payment method."""
+    """How much each top-up buys."""
 
     status: AutoTopUpStatus
-    """ACTIVE, DISABLED (terms kept) or SUSPENDED after repeated failed charges."""
+    """Whether it charges."""
 
     threshold: int
-    """Tops up once the balance is at or below this, in minor units of the wallet."""
+    """The balance a top-up is bought at, once it falls to it."""
 
     amount: int | None = None
-    """FIXED only: credit bought each time, in minor units of the wallet."""
+    """With `fixed`: the credit each top-up buys."""
 
     customer_consent_attested_at: datetime | None = None
-    """When an operator attested that the customer agreed to automatic charges on exactly these
-    terms. Absent when the customer confirmed them in their portal, or the terms changed since."""
+    """When an operator attested the customer agreed to these terms; absent when the customer
+    confirmed them in the portal."""
 
     daily_cap: int | None = None
-    """Most charged in a rolling day, tax included. For a credit unit wallet caps are money, in
-    minor units of the customer's currency."""
+    """Most charged in a rolling day, tax included."""
 
     last_error: str | None = None
-    """Why the last charge failed; may carry payment provider detail."""
+    """Why the last charge failed."""
 
     last_succeeded_at: datetime | None = None
-    """The last charge that succeeded."""
+    """When the last top-up was paid."""
 
     maximum: int | None = None
-    """Largest single charge, in the same money as `minimum`."""
+    """Largest single charge."""
 
     minimum: int | None = None
-    """Smallest single charge. For a credit unit wallet it is money (the price before tax, in
-    minor units of the customer's currency), like the caps; the threshold, amount and target
-    are credits."""
+    """Smallest single charge."""
 
     monthly_cap: int | None = None
     """Most charged in a calendar month (UTC), tax included."""
 
+    payment_method: CustomerPaymentMethodId | None = None
+    """The payment method charged; the customer's default when absent."""
+
     suspended_at: datetime | None = None
-    """Set while SUSPENDED: since when."""
+    """When it was suspended; absent unless `status` is `suspended`."""
 
     target: int | None = None
-    """TO_TARGET only: the balance a top-up brings the wallet back to, in minor units."""
+    """With `to_target`: the balance each top-up buys back up to."""

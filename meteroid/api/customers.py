@@ -3,30 +3,31 @@
 
 from __future__ import annotations
 
-import builtins
+import functools
 import typing as t
+from datetime import datetime
 
 from .. import models as _models
 from ..models import (
+    Acquisition,
     Address,
-    Currency,
-    CurrencyLiteral,
+    CreateCustomer,
+    CreatePortalToken,
     Customer,
-    CustomerCreateRequest,
-    CustomerListResponse,
-    CustomerPatchRequest,
-    CustomerPortalScope,
-    CustomerPortalScopeLiteral,
-    CustomerPortalTokenRequest,
-    CustomerPortalTokenResponse,
-    CustomerType,
-    CustomerTypeLiteral,
-    CustomerUpdateRequest,
-    CustomTaxRate,
-    ElectronicAddress,
-    EntitlementSnapshot,
-    InvoicingEntityId,
+    CustomerInvoicingInput,
+    CustomerKind,
+    CustomerKindLiteral,
+    CustomerList,
+    CustomerTaxInput,
+    Order,
+    OrderLiteral,
+    PortalScope,
+    PortalScopeLiteral,
+    PortalToken,
+    ResourceName,
     ShippingAddress,
+    SignupInput,
+    UpdateCustomer,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -35,8 +36,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -48,13 +48,22 @@ from .common import (
     header_value,
     serialize_query_params,
 )
+from .customers_payment_methods import (
+    AsyncCustomersPaymentMethods,
+    AsyncCustomersPaymentMethodsWithRawResponse,
+    CustomersPaymentMethods,
+    CustomersPaymentMethodsWithRawResponse,
+)
 
 if t.TYPE_CHECKING:
     from ..models import (
+        AcquisitionParam,
         AddressParam,
-        CustomTaxRateParam,
-        ElectronicAddressParam,
+        CustomerInvoicingInputParam,
+        CustomerTaxInputParam,
+        ResourceNameParam,
         ShippingAddressParam,
+        SignupInputParam,
     )
 
 
@@ -66,43 +75,61 @@ class AsyncCustomers(ApiBaseAsync):
         """These methods, returning an :class:`APIResponse` with the status and headers."""
         return AsyncCustomersWithRawResponse(self)
 
+    @functools.cached_property
+    def payment_methods(self) -> AsyncCustomersPaymentMethods:
+        """The payment methods API."""
+        return AsyncCustomersPaymentMethods(self._cfg, self._httpx_client)
+
     def list(
         self,
         *,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
         search: str | None = None,
-        archived: bool | None = None,
+        include_archived: bool | None = None,
+        updated_after: datetime | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AsyncPaginator[Customer, AsyncCustomersListPage]:
-        """List customers with optional pagination and search filtering.
+        """List customers
 
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `email`, `alias`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page
-        :param archived: Flattened into the list's query, a value reads as text: parsed from it."""
+        The tenant's live customers, newest first unless `order=asc`, paged by cursor; the archived
+        ones too with `include_archived=true`.
 
-        async def fetch(page_param: int | None) -> CustomerListResponse:
+        :param search: Matched anywhere in the name, the external id or the email, ignoring case.
+        :param include_archived: The archived customers too; `false` by default.
+        :param updated_after: Only those changed after this moment (RFC 3339), to sync changes since a last read. A change can commit under a time earlier than one already read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+        :param created_after: Only those created after this moment (RFC 3339).
+        :param created_before: Only those created before this moment (RFC 3339).
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> CustomerList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/customers",
+                    path="/api/v2/customers",
                     query_params=serialize_query_params(
                         {
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
                             "search": search,
-                            "archived": archived,
+                            "include_archived": include_archived,
+                            "updated_after": updated_after,
+                            "created_after": created_after,
+                            "created_before": created_before,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -111,105 +138,97 @@ class AsyncCustomers(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, CustomerListResponse)
+            return decode_response(response, CustomerList)
 
-        paging = PagePaging[CustomerListResponse, Customer](
+        paging = CursorPaging[CustomerList, Customer](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
         return AsyncPaginator(
-            lambda: AsyncCustomersListPage._first(fetch, page, paging)
+            lambda: AsyncCustomersListPage._first(fetch, after, paging)
         )
 
     async def create(
         self,
         *,
-        alias: str | None | Unset = UNSET,
+        acquisition: Acquisition | AcquisitionParam | None | Unset = UNSET,
         billing_address: Address | AddressParam | None | Unset = UNSET,
-        billing_email: str | None | Unset = UNSET,
-        buyer_reference: str | None | Unset = UNSET,
-        connected_account_id: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
-        custom_properties: t.Any = None,
-        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam] | None = None,
-        customer_type: CustomerType | CustomerTypeLiteral | None = None,
-        electronic_address: ElectronicAddress
-        | ElectronicAddressParam
-        | None
-        | Unset = UNSET,
-        exemption_reason: str | None | Unset = UNSET,
+        currency: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        email: str | None | Unset = UNSET,
+        external_id: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
-        invoicing_emails: builtins.list[str] | None = None,
-        invoicing_entity_id: InvoicingEntityId | None | Unset = UNSET,
-        invoicing_language: str | None | Unset = UNSET,
-        is_tax_exempt: bool | None | Unset = UNSET,
+        invoicing: CustomerInvoicingInput | CustomerInvoicingInputParam | None = None,
         last_name: str | None | Unset = UNSET,
-        legal_number: str | None | Unset = UNSET,
-        name: str | None = None,
+        name: str | None | Unset = UNSET,
         phone: str | None | Unset = UNSET,
-        preferred_locales: builtins.list[str] | None | Unset = UNSET,
         shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
-        signup_product_family_id: str | None | Unset = UNSET,
-        subscribe_to_signup_plan: bool | None = None,
-        vat_number: str | None | Unset = UNSET,
+        signup: SignupInput | SignupInputParam | None | Unset = UNSET,
+        tax: CustomerTaxInput | CustomerTaxInputParam | None = None,
+        type: CustomerKind | CustomerKindLiteral | str | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Create customer
+        """Create a customer
 
-        :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
-        :param currency: One of the tenant's currencies. Omitted: the first subscription, invoice or wallet credit sets it.
-        :param custom_properties: User-defined custom property values, keyed by definition `key`. Validated against the tenant's `CUSTOMER` property definitions. Omit to leave unset.
-        :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
-        :param electronic_address: BT-49 — where the buyer receives e-invoices.
-        :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
-        :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
-        :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-        :param name: Required for `COMPANY`. Ignored for `INDIVIDUAL`: derived from `first_name` + `last_name`.
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. The first one the renderer has a template for wins, so an unsupported entry alongside a supported one just falls through; a list of only unsupported ones is rejected.
-        :param subscribe_to_signup_plan: Subscribes the customer to the sign-up plan of `signup_product_family_id`, or of the only product line that has one. Needs the customer portal's self-service."""
+        Answers the customer created. A company needs a `name`; an individual a `first_name`, a
+        `last_name` and a billing country, its `name` made of them. `currency` is one of the
+        tenant's, else set by the customer's first subscription, invoice or wallet credit, and fixed
+        once it has one of them; the invoicing entity is the tenant's default unless `invoicing.entity` names
+        another. An `external_id` another customer has is refused (`409 code_taken` at `/external_id`).
+        With `signup`, the customer is subscribed to a product family's sign-up plan in the same
+        transaction: a plan that cannot sign it up refuses the customer too (`422` under `/signup`).
+
+        :param acquisition: Where the customer came from.
+        :param billing_address: The address printed on its invoices; an individual needs one with a `country`.
+        :param currency: One of the tenant's currencies (ISO 4217), read in upper case. Omitted: the customer's first subscription, invoice or wallet credit sets it.
+        :param custom_properties: Values of the tenant's customer properties, by key, checked against their definitions (`GET /custom-property-definitions`).
+        :param email: The billing email.
+        :param external_id: The integrator's own id, unique per tenant (`409 code_taken` when another customer has it), which paths then take. 1 to 255 bytes, never starting like a customer id (`cus_`).
+        :param first_name: The person's given name; required, with `last_name`, for an individual.
+        :param invoicing: How its invoices are issued and sent; the tenant's default invoicing entity when left out.
+        :param last_name: The person's family name; required, with `first_name`, for an individual.
+        :param name: Required for a company, 1 to 255 characters; a person's is made of `first_name` and `last_name`.
+        :param phone: The customer's phone number, kept as written.
+        :param shipping_address: Where goods are shipped.
+        :param signup: On creation only: subscribes the customer to a product family's sign-up plan, both written or neither. Needs the portal self-service feature, and a restricted key the subscriptions write permission as well.
+        :param tax: How the customer is taxed; taxable, with no identifier, when left out.
+        :param type: A company or a person; `company` by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers",
+                path="/api/v2/customers",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CustomerCreateRequest(
-                        alias=alias,
+                    CreateCustomer(
+                        acquisition=acquisition,
                         billing_address=billing_address,
-                        billing_email=billing_email,
-                        buyer_reference=buyer_reference,
-                        connected_account_id=connected_account_id,
                         currency=currency,
                         custom_properties=custom_properties,
-                        custom_taxes=custom_taxes,
-                        customer_type=customer_type,
-                        electronic_address=electronic_address,
-                        exemption_reason=exemption_reason,
+                        email=email,
+                        external_id=external_id,
                         first_name=first_name,
-                        invoicing_emails=invoicing_emails,
-                        invoicing_entity_id=invoicing_entity_id,
-                        invoicing_language=invoicing_language,
-                        is_tax_exempt=is_tax_exempt,
+                        invoicing=invoicing,
                         last_name=last_name,
-                        legal_number=legal_number,
                         name=name,
                         phone=phone,
-                        preferred_locales=preferred_locales,
                         shipping_address=shipping_address,
-                        signup_product_family_id=signup_product_family_id,
-                        subscribe_to_signup_plan=subscribe_to_signup_plan,
-                        vat_number=vat_number,
+                        signup=signup,
+                        tax=tax,
+                        type=type,
                     ),
-                    CustomerCreateRequest,
+                    CreateCustomer,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -222,7 +241,7 @@ class AsyncCustomers(ApiBaseAsync):
 
     async def retrieve(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -230,18 +249,18 @@ class AsyncCustomers(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Get customer
+        """Get a customer
 
-        Retrieve a single customer by ID or alias."""
+        By id or external id; an archived one too."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/customers/{id_or_alias}",
+                path="/api/v2/customers/{id_or_external_id}",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -252,90 +271,81 @@ class AsyncCustomers(ApiBaseAsync):
         )
         return decode_response(response, Customer)
 
-    async def replace(
+    async def update(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam],
-        invoicing_emails: builtins.list[str],
-        invoicing_entity_id: InvoicingEntityId,
-        alias: str | None | Unset = UNSET,
+        acquisition: Acquisition | AcquisitionParam | None | Unset = UNSET,
         billing_address: Address | AddressParam | None | Unset = UNSET,
-        billing_email: str | None | Unset = UNSET,
-        buyer_reference: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
-        custom_properties: t.Any = None,
-        customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
-        electronic_address: ElectronicAddress
-        | ElectronicAddressParam
+        currency: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        email: str | None | Unset = UNSET,
+        external_id: str | None | Unset = UNSET,
+        first_name: str | None | Unset = UNSET,
+        invoicing: CustomerInvoicingInput
+        | CustomerInvoicingInputParam
         | None
         | Unset = UNSET,
-        exemption_reason: str | None | Unset = UNSET,
-        first_name: str | None | Unset = UNSET,
-        invoicing_language: str | None | Unset = UNSET,
-        is_tax_exempt: bool | None | Unset = UNSET,
         last_name: str | None | Unset = UNSET,
-        legal_number: str | None | Unset = UNSET,
-        name: str | None = None,
+        name: str | None | Unset = UNSET,
         phone: str | None | Unset = UNSET,
-        preferred_locales: builtins.list[str] | None | Unset = UNSET,
         shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
-        vat_number: str | None | Unset = UNSET,
+        tax: CustomerTaxInput | CustomerTaxInputParam | None | Unset = UNSET,
+        type: CustomerKind | CustomerKindLiteral | str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Update customer
+        """Update a customer
 
-        :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
-        :param currency: Omit to keep the stored value. Fixed once the customer has a live subscription, a finalized invoice or credits in it; never removed.
-        :param custom_properties: User-defined custom property values (full replace). Omit to leave unchanged.
-        :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country. Omit to keep the stored type — a full replace never silently reclassifies a customer.
-        :param electronic_address: BT-49 — where the buyer receives e-invoices. A full replace: omit it to clear it.
-        :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
-        :param first_name: Omit to keep the stored value (a full replace does not blank a person's name).
-        :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
-        :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-        :param name: Required for `COMPANY`. Ignored for `INDIVIDUAL`: derived from `first_name` + `last_name`.
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. Omit or send `[]` to reset to that default (full-replace update)."""
+        A JSON merge patch of the customer as written (`POST /customers`): a field left out is
+        unchanged, `null` clears it, an object (an address, `tax`, `invoicing`,
+        `custom_properties`) is merged field by field and a list is replaced.
+
+        :param acquisition: Recorded as on create: a first touch already recorded is kept.
+        :param billing_address: Merged part by part; `null` removes the address.
+        :param currency: One of the tenant's currencies (ISO 4217). Replaced only while the customer has no live subscription, finalized invoice or credits in it; never removed.
+        :param custom_properties: Merged by key: `null` removes a property.
+        :param email: The billing email.
+        :param external_id: The integrator's own id, unique per tenant; `null` removes it.
+        :param first_name: The person's given name.
+        :param invoicing: Merged field by field; `emails` and `preferred_locales` are replaced.
+        :param last_name: The person's family name.
+        :param name: A company's name, 1 to 255 characters.
+        :param phone: The customer's phone number.
+        :param shipping_address: Merged field by field; `null` removes it.
+        :param tax: Merged field by field; `custom_rates` is replaced.
+        :param type: A company or a person."""
         response = await self._request(
             ApiRequest(
-                method="put",
-                path="/api/v1/customers/{id_or_alias}",
+                method="patch",
+                path="/api/v2/customers/{id_or_external_id}",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 json_body=to_json_value(
-                    CustomerUpdateRequest(
-                        alias=alias,
+                    UpdateCustomer(
+                        acquisition=acquisition,
                         billing_address=billing_address,
-                        billing_email=billing_email,
-                        buyer_reference=buyer_reference,
                         currency=currency,
                         custom_properties=custom_properties,
-                        custom_taxes=custom_taxes,
-                        customer_type=customer_type,
-                        electronic_address=electronic_address,
-                        exemption_reason=exemption_reason,
+                        email=email,
+                        external_id=external_id,
                         first_name=first_name,
-                        invoicing_emails=invoicing_emails,
-                        invoicing_entity_id=invoicing_entity_id,
-                        invoicing_language=invoicing_language,
-                        is_tax_exempt=is_tax_exempt,
+                        invoicing=invoicing,
                         last_name=last_name,
-                        legal_number=legal_number,
                         name=name,
                         phone=phone,
-                        preferred_locales=preferred_locales,
                         shipping_address=shipping_address,
-                        vat_number=vat_number,
+                        tax=tax,
+                        type=type,
                     ),
-                    CustomerUpdateRequest,
+                    UpdateCustomer,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -348,119 +358,33 @@ class AsyncCustomers(ApiBaseAsync):
 
     async def archive(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> None:
-        """Archive a customer
-
-        No linked entity will be deleted. You need to terminate all active subscriptions before archiving a customer, or the call will fail."""
-        await self._request(
-            ApiRequest(
-                method="delete",
-                path="/api/v1/customers/{id_or_alias}",
-                path_params={
-                    "id_or_alias": id_or_alias,
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-
-    async def update(
-        self,
-        id_or_alias: str,
-        *,
-        alias: str | None | Unset = UNSET,
-        billing_address: Address | AddressParam | None | Unset = UNSET,
-        billing_email: str | None | Unset = UNSET,
-        buyer_reference: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
-        custom_properties: t.Any = None,
-        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam]
-        | None
-        | Unset = UNSET,
-        customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
-        electronic_address: ElectronicAddress
-        | ElectronicAddressParam
-        | None
-        | Unset = UNSET,
-        exemption_reason: str | None | Unset = UNSET,
-        first_name: str | None | Unset = UNSET,
-        invoicing_emails: builtins.list[str] | None | Unset = UNSET,
-        invoicing_entity_id: InvoicingEntityId | None | Unset = UNSET,
-        invoicing_language: str | None | Unset = UNSET,
-        is_tax_exempt: bool | None | Unset = UNSET,
-        last_name: str | None | Unset = UNSET,
-        legal_number: str | None | Unset = UNSET,
-        name: str | None | Unset = UNSET,
-        phone: str | None | Unset = UNSET,
-        preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
-        vat_number: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Patch customer
+        """Archive a customer
 
-        Partially update a customer. Only provided fields will be updated.
+        Nothing linked to it is deleted. A customer with a subscription that is active, in trial or
+        waiting for its activation is refused: cancel them first.
 
-        :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
-        :param custom_properties: Partial update of custom property values (merge; send a key with `null` to remove it). Omit to leave unchanged.
-        :param electronic_address: BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty `scheme` and `value` clear it.
-        :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
-        :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
-        :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. Omit to leave unchanged, send `[]` to reset to that default."""
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
-                method="patch",
-                path="/api/v1/customers/{id_or_alias}",
+                method="post",
+                path="/api/v2/customers/{id_or_external_id}/archive",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
-                json_body=to_json_value(
-                    CustomerPatchRequest(
-                        alias=alias,
-                        billing_address=billing_address,
-                        billing_email=billing_email,
-                        buyer_reference=buyer_reference,
-                        currency=currency,
-                        custom_properties=custom_properties,
-                        custom_taxes=custom_taxes,
-                        customer_type=customer_type,
-                        electronic_address=electronic_address,
-                        exemption_reason=exemption_reason,
-                        first_name=first_name,
-                        invoicing_emails=invoicing_emails,
-                        invoicing_entity_id=invoicing_entity_id,
-                        invoicing_language=invoicing_language,
-                        is_tax_exempt=is_tax_exempt,
-                        last_name=last_name,
-                        legal_number=legal_number,
-                        name=name,
-                        phone=phone,
-                        preferred_locales=preferred_locales,
-                        shipping_address=shipping_address,
-                        vat_number=vat_number,
-                    ),
-                    CustomerPatchRequest,
-                ),
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -471,100 +395,52 @@ class AsyncCustomers(ApiBaseAsync):
         )
         return decode_response(response, Customer)
 
-    async def list_entitlements(
-        self,
-        id_or_alias: str,
-        *,
-        resources: dict[str, str] | None = None,
-        if_none_match: str | None = None,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> EntitlementSnapshot:
-        """List customer entitlements
-
-        Every feature with a row in force, with its levels: the customer, and the resource named by
-        `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
-        back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
-        has no `used`, and the warning `usage_unavailable`.
-
-        :param resources: At most one resource, as `resources[<key>]=<value>`
-        :param if_none_match: The `ETag` of a previous answer"""
-        response = await self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/customers/{id_or_alias}/entitlements",
-                path_params={
-                    "id_or_alias": id_or_alias,
-                },
-                query_params=serialize_query_params(
-                    {
-                        "resources": resources,
-                    },
-                    structured=("resources",),
-                    deep_object=("resources",),
-                ),
-                header_params={
-                    "If-None-Match": header_value(if_none_match),
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, EntitlementSnapshot)
-
     async def create_portal_token(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        attributes: dict[str, str] | None | Unset = UNSET,
-        expires_in_seconds: int | None | Unset = UNSET,
-        resources: dict[str, str] | None | Unset = UNSET,
-        scopes: t.Sequence[CustomerPortalScope | CustomerPortalScopeLiteral]
-        | None
-        | Unset = UNSET,
+        attributes: dict[str, str] | None = None,
+        expires_in: int | None | Unset = UNSET,
+        resource: ResourceName | ResourceNameParam | None | Unset = UNSET,
+        scopes: t.Sequence[PortalScope | PortalScopeLiteral] | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> CustomerPortalTokenResponse:
-        """Generate a portal token for a customer
+    ) -> PortalToken:
+        """Issue a portal token
 
-        Generates an opaque token that grants access to the customer portal. A call may return the
-        token of an earlier call with the same scopes, with up to 10% less lifetime: rely on `expires_at`.
-        The token can be used to access invoices, payment methods, and other portal features.
+        A token opening the customer portal, or reading the customer's billing state from a browser
+        with the read scope. The body may be left out: a day, every scope.
 
-        :param attributes: Attributes of that resource the token asserts, e.g. `{"site.environment": "staging"}`.
-        :param expires_in_seconds: Token lifetime in seconds. Defaults to 86400 (24 hours). Must be between 60 and 2592000 (30 days).
-        :param resources: The one resource the token's entitlement checks are for, by one of its type's keys, e.g. `{"site_id": "s1"}`. The client API refuses any other; without it, the customer only.
-        :param scopes: Scopes granted to the token. Defaults to `["read", "manage"]`. Use `["read"]` for tokens that only read billing state, e.g. to gate features in a browser."""
+        :param attributes: The attributes it may assert, `{"site.environment": "staging"}`.
+        :param expires_in: Lifetime in seconds, 60 to 2592000 (30 days); a day by default.
+        :param resource: The one resource a browser holding the token may check and read the entitlements of (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
+        :param scopes: Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in a browser.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/portal-token",
+                path="/api/v2/customers/{id_or_external_id}/portal-token",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    CustomerPortalTokenRequest(
+                    CreatePortalToken(
                         attributes=attributes,
-                        expires_in_seconds=expires_in_seconds,
-                        resources=resources,
+                        expires_in=expires_in,
+                        resource=resource,
                         scopes=scopes,
                     ),
-                    CustomerPortalTokenRequest,
+                    CreatePortalToken,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -573,28 +449,37 @@ class AsyncCustomers(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, CustomerPortalTokenResponse)
+        return decode_response(response, PortalToken)
 
     async def unarchive(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Restore an archived customer"""
-        await self._request(
+    ) -> Customer:
+        """Restore an archived customer
+
+        Brings the customer back into lists and new uses, and answers it. Restoring a live customer
+        changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/unarchive",
+                path="/api/v2/customers/{id_or_external_id}/unarchive",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -603,25 +488,30 @@ class AsyncCustomers(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Customer)
 
 
 class AsyncCustomersWithRawResponse:
     """The methods of :class:`AsyncCustomers`, returning an :class:`APIResponse`."""
 
     def __init__(self, resource: AsyncCustomers) -> None:
+        self._resource = resource
         self.list = async_to_raw_response_wrapper(resource.list)
         self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
-        self.replace = async_to_raw_response_wrapper(resource.replace)
-        self.archive = async_to_raw_response_wrapper(resource.archive)
         self.update = async_to_raw_response_wrapper(resource.update)
-        self.list_entitlements = async_to_raw_response_wrapper(
-            resource.list_entitlements
-        )
+        self.archive = async_to_raw_response_wrapper(resource.archive)
         self.create_portal_token = async_to_raw_response_wrapper(
             resource.create_portal_token
         )
         self.unarchive = async_to_raw_response_wrapper(resource.unarchive)
+
+    @property
+    def payment_methods(self) -> AsyncCustomersPaymentMethodsWithRawResponse:
+        """The payment methods API."""
+        return AsyncCustomersPaymentMethodsWithRawResponse(
+            self._resource.payment_methods
+        )
 
 
 class Customers(ApiBaseSync):
@@ -632,43 +522,61 @@ class Customers(ApiBaseSync):
         """These methods, returning an :class:`APIResponse` with the status and headers."""
         return CustomersWithRawResponse(self)
 
+    @functools.cached_property
+    def payment_methods(self) -> CustomersPaymentMethods:
+        """The payment methods API."""
+        return CustomersPaymentMethods(self._cfg, self._httpx_client)
+
     def list(
         self,
         *,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
         search: str | None = None,
-        archived: bool | None = None,
+        include_archived: bool | None = None,
+        updated_after: datetime | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CustomersListPage:
-        """List customers with optional pagination and search filtering.
+        """List customers
 
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `email`, `alias`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page
-        :param archived: Flattened into the list's query, a value reads as text: parsed from it."""
+        The tenant's live customers, newest first unless `order=asc`, paged by cursor; the archived
+        ones too with `include_archived=true`.
 
-        def fetch(page_param: int | None) -> CustomerListResponse:
+        :param search: Matched anywhere in the name, the external id or the email, ignoring case.
+        :param include_archived: The archived customers too; `false` by default.
+        :param updated_after: Only those changed after this moment (RFC 3339), to sync changes since a last read. A change can commit under a time earlier than one already read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+        :param created_after: Only those created after this moment (RFC 3339).
+        :param created_before: Only those created before this moment (RFC 3339).
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> CustomerList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/customers",
+                    path="/api/v2/customers",
                     query_params=serialize_query_params(
                         {
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
                             "search": search,
-                            "archived": archived,
+                            "include_archived": include_archived,
+                            "updated_after": updated_after,
+                            "created_after": created_after,
+                            "created_before": created_before,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -677,103 +585,95 @@ class Customers(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, CustomerListResponse)
+            return decode_response(response, CustomerList)
 
-        paging = PagePaging[CustomerListResponse, Customer](
+        paging = CursorPaging[CustomerList, Customer](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return CustomersListPage._first(fetch, page, paging)
+        return CustomersListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
-        alias: str | None | Unset = UNSET,
+        acquisition: Acquisition | AcquisitionParam | None | Unset = UNSET,
         billing_address: Address | AddressParam | None | Unset = UNSET,
-        billing_email: str | None | Unset = UNSET,
-        buyer_reference: str | None | Unset = UNSET,
-        connected_account_id: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
-        custom_properties: t.Any = None,
-        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam] | None = None,
-        customer_type: CustomerType | CustomerTypeLiteral | None = None,
-        electronic_address: ElectronicAddress
-        | ElectronicAddressParam
-        | None
-        | Unset = UNSET,
-        exemption_reason: str | None | Unset = UNSET,
+        currency: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        email: str | None | Unset = UNSET,
+        external_id: str | None | Unset = UNSET,
         first_name: str | None | Unset = UNSET,
-        invoicing_emails: builtins.list[str] | None = None,
-        invoicing_entity_id: InvoicingEntityId | None | Unset = UNSET,
-        invoicing_language: str | None | Unset = UNSET,
-        is_tax_exempt: bool | None | Unset = UNSET,
+        invoicing: CustomerInvoicingInput | CustomerInvoicingInputParam | None = None,
         last_name: str | None | Unset = UNSET,
-        legal_number: str | None | Unset = UNSET,
-        name: str | None = None,
+        name: str | None | Unset = UNSET,
         phone: str | None | Unset = UNSET,
-        preferred_locales: builtins.list[str] | None | Unset = UNSET,
         shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
-        signup_product_family_id: str | None | Unset = UNSET,
-        subscribe_to_signup_plan: bool | None = None,
-        vat_number: str | None | Unset = UNSET,
+        signup: SignupInput | SignupInputParam | None | Unset = UNSET,
+        tax: CustomerTaxInput | CustomerTaxInputParam | None = None,
+        type: CustomerKind | CustomerKindLiteral | str | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Create customer
+        """Create a customer
 
-        :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
-        :param currency: One of the tenant's currencies. Omitted: the first subscription, invoice or wallet credit sets it.
-        :param custom_properties: User-defined custom property values, keyed by definition `key`. Validated against the tenant's `CUSTOMER` property definitions. Omit to leave unset.
-        :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
-        :param electronic_address: BT-49 — where the buyer receives e-invoices.
-        :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
-        :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
-        :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-        :param name: Required for `COMPANY`. Ignored for `INDIVIDUAL`: derived from `first_name` + `last_name`.
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. The first one the renderer has a template for wins, so an unsupported entry alongside a supported one just falls through; a list of only unsupported ones is rejected.
-        :param subscribe_to_signup_plan: Subscribes the customer to the sign-up plan of `signup_product_family_id`, or of the only product line that has one. Needs the customer portal's self-service."""
+        Answers the customer created. A company needs a `name`; an individual a `first_name`, a
+        `last_name` and a billing country, its `name` made of them. `currency` is one of the
+        tenant's, else set by the customer's first subscription, invoice or wallet credit, and fixed
+        once it has one of them; the invoicing entity is the tenant's default unless `invoicing.entity` names
+        another. An `external_id` another customer has is refused (`409 code_taken` at `/external_id`).
+        With `signup`, the customer is subscribed to a product family's sign-up plan in the same
+        transaction: a plan that cannot sign it up refuses the customer too (`422` under `/signup`).
+
+        :param acquisition: Where the customer came from.
+        :param billing_address: The address printed on its invoices; an individual needs one with a `country`.
+        :param currency: One of the tenant's currencies (ISO 4217), read in upper case. Omitted: the customer's first subscription, invoice or wallet credit sets it.
+        :param custom_properties: Values of the tenant's customer properties, by key, checked against their definitions (`GET /custom-property-definitions`).
+        :param email: The billing email.
+        :param external_id: The integrator's own id, unique per tenant (`409 code_taken` when another customer has it), which paths then take. 1 to 255 bytes, never starting like a customer id (`cus_`).
+        :param first_name: The person's given name; required, with `last_name`, for an individual.
+        :param invoicing: How its invoices are issued and sent; the tenant's default invoicing entity when left out.
+        :param last_name: The person's family name; required, with `first_name`, for an individual.
+        :param name: Required for a company, 1 to 255 characters; a person's is made of `first_name` and `last_name`.
+        :param phone: The customer's phone number, kept as written.
+        :param shipping_address: Where goods are shipped.
+        :param signup: On creation only: subscribes the customer to a product family's sign-up plan, both written or neither. Needs the portal self-service feature, and a restricted key the subscriptions write permission as well.
+        :param tax: How the customer is taxed; taxable, with no identifier, when left out.
+        :param type: A company or a person; `company` by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers",
+                path="/api/v2/customers",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CustomerCreateRequest(
-                        alias=alias,
+                    CreateCustomer(
+                        acquisition=acquisition,
                         billing_address=billing_address,
-                        billing_email=billing_email,
-                        buyer_reference=buyer_reference,
-                        connected_account_id=connected_account_id,
                         currency=currency,
                         custom_properties=custom_properties,
-                        custom_taxes=custom_taxes,
-                        customer_type=customer_type,
-                        electronic_address=electronic_address,
-                        exemption_reason=exemption_reason,
+                        email=email,
+                        external_id=external_id,
                         first_name=first_name,
-                        invoicing_emails=invoicing_emails,
-                        invoicing_entity_id=invoicing_entity_id,
-                        invoicing_language=invoicing_language,
-                        is_tax_exempt=is_tax_exempt,
+                        invoicing=invoicing,
                         last_name=last_name,
-                        legal_number=legal_number,
                         name=name,
                         phone=phone,
-                        preferred_locales=preferred_locales,
                         shipping_address=shipping_address,
-                        signup_product_family_id=signup_product_family_id,
-                        subscribe_to_signup_plan=subscribe_to_signup_plan,
-                        vat_number=vat_number,
+                        signup=signup,
+                        tax=tax,
+                        type=type,
                     ),
-                    CustomerCreateRequest,
+                    CreateCustomer,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -786,7 +686,7 @@ class Customers(ApiBaseSync):
 
     def retrieve(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -794,18 +694,18 @@ class Customers(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Get customer
+        """Get a customer
 
-        Retrieve a single customer by ID or alias."""
+        By id or external id; an archived one too."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/customers/{id_or_alias}",
+                path="/api/v2/customers/{id_or_external_id}",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -816,90 +716,81 @@ class Customers(ApiBaseSync):
         )
         return decode_response(response, Customer)
 
-    def replace(
+    def update(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam],
-        invoicing_emails: builtins.list[str],
-        invoicing_entity_id: InvoicingEntityId,
-        alias: str | None | Unset = UNSET,
+        acquisition: Acquisition | AcquisitionParam | None | Unset = UNSET,
         billing_address: Address | AddressParam | None | Unset = UNSET,
-        billing_email: str | None | Unset = UNSET,
-        buyer_reference: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
-        custom_properties: t.Any = None,
-        customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
-        electronic_address: ElectronicAddress
-        | ElectronicAddressParam
+        currency: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        email: str | None | Unset = UNSET,
+        external_id: str | None | Unset = UNSET,
+        first_name: str | None | Unset = UNSET,
+        invoicing: CustomerInvoicingInput
+        | CustomerInvoicingInputParam
         | None
         | Unset = UNSET,
-        exemption_reason: str | None | Unset = UNSET,
-        first_name: str | None | Unset = UNSET,
-        invoicing_language: str | None | Unset = UNSET,
-        is_tax_exempt: bool | None | Unset = UNSET,
         last_name: str | None | Unset = UNSET,
-        legal_number: str | None | Unset = UNSET,
-        name: str | None = None,
+        name: str | None | Unset = UNSET,
         phone: str | None | Unset = UNSET,
-        preferred_locales: builtins.list[str] | None | Unset = UNSET,
         shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
-        vat_number: str | None | Unset = UNSET,
+        tax: CustomerTaxInput | CustomerTaxInputParam | None | Unset = UNSET,
+        type: CustomerKind | CustomerKindLiteral | str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Update customer
+        """Update a customer
 
-        :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
-        :param currency: Omit to keep the stored value. Fixed once the customer has a live subscription, a finalized invoice or credits in it; never removed.
-        :param custom_properties: User-defined custom property values (full replace). Omit to leave unchanged.
-        :param customer_type: `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country. Omit to keep the stored type — a full replace never silently reclassifies a customer.
-        :param electronic_address: BT-49 — where the buyer receives e-invoices. A full replace: omit it to clear it.
-        :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
-        :param first_name: Omit to keep the stored value (a full replace does not blank a person's name).
-        :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
-        :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-        :param name: Required for `COMPANY`. Ignored for `INDIVIDUAL`: derived from `first_name` + `last_name`.
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. Omit or send `[]` to reset to that default (full-replace update)."""
+        A JSON merge patch of the customer as written (`POST /customers`): a field left out is
+        unchanged, `null` clears it, an object (an address, `tax`, `invoicing`,
+        `custom_properties`) is merged field by field and a list is replaced.
+
+        :param acquisition: Recorded as on create: a first touch already recorded is kept.
+        :param billing_address: Merged part by part; `null` removes the address.
+        :param currency: One of the tenant's currencies (ISO 4217). Replaced only while the customer has no live subscription, finalized invoice or credits in it; never removed.
+        :param custom_properties: Merged by key: `null` removes a property.
+        :param email: The billing email.
+        :param external_id: The integrator's own id, unique per tenant; `null` removes it.
+        :param first_name: The person's given name.
+        :param invoicing: Merged field by field; `emails` and `preferred_locales` are replaced.
+        :param last_name: The person's family name.
+        :param name: A company's name, 1 to 255 characters.
+        :param phone: The customer's phone number.
+        :param shipping_address: Merged field by field; `null` removes it.
+        :param tax: Merged field by field; `custom_rates` is replaced.
+        :param type: A company or a person."""
         response = self._request(
             ApiRequest(
-                method="put",
-                path="/api/v1/customers/{id_or_alias}",
+                method="patch",
+                path="/api/v2/customers/{id_or_external_id}",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 json_body=to_json_value(
-                    CustomerUpdateRequest(
-                        alias=alias,
+                    UpdateCustomer(
+                        acquisition=acquisition,
                         billing_address=billing_address,
-                        billing_email=billing_email,
-                        buyer_reference=buyer_reference,
                         currency=currency,
                         custom_properties=custom_properties,
-                        custom_taxes=custom_taxes,
-                        customer_type=customer_type,
-                        electronic_address=electronic_address,
-                        exemption_reason=exemption_reason,
+                        email=email,
+                        external_id=external_id,
                         first_name=first_name,
-                        invoicing_emails=invoicing_emails,
-                        invoicing_entity_id=invoicing_entity_id,
-                        invoicing_language=invoicing_language,
-                        is_tax_exempt=is_tax_exempt,
+                        invoicing=invoicing,
                         last_name=last_name,
-                        legal_number=legal_number,
                         name=name,
                         phone=phone,
-                        preferred_locales=preferred_locales,
                         shipping_address=shipping_address,
-                        vat_number=vat_number,
+                        tax=tax,
+                        type=type,
                     ),
-                    CustomerUpdateRequest,
+                    UpdateCustomer,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -912,119 +803,33 @@ class Customers(ApiBaseSync):
 
     def archive(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> None:
-        """Archive a customer
-
-        No linked entity will be deleted. You need to terminate all active subscriptions before archiving a customer, or the call will fail."""
-        self._request(
-            ApiRequest(
-                method="delete",
-                path="/api/v1/customers/{id_or_alias}",
-                path_params={
-                    "id_or_alias": id_or_alias,
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-
-    def update(
-        self,
-        id_or_alias: str,
-        *,
-        alias: str | None | Unset = UNSET,
-        billing_address: Address | AddressParam | None | Unset = UNSET,
-        billing_email: str | None | Unset = UNSET,
-        buyer_reference: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
-        custom_properties: t.Any = None,
-        custom_taxes: t.Sequence[CustomTaxRate | CustomTaxRateParam]
-        | None
-        | Unset = UNSET,
-        customer_type: CustomerType | CustomerTypeLiteral | None | Unset = UNSET,
-        electronic_address: ElectronicAddress
-        | ElectronicAddressParam
-        | None
-        | Unset = UNSET,
-        exemption_reason: str | None | Unset = UNSET,
-        first_name: str | None | Unset = UNSET,
-        invoicing_emails: builtins.list[str] | None | Unset = UNSET,
-        invoicing_entity_id: InvoicingEntityId | None | Unset = UNSET,
-        invoicing_language: str | None | Unset = UNSET,
-        is_tax_exempt: bool | None | Unset = UNSET,
-        last_name: str | None | Unset = UNSET,
-        legal_number: str | None | Unset = UNSET,
-        name: str | None | Unset = UNSET,
-        phone: str | None | Unset = UNSET,
-        preferred_locales: builtins.list[str] | None | Unset = UNSET,
-        shipping_address: ShippingAddress | ShippingAddressParam | None | Unset = UNSET,
-        vat_number: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Customer:
-        """Patch customer
+        """Archive a customer
 
-        Partially update a customer. Only provided fields will be updated.
+        Nothing linked to it is deleted. A customer with a subscription that is active, in trial or
+        waiting for its activation is refused: cancel them first.
 
-        :param buyer_reference: BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German public bodies). Required by XRechnung.
-        :param custom_properties: Partial update of custom property values (merge; send a key with `null` to remove it). Omit to leave unchanged.
-        :param electronic_address: BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty `scheme` and `value` clear it.
-        :param exemption_reason: Free-text legal exemption mention surfaced on exempt invoices.
-        :param invoicing_language: Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
-        :param legal_number: BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-        :param preferred_locales: Preferred document languages, most-preferred first (BCP-47 tags, e.g. `["fr-FR", "en"]`); overrides the invoicing entity default. Omit to leave unchanged, send `[]` to reset to that default."""
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
-                method="patch",
-                path="/api/v1/customers/{id_or_alias}",
+                method="post",
+                path="/api/v2/customers/{id_or_external_id}/archive",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
-                json_body=to_json_value(
-                    CustomerPatchRequest(
-                        alias=alias,
-                        billing_address=billing_address,
-                        billing_email=billing_email,
-                        buyer_reference=buyer_reference,
-                        currency=currency,
-                        custom_properties=custom_properties,
-                        custom_taxes=custom_taxes,
-                        customer_type=customer_type,
-                        electronic_address=electronic_address,
-                        exemption_reason=exemption_reason,
-                        first_name=first_name,
-                        invoicing_emails=invoicing_emails,
-                        invoicing_entity_id=invoicing_entity_id,
-                        invoicing_language=invoicing_language,
-                        is_tax_exempt=is_tax_exempt,
-                        last_name=last_name,
-                        legal_number=legal_number,
-                        name=name,
-                        phone=phone,
-                        preferred_locales=preferred_locales,
-                        shipping_address=shipping_address,
-                        vat_number=vat_number,
-                    ),
-                    CustomerPatchRequest,
-                ),
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -1035,100 +840,52 @@ class Customers(ApiBaseSync):
         )
         return decode_response(response, Customer)
 
-    def list_entitlements(
-        self,
-        id_or_alias: str,
-        *,
-        resources: dict[str, str] | None = None,
-        if_none_match: str | None = None,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> EntitlementSnapshot:
-        """List customer entitlements
-
-        Every feature with a row in force, with its levels: the customer, and the resource named by
-        `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
-        back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
-        has no `used`, and the warning `usage_unavailable`.
-
-        :param resources: At most one resource, as `resources[<key>]=<value>`
-        :param if_none_match: The `ETag` of a previous answer"""
-        response = self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/customers/{id_or_alias}/entitlements",
-                path_params={
-                    "id_or_alias": id_or_alias,
-                },
-                query_params=serialize_query_params(
-                    {
-                        "resources": resources,
-                    },
-                    structured=("resources",),
-                    deep_object=("resources",),
-                ),
-                header_params={
-                    "If-None-Match": header_value(if_none_match),
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, EntitlementSnapshot)
-
     def create_portal_token(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        attributes: dict[str, str] | None | Unset = UNSET,
-        expires_in_seconds: int | None | Unset = UNSET,
-        resources: dict[str, str] | None | Unset = UNSET,
-        scopes: t.Sequence[CustomerPortalScope | CustomerPortalScopeLiteral]
-        | None
-        | Unset = UNSET,
+        attributes: dict[str, str] | None = None,
+        expires_in: int | None | Unset = UNSET,
+        resource: ResourceName | ResourceNameParam | None | Unset = UNSET,
+        scopes: t.Sequence[PortalScope | PortalScopeLiteral] | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> CustomerPortalTokenResponse:
-        """Generate a portal token for a customer
+    ) -> PortalToken:
+        """Issue a portal token
 
-        Generates an opaque token that grants access to the customer portal. A call may return the
-        token of an earlier call with the same scopes, with up to 10% less lifetime: rely on `expires_at`.
-        The token can be used to access invoices, payment methods, and other portal features.
+        A token opening the customer portal, or reading the customer's billing state from a browser
+        with the read scope. The body may be left out: a day, every scope.
 
-        :param attributes: Attributes of that resource the token asserts, e.g. `{"site.environment": "staging"}`.
-        :param expires_in_seconds: Token lifetime in seconds. Defaults to 86400 (24 hours). Must be between 60 and 2592000 (30 days).
-        :param resources: The one resource the token's entitlement checks are for, by one of its type's keys, e.g. `{"site_id": "s1"}`. The client API refuses any other; without it, the customer only.
-        :param scopes: Scopes granted to the token. Defaults to `["read", "manage"]`. Use `["read"]` for tokens that only read billing state, e.g. to gate features in a browser."""
+        :param attributes: The attributes it may assert, `{"site.environment": "staging"}`.
+        :param expires_in: Lifetime in seconds, 60 to 2592000 (30 days); a day by default.
+        :param resource: The one resource a browser holding the token may check and read the entitlements of (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
+        :param scopes: Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in a browser.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/portal-token",
+                path="/api/v2/customers/{id_or_external_id}/portal-token",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    CustomerPortalTokenRequest(
+                    CreatePortalToken(
                         attributes=attributes,
-                        expires_in_seconds=expires_in_seconds,
-                        resources=resources,
+                        expires_in=expires_in,
+                        resource=resource,
                         scopes=scopes,
                     ),
-                    CustomerPortalTokenRequest,
+                    CreatePortalToken,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -1137,28 +894,37 @@ class Customers(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, CustomerPortalTokenResponse)
+        return decode_response(response, PortalToken)
 
     def unarchive(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Restore an archived customer"""
-        self._request(
+    ) -> Customer:
+        """Restore an archived customer
+
+        Brings the customer back into lists and new uses, and answers it. Restoring a live customer
+        changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/unarchive",
+                path="/api/v2/customers/{id_or_external_id}/unarchive",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -1167,18 +933,23 @@ class Customers(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Customer)
 
 
 class CustomersWithRawResponse:
     """The methods of :class:`Customers`, returning an :class:`APIResponse`."""
 
     def __init__(self, resource: Customers) -> None:
+        self._resource = resource
         self.list = to_raw_response_wrapper(resource.list)
         self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
-        self.replace = to_raw_response_wrapper(resource.replace)
-        self.archive = to_raw_response_wrapper(resource.archive)
         self.update = to_raw_response_wrapper(resource.update)
-        self.list_entitlements = to_raw_response_wrapper(resource.list_entitlements)
+        self.archive = to_raw_response_wrapper(resource.archive)
         self.create_portal_token = to_raw_response_wrapper(resource.create_portal_token)
         self.unarchive = to_raw_response_wrapper(resource.unarchive)
+
+    @property
+    def payment_methods(self) -> CustomersPaymentMethodsWithRawResponse:
+        """The payment methods API."""
+        return CustomersPaymentMethodsWithRawResponse(self._resource.payment_methods)

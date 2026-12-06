@@ -3,116 +3,161 @@ from __future__ import annotations
 
 import dataclasses
 import typing as t
-from datetime import date, datetime
+from datetime import datetime
+from decimal import Decimal
 
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .billing_period_enum import BillingPeriodEnum
-    from .currency import Currency
-    from .customer_id import CustomerId
-    from .payment_methods_config import PaymentMethodsConfig
-    from .plan_id import PlanId
-    from .plan_option_id import PlanOptionId
-    from .plan_version_id import PlanVersionId
-    from .resource_id import ResourceId
+    from .activation import Activation
+    from .applied_coupon import AppliedCoupon
+    from .cadence import Cadence
+    from .cancellation import Cancellation
+    from .contract_charge import ContractCharge
+    from .current_period import CurrentPeriod
+    from .customer_ref import CustomerRef
+    from .dates import Dates
+    from .entitlement import Entitlement
+    from .invoicing import Invoicing
+    from .minimum import Minimum
+    from .money import Money
+    from .payment_methods import PaymentMethods
+    from .plan_ref import PlanRef
+    from .quantity_state import QuantityState
+    from .resource_ref import ResourceRef
+    from .scheduled_change import ScheduledChange
+    from .subscribed_add_on import SubscribedAddOn
+    from .subscription_charge import SubscriptionCharge
+    from .subscription_checkout import SubscriptionCheckout
+    from .subscription_grant import SubscriptionGrant
     from .subscription_id import SubscriptionId
-    from .subscription_status_enum import SubscriptionStatusEnum
-    from .usage_filter import UsageFilter
+    from .subscription_portal import SubscriptionPortal
+    from .subscription_status import SubscriptionStatus
+    from .subscription_trial import SubscriptionTrial
 
 
 @dataclasses.dataclass(kw_only=True)
 class Subscription(BaseModel):
-    """The `Subscription` object."""
+    """A subscription read whole."""
 
-    auto_advance_invoices: bool
-    """If false, invoices will stay in Draft until manually reviewed and finalized. Default to true."""
+    activation: Activation
+    """What starts it."""
 
     billing_day_anchor: int
+    """The day of the month its periods start on, 1 to 31 (a shorter month starts its period on
+    its last day)."""
 
-    charge_automatically: bool
-    """Automatically try to charge the customer's configured payment method on finalize."""
+    cadence: Cadence
+    """How often it renews."""
 
     created_at: datetime
-    """When the subscription was created"""
+    """When it was created."""
 
-    currency: Currency
+    currency: str
+    """What it is billed in (ISO 4217). A subscription billing nothing follows its customer's
+    currency until it bills (`currency_provisional`)."""
 
-    current_period_start: date
-    """Current billing period start date"""
+    currency_provisional: bool
+    """Its currency follows its customer's: it bills nothing yet, and the first money it bills
+    fixes it (ADR-0028)."""
 
-    custom_properties: t.Any
-    """User-defined custom property values, keyed by definition `key`."""
+    current_period: CurrentPeriod
+    """The billing period it is in."""
 
-    customer_id: CustomerId
+    custom_properties: dict[str, t.Any]
+    """Values of the tenant's subscription properties, by key."""
 
-    customer_name: str
+    customer: CustomerRef
+    """The customer billed."""
+
+    dates: Dates
+    """Its start, end, billing start, activation and ending."""
+
+    grants: list[SubscriptionGrant]
+    """What the offers applied to it give: each grant with its window, where it came from and
+    what it wrote."""
 
     id: SubscriptionId
+    """The subscription's id, `sub_…`."""
 
-    mrr_cents: int
-    """Monthly recurring revenue in cents"""
+    invoicing: Invoicing
+    """How it is invoiced."""
 
-    net_terms: int
-    """Payment terms in days (0 = due on issue)"""
+    mrr: Money
+    """Monthly recurring revenue, tax excluded."""
 
-    period: BillingPeriodEnum
-    """Billing period (monthly, annual, etc.)"""
+    plan: PlanRef
+    """The plan, with the version and option it is on."""
 
-    plan_id: PlanId
-
-    plan_name: str
-
-    plan_version: int
-
-    plan_version_id: PlanVersionId
-
-    start_date: date
-    """When the subscription contract starts (benefits apply from this date)"""
-
-    status: SubscriptionStatusEnum
+    status: SubscriptionStatus
+    """Where it is in its life."""
 
     tax_inclusive: bool
-    """The subscription's prices are quoted tax-included (snapshotted from its plan version)."""
+    """Its prices are quoted tax included (its plan version's, when it was created)."""
 
-    activated_at: datetime | None = None
-    """When the subscription was activated (first payment or activation condition met)"""
+    updated_at: datetime
+    """When it, or anything read of it, last changed."""
 
-    billing_start_date: date | None = None
-    """When billing started (after any trial period)"""
+    add_ons: list[SubscribedAddOn]
+    """The add-ons it holds."""
 
-    current_period_end: date | None = None
-    """Current billing period end date"""
+    charges: list[SubscriptionCharge]
+    """The charges it bills: its plan's, its add-ons' and those added to it."""
 
-    customer_alias: str | None = None
+    coupons: list[AppliedCoupon]
+    """The codes redeemed on it, oldest first: a code's own discount, or the offer it gives."""
 
-    end_date: date | None = None
-    """When the subscription ends (if set)"""
+    entitlement_overrides: list[Entitlement]
+    """Its own entitlement rows, the subscription tier (`set` only)."""
 
-    invoice_memo: str | None = None
-    """Default memo for invoices"""
+    levels: dict[str, Decimal]
+    """The level of each usage-levels charge, by product code, as the usage it includes:
+    `{"api": "10000"}`, its free level too (whose charge reads as an allowance, a `usage`
+    charge with `included` and its overage price)."""
 
-    payment_methods_config: PaymentMethodsConfig | None = None
-    """Payment methods configuration (Online, BankTransfer, or External)"""
+    metrics_not_attributed: list[str]
+    """With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+    to its resource's type, so it bills none of their usage."""
 
-    plan_description: str | None = None
+    quantities: dict[str, QuantityState]
+    """The managed quantities it holds (seats), by code."""
 
-    plan_option_id: PlanOptionId | None = None
-    """The plan option it bought; absent for a subscription made before plan options."""
+    schedule: list[ScheduledChange]
+    """The changes waiting for their date, soonest first."""
 
-    purchase_order: str | None = None
+    warnings: list[str]
+    """Read whole, what it is sold with as it stands: `plan_sold_for_mismatch` (the plan is sold
+    for another resource type than the subscription's resource, or for the customer),
+    `metric_not_attributed` (its resource never bills some metrics it prices)."""
 
-    resource_id: ResourceId | None = None
-    """The stored resource it is for, fixed once active; absent for the whole customer."""
+    external_id: str | None = None
+    """The integrator's own id, unique per tenant; paths take it in place of the id."""
 
-    trial_duration: int | None = None
-    """Trial duration in days"""
+    payment_methods: PaymentMethods | None = None
+    """How its invoices are paid; absent: as its invoicing entity offers."""
 
-    usage_filter: UsageFilter | None = None
-    """Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
-    (the key as `property`, its key value as `value`)."""
+    resource: ResourceRef | None = None
+    """The stored resource it is for (a workspace, a project), fixed once active: it bills the
+    metrics attributed to that resource's type, for the events carrying its key value. Absent:
+    the whole customer."""
 
-    usage_filter_effective_from: datetime | None = None
-    """Deprecated: with `usage_filter`, the start date.
+    trial: SubscriptionTrial | None = None
+    """Its trial; absent when it has none."""
 
-    .. deprecated:: This field is deprecated."""
+    cancellation: Cancellation | None = None
+    """The cancellation waiting for its date; absent when none is scheduled."""
+
+    checkout_session: SubscriptionCheckout | None = None
+    """Answered by `POST /subscriptions` with `activation: on_checkout`: the checkout session
+    the customer pays on, which activates it. Absent otherwise."""
+
+    contract_charges: list[ContractCharge] | None = None
+    """What its contract bills once, apart from its charges: an early-termination fee, a
+    milestone of its payment schedule billed or billed by its ending. Absent when none."""
+
+    minimum: Minimum | None = None
+    """The floor on what it is billed each period; absent when it has none."""
+
+    portal: SubscriptionPortal | None = None
+    """How the customer portal treats it: its own portal policy and the actions it sets over the
+    policy it follows."""

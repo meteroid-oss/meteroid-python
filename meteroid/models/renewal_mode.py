@@ -5,12 +5,12 @@ from ..serialization import StrEnum
 
 
 class RenewalMode(StrEnum):
-    """The values of `RenewalMode`; others are kept as received."""
+    """What the date of a renewal notice is."""
 
-    RENEWING = "RENEWING"
-    ENDING = "ENDING"
-    CANCELLING = "CANCELLING"
+    RENEWING = "renewing"
+    ENDING = "ending"
+    CANCELLING = "cancelling"
 
 
-RenewalModeLiteral: t.TypeAlias = t.Literal["RENEWING", "ENDING", "CANCELLING"]
+RenewalModeLiteral: t.TypeAlias = t.Literal["renewing", "ending", "cancelling"]
 """The values of :class:`RenewalMode`, which arguments take as plain strings too."""

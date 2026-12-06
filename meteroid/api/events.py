@@ -8,12 +8,15 @@ from datetime import datetime
 
 from .. import models as _models
 from ..models import (
-    AmendEventRequest,
-    Event,
-    EventChangeResponse,
-    IngestEventsRequest,
-    IngestEventsResponse,
-    VoidEventRequest,
+    AmendEvent,
+    EventChange,
+    IngestEvent,
+    IngestEvents,
+    IngestEventsResult,
+    IngestSegmentEventsCustomer,
+    IngestSegmentEventsCustomerLiteral,
+    SegmentTrackEvent,
+    VoidEvent,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
@@ -23,11 +26,14 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
+    serialize_query_params,
 )
 
 if t.TYPE_CHECKING:
     from ..models import (
-        EventParam,
+        IngestEventParam,
+        SegmentTrackEventParam,
     )
 
 
@@ -42,41 +48,50 @@ class AsyncEvents(ApiBaseAsync):
     async def ingest(
         self,
         *,
-        events: t.Sequence[Event | EventParam],
-        allow_backfilling: bool | None | Unset = UNSET,
-        allow_partial_failures: bool | None | Unset = UNSET,
+        events: t.Sequence[IngestEvent | IngestEventParam],
+        allow_backfilling: bool | None = None,
+        allow_partial_failures: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> IngestEventsResponse:
+    ) -> IngestEventsResult:
         """Ingest events
 
-        Ingest usage events for metering and billing purposes.
+        1 to 500 events a request, the body 1 MB at most. Properties are stored as text (`1048576`,
+        `true`).
 
-        Events are deduplicated by `(event_id, customer_id)` — re-sending the same pair will not be
-        double-counted. The first copy received is kept and later copies are ignored, whatever they change.
+        Events are deduplicated by `event_id` and `customer` for 35 days: the first copy is kept,
+        later ones are ignored even if they differ. An event dated in an invoiced period is stored
+        but never billed.
 
-        By default, any invalid event rejects the entire batch. Set `allow_partial_failures` to `true` to ingest valid events and receive per-event failure details in the response body.
+        One rejected event refuses the whole batch (`422 validation_failed`, each at its pointer in
+        `errors`, like `/events/3/customer`); resending the fixed batch is safe. With
+        `allow_partial_failures`, the others are ingested and `rejected` lists the refused ones.
 
-        :param allow_backfilling: Allow events with timestamps more than 1 day in the past, up to 13 months. Defaults to `false`.
-        :param allow_partial_failures: Accept the batch even if some events fail validation. Defaults to `false`. When `true`, valid events are ingested and failures are reported in the response body. When `false` (default), any invalid event rejects the entire batch.
-        :param events: 1–100 events per request."""
+        :param allow_backfilling: Accept timestamps up to 13 months in the past, not 24 hours. `false` by default.
+        :param allow_partial_failures: Ingest the accepted events of a batch some events are rejected from, and answer which were. `false` by default: one rejected event refuses the whole batch (`422`).
+        :param events: The events, 1 to 500.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/events/ingest",
+                path="/api/v2/events/ingest",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    IngestEventsRequest(
+                    IngestEvents(
                         allow_backfilling=allow_backfilling,
                         allow_partial_failures=allow_partial_failures,
                         events=events,
                     ),
-                    IngestEventsRequest,
+                    IngestEvents,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -85,63 +100,115 @@ class AsyncEvents(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, IngestEventsResponse)
+        return decode_response(response, IngestEventsResult)
 
-    async def amend(
+    async def ingest_segment(
         self,
-        event_id: str,
+        body: t.Sequence[SegmentTrackEvent | SegmentTrackEventParam],
         *,
-        properties: dict[str, str],
-        timestamp: datetime,
-        allow_backfilling: bool | None | Unset = UNSET,
-        customer_alias: str | None | Unset = UNSET,
-        customer_id: str | None | Unset = UNSET,
+        customer: IngestSegmentEventsCustomer
+        | IngestSegmentEventsCustomerLiteral
+        | None = None,
+        allow_backfilling: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> EventChangeResponse:
+    ) -> IngestEventsResult:
+        """Ingest Segment events
+
+        For Segment's Webhooks (Actions) destination: one `track` event or up to 4,000, the body
+        1 MB at most. `messageId` is the `event_id`, `event` the code, and the customer the alias in
+        `context.groupId` (or `groupId`), or in `userId` with `customer=user`. Timestamps follow
+        `/events/ingest`.
+
+        `rejected` lists refused events at their pointer (`/3/userId`). A `429` ingests nothing;
+        after a `503`, `detail` names the first event not ingested. Resending is safe: events are
+        deduplicated by `messageId` and customer for 35 days. Pick `customer` once per source, or
+        the same events are billed again to other customers.
+
+        :param customer: Which identity is the customer's alias: `group` (the default) or `user`.
+        :param allow_backfilling: Accept timestamps up to 13 months ago instead of 24 hours.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/events/segment",
+                query_params=serialize_query_params(
+                    {
+                        "customer": customer,
+                        "allow_backfilling": allow_backfilling,
+                    },
+                ),
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(body, list[SegmentTrackEvent]),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, IngestEventsResult)
+
+    async def amend(
+        self,
+        id: str,
+        *,
+        customer: str,
+        properties: dict[str, str | float | bool],
+        timestamp: datetime,
+        allow_backfilling: bool | None = None,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> EventChange:
         """Amend an event
 
         Plan feature.
 
-        Replaces the timestamp and the properties of an ingested event. The code and the customer
-        cannot change: void the event and send a new one instead. The change is applied asynchronously,
-        in order with the event's other copies.
+        Replaces an ingested event's timestamp and properties, asynchronously. To change its code or
+        customer, void it and send a new one. Only for events ingested in the last 35 days, neither
+        timestamp in an invoiced period; tenants keeping the last copy of events resend instead. A
+        just-ingested event can answer `404`: wait for one change to show before the next (the
+        latest `ingested_at` wins).
 
-        Only events ingested in the last 35 days can be amended, and neither their current nor their
-        new timestamp can be in an invoiced period. Tenants that keep the last copy of an event correct
-        it by sending it again instead.
-
-        An event is found once metering has stored it: a just-ingested event can still return `404`.
-        Wait until an amend is visible before sending the next change to the same event; concurrent
-        changes resolve by `ingested_at`, the latest wins.
-
-        :param allow_backfilling: Allow a timestamp more than 1 day in the past. Defaults to `false`.
-        :param customer_alias: External customer alias of the event. Set this or `customer_id`.
-        :param customer_id: Meteroid customer ID of the event. Set this or `customer_alias`.
-        :param properties: The corrected properties. They replace the stored ones.
-        :param timestamp: RFC 3339 timestamp of the corrected event. Must be between 24 hours ago and 1 hour from now. Set `allow_backfilling` to remove the past limit."""
+        :param allow_backfilling: Accept a timestamp up to 13 months in the past, not 24 hours. `false` by default.
+        :param customer: The event's customer: its Meteroid id or its external id.
+        :param properties: The corrected properties, as an ingested event's: they replace the stored ones.
+        :param timestamp: RFC 3339. Between 24 hours ago and 1 hour from now, or up to 13 months ago with `allow_backfilling`.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/events/{event_id}/amend",
+                path="/api/v2/events/{id}/amend",
                 path_params={
-                    "event_id": event_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    AmendEventRequest(
+                    AmendEvent(
                         allow_backfilling=allow_backfilling,
-                        customer_alias=customer_alias,
-                        customer_id=customer_id,
+                        customer=customer,
                         properties=properties,
                         timestamp=timestamp,
                     ),
-                    AmendEventRequest,
+                    AmendEvent,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -150,52 +217,49 @@ class AsyncEvents(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, EventChangeResponse)
+        return decode_response(response, EventChange)
 
     async def void(
         self,
-        event_id: str,
+        id: str,
         *,
-        customer_alias: str | None | Unset = UNSET,
-        customer_id: str | None | Unset = UNSET,
+        customer: str,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> EventChangeResponse:
+    ) -> EventChange:
         """Void an event
 
         Plan feature.
 
-        Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
-        in order with the event's other copies.
+        Voids an ingested event, asynchronously. Only for events ingested in the last 35 days,
+        outside an invoiced period; tenants keeping the last copy of events resend instead. A
+        just-ingested event, or a retried void already applied, can answer `404`: wait for one
+        change to show before the next.
 
-        Only events ingested in the last 35 days, outside an invoiced period, can be voided. Tenants
-        that keep the last copy of an event correct it by sending it again instead.
-
-        An event is found once metering has stored it: a just-ingested event can still return `404`,
-        and so does a retried void once the first one is applied. Wait until a change is visible
-        before sending the next one to the same event; concurrent changes resolve by `ingested_at`.
-
-        :param customer_alias: External customer alias of the event. Set this or `customer_id`.
-        :param customer_id: Meteroid customer ID of the event. Set this or `customer_alias`."""
+        :param customer: The event's customer: its Meteroid id or its external id.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/events/{event_id}/void",
+                path="/api/v2/events/{id}/void",
                 path_params={
-                    "event_id": event_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    VoidEventRequest(
-                        customer_alias=customer_alias,
-                        customer_id=customer_id,
+                    VoidEvent(
+                        customer=customer,
                     ),
-                    VoidEventRequest,
+                    VoidEvent,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -204,7 +268,7 @@ class AsyncEvents(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, EventChangeResponse)
+        return decode_response(response, EventChange)
 
 
 class AsyncEventsWithRawResponse:
@@ -212,6 +276,7 @@ class AsyncEventsWithRawResponse:
 
     def __init__(self, resource: AsyncEvents) -> None:
         self.ingest = async_to_raw_response_wrapper(resource.ingest)
+        self.ingest_segment = async_to_raw_response_wrapper(resource.ingest_segment)
         self.amend = async_to_raw_response_wrapper(resource.amend)
         self.void = async_to_raw_response_wrapper(resource.void)
 
@@ -227,41 +292,50 @@ class Events(ApiBaseSync):
     def ingest(
         self,
         *,
-        events: t.Sequence[Event | EventParam],
-        allow_backfilling: bool | None | Unset = UNSET,
-        allow_partial_failures: bool | None | Unset = UNSET,
+        events: t.Sequence[IngestEvent | IngestEventParam],
+        allow_backfilling: bool | None = None,
+        allow_partial_failures: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> IngestEventsResponse:
+    ) -> IngestEventsResult:
         """Ingest events
 
-        Ingest usage events for metering and billing purposes.
+        1 to 500 events a request, the body 1 MB at most. Properties are stored as text (`1048576`,
+        `true`).
 
-        Events are deduplicated by `(event_id, customer_id)` — re-sending the same pair will not be
-        double-counted. The first copy received is kept and later copies are ignored, whatever they change.
+        Events are deduplicated by `event_id` and `customer` for 35 days: the first copy is kept,
+        later ones are ignored even if they differ. An event dated in an invoiced period is stored
+        but never billed.
 
-        By default, any invalid event rejects the entire batch. Set `allow_partial_failures` to `true` to ingest valid events and receive per-event failure details in the response body.
+        One rejected event refuses the whole batch (`422 validation_failed`, each at its pointer in
+        `errors`, like `/events/3/customer`); resending the fixed batch is safe. With
+        `allow_partial_failures`, the others are ingested and `rejected` lists the refused ones.
 
-        :param allow_backfilling: Allow events with timestamps more than 1 day in the past, up to 13 months. Defaults to `false`.
-        :param allow_partial_failures: Accept the batch even if some events fail validation. Defaults to `false`. When `true`, valid events are ingested and failures are reported in the response body. When `false` (default), any invalid event rejects the entire batch.
-        :param events: 1–100 events per request."""
+        :param allow_backfilling: Accept timestamps up to 13 months in the past, not 24 hours. `false` by default.
+        :param allow_partial_failures: Ingest the accepted events of a batch some events are rejected from, and answer which were. `false` by default: one rejected event refuses the whole batch (`422`).
+        :param events: The events, 1 to 500.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/events/ingest",
+                path="/api/v2/events/ingest",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    IngestEventsRequest(
+                    IngestEvents(
                         allow_backfilling=allow_backfilling,
                         allow_partial_failures=allow_partial_failures,
                         events=events,
                     ),
-                    IngestEventsRequest,
+                    IngestEvents,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -270,63 +344,115 @@ class Events(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, IngestEventsResponse)
+        return decode_response(response, IngestEventsResult)
 
-    def amend(
+    def ingest_segment(
         self,
-        event_id: str,
+        body: t.Sequence[SegmentTrackEvent | SegmentTrackEventParam],
         *,
-        properties: dict[str, str],
-        timestamp: datetime,
-        allow_backfilling: bool | None | Unset = UNSET,
-        customer_alias: str | None | Unset = UNSET,
-        customer_id: str | None | Unset = UNSET,
+        customer: IngestSegmentEventsCustomer
+        | IngestSegmentEventsCustomerLiteral
+        | None = None,
+        allow_backfilling: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> EventChangeResponse:
+    ) -> IngestEventsResult:
+        """Ingest Segment events
+
+        For Segment's Webhooks (Actions) destination: one `track` event or up to 4,000, the body
+        1 MB at most. `messageId` is the `event_id`, `event` the code, and the customer the alias in
+        `context.groupId` (or `groupId`), or in `userId` with `customer=user`. Timestamps follow
+        `/events/ingest`.
+
+        `rejected` lists refused events at their pointer (`/3/userId`). A `429` ingests nothing;
+        after a `503`, `detail` names the first event not ingested. Resending is safe: events are
+        deduplicated by `messageId` and customer for 35 days. Pick `customer` once per source, or
+        the same events are billed again to other customers.
+
+        :param customer: Which identity is the customer's alias: `group` (the default) or `user`.
+        :param allow_backfilling: Accept timestamps up to 13 months ago instead of 24 hours.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/events/segment",
+                query_params=serialize_query_params(
+                    {
+                        "customer": customer,
+                        "allow_backfilling": allow_backfilling,
+                    },
+                ),
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(body, list[SegmentTrackEvent]),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, IngestEventsResult)
+
+    def amend(
+        self,
+        id: str,
+        *,
+        customer: str,
+        properties: dict[str, str | float | bool],
+        timestamp: datetime,
+        allow_backfilling: bool | None = None,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> EventChange:
         """Amend an event
 
         Plan feature.
 
-        Replaces the timestamp and the properties of an ingested event. The code and the customer
-        cannot change: void the event and send a new one instead. The change is applied asynchronously,
-        in order with the event's other copies.
+        Replaces an ingested event's timestamp and properties, asynchronously. To change its code or
+        customer, void it and send a new one. Only for events ingested in the last 35 days, neither
+        timestamp in an invoiced period; tenants keeping the last copy of events resend instead. A
+        just-ingested event can answer `404`: wait for one change to show before the next (the
+        latest `ingested_at` wins).
 
-        Only events ingested in the last 35 days can be amended, and neither their current nor their
-        new timestamp can be in an invoiced period. Tenants that keep the last copy of an event correct
-        it by sending it again instead.
-
-        An event is found once metering has stored it: a just-ingested event can still return `404`.
-        Wait until an amend is visible before sending the next change to the same event; concurrent
-        changes resolve by `ingested_at`, the latest wins.
-
-        :param allow_backfilling: Allow a timestamp more than 1 day in the past. Defaults to `false`.
-        :param customer_alias: External customer alias of the event. Set this or `customer_id`.
-        :param customer_id: Meteroid customer ID of the event. Set this or `customer_alias`.
-        :param properties: The corrected properties. They replace the stored ones.
-        :param timestamp: RFC 3339 timestamp of the corrected event. Must be between 24 hours ago and 1 hour from now. Set `allow_backfilling` to remove the past limit."""
+        :param allow_backfilling: Accept a timestamp up to 13 months in the past, not 24 hours. `false` by default.
+        :param customer: The event's customer: its Meteroid id or its external id.
+        :param properties: The corrected properties, as an ingested event's: they replace the stored ones.
+        :param timestamp: RFC 3339. Between 24 hours ago and 1 hour from now, or up to 13 months ago with `allow_backfilling`.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/events/{event_id}/amend",
+                path="/api/v2/events/{id}/amend",
                 path_params={
-                    "event_id": event_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    AmendEventRequest(
+                    AmendEvent(
                         allow_backfilling=allow_backfilling,
-                        customer_alias=customer_alias,
-                        customer_id=customer_id,
+                        customer=customer,
                         properties=properties,
                         timestamp=timestamp,
                     ),
-                    AmendEventRequest,
+                    AmendEvent,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -335,52 +461,49 @@ class Events(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, EventChangeResponse)
+        return decode_response(response, EventChange)
 
     def void(
         self,
-        event_id: str,
+        id: str,
         *,
-        customer_alias: str | None | Unset = UNSET,
-        customer_id: str | None | Unset = UNSET,
+        customer: str,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> EventChangeResponse:
+    ) -> EventChange:
         """Void an event
 
         Plan feature.
 
-        Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
-        in order with the event's other copies.
+        Voids an ingested event, asynchronously. Only for events ingested in the last 35 days,
+        outside an invoiced period; tenants keeping the last copy of events resend instead. A
+        just-ingested event, or a retried void already applied, can answer `404`: wait for one
+        change to show before the next.
 
-        Only events ingested in the last 35 days, outside an invoiced period, can be voided. Tenants
-        that keep the last copy of an event correct it by sending it again instead.
-
-        An event is found once metering has stored it: a just-ingested event can still return `404`,
-        and so does a retried void once the first one is applied. Wait until a change is visible
-        before sending the next one to the same event; concurrent changes resolve by `ingested_at`.
-
-        :param customer_alias: External customer alias of the event. Set this or `customer_id`.
-        :param customer_id: Meteroid customer ID of the event. Set this or `customer_alias`."""
+        :param customer: The event's customer: its Meteroid id or its external id.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/events/{event_id}/void",
+                path="/api/v2/events/{id}/void",
                 path_params={
-                    "event_id": event_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    VoidEventRequest(
-                        customer_alias=customer_alias,
-                        customer_id=customer_id,
+                    VoidEvent(
+                        customer=customer,
                     ),
-                    VoidEventRequest,
+                    VoidEvent,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -389,7 +512,7 @@ class Events(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, EventChangeResponse)
+        return decode_response(response, EventChange)
 
 
 class EventsWithRawResponse:
@@ -397,5 +520,6 @@ class EventsWithRawResponse:
 
     def __init__(self, resource: Events) -> None:
         self.ingest = to_raw_response_wrapper(resource.ingest)
+        self.ingest_segment = to_raw_response_wrapper(resource.ingest_segment)
         self.amend = to_raw_response_wrapper(resource.amend)
         self.void = to_raw_response_wrapper(resource.void)

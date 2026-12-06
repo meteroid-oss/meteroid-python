@@ -8,11 +8,11 @@ from datetime import datetime
 
 from .. import models as _models
 from ..models import (
-    RecordInvoicePaymentRequest,
+    Invoice,
+    RecordPayment,
     ReversalKind,
     ReversalKindLiteral,
-    ReverseInvoicePaymentRequest,
-    Transaction,
+    ReversePayment,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
@@ -39,7 +39,7 @@ class AsyncInvoicesPayments(ApiBaseAsync):
 
     async def create(
         self,
-        invoice_id: str,
+        id: str,
         *,
         amount: int,
         idempotency_key: str,
@@ -50,36 +50,36 @@ class AsyncInvoicesPayments(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> Transaction:
-        """Record an invoice payment
+    ) -> Invoice:
+        """Record a payment
 
-        Record a partial or full payment received outside Meteroid against a finalized invoice.
-        Paying the remaining balance marks the invoice paid.
+        Records a payment received outside Meteroid, in part or in whole: paying what is due makes
+        the invoice paid. An `Idempotency-Key` is required: a retry never records it twice.
 
-        :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
-        :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param amount: In minor units of the invoice's currency, at most what is due.
+        :param paid_at: When it was received, at most a day ahead; now when left out.
+        :param reference: The transfer's reference.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/invoices/{invoice_id}/payments",
+                path="/api/v2/invoices/{id}/payments",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    RecordInvoicePaymentRequest(
+                    RecordPayment(
                         amount=amount,
                         paid_at=paid_at,
                         reference=reference,
                     ),
-                    RecordInvoicePaymentRequest,
+                    RecordPayment,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -88,14 +88,14 @@ class AsyncInvoicesPayments(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, Transaction)
+        return decode_response(response, Invoice)
 
     async def reverse(
         self,
-        invoice_id: str,
-        transaction_id: str,
+        id: str,
+        payment_id: str,
         *,
-        kind: ReversalKind | ReversalKindLiteral,
+        kind: ReversalKind | ReversalKindLiteral | str,
         idempotency_key: str,
         reason: str | None | Unset = UNSET,
         reversed_at: datetime | None | Unset = UNSET,
@@ -104,36 +104,37 @@ class AsyncInvoicesPayments(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> Transaction:
-        """Reverse an invoice payment
+    ) -> Invoice:
+        """Reverse a payment
 
-        Record the full reversal of a settled manual payment.
+        Records that a payment recorded by hand was clawed back in whole (returned, charged back…).
+        An `Idempotency-Key` is required.
 
-        :param kind: `CHARGEBACK`, `DEBTOR_RECALL` and `DISPUTE` leave the invoice paid and mark the payment disputed. Any other kind makes the amount due again.
-        :param reason: Additional details about the reversal.
-        :param reversed_at: When the reversal occurred, at most a day ahead. Defaults to the current time.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param kind: Why it was clawed back.
+        :param reason: A free-text reason, kept as the payment's `reversal_reason`.
+        :param reversed_at: When it was clawed back, at most a day ahead; now when left out.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse",
+                path="/api/v2/invoices/{id}/payments/{payment_id}/reverse",
                 path_params={
-                    "invoice_id": invoice_id,
-                    "transaction_id": transaction_id,
+                    "id": id,
+                    "payment_id": payment_id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    ReverseInvoicePaymentRequest(
+                    ReversePayment(
                         kind=kind,
                         reason=reason,
                         reversed_at=reversed_at,
                     ),
-                    ReverseInvoicePaymentRequest,
+                    ReversePayment,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -142,7 +143,7 @@ class AsyncInvoicesPayments(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, Transaction)
+        return decode_response(response, Invoice)
 
 
 class AsyncInvoicesPaymentsWithRawResponse:
@@ -163,7 +164,7 @@ class InvoicesPayments(ApiBaseSync):
 
     def create(
         self,
-        invoice_id: str,
+        id: str,
         *,
         amount: int,
         idempotency_key: str,
@@ -174,36 +175,36 @@ class InvoicesPayments(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> Transaction:
-        """Record an invoice payment
+    ) -> Invoice:
+        """Record a payment
 
-        Record a partial or full payment received outside Meteroid against a finalized invoice.
-        Paying the remaining balance marks the invoice paid.
+        Records a payment received outside Meteroid, in part or in whole: paying what is due makes
+        the invoice paid. An `Idempotency-Key` is required: a retry never records it twice.
 
-        :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
-        :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param amount: In minor units of the invoice's currency, at most what is due.
+        :param paid_at: When it was received, at most a day ahead; now when left out.
+        :param reference: The transfer's reference.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/invoices/{invoice_id}/payments",
+                path="/api/v2/invoices/{id}/payments",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    RecordInvoicePaymentRequest(
+                    RecordPayment(
                         amount=amount,
                         paid_at=paid_at,
                         reference=reference,
                     ),
-                    RecordInvoicePaymentRequest,
+                    RecordPayment,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -212,14 +213,14 @@ class InvoicesPayments(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, Transaction)
+        return decode_response(response, Invoice)
 
     def reverse(
         self,
-        invoice_id: str,
-        transaction_id: str,
+        id: str,
+        payment_id: str,
         *,
-        kind: ReversalKind | ReversalKindLiteral,
+        kind: ReversalKind | ReversalKindLiteral | str,
         idempotency_key: str,
         reason: str | None | Unset = UNSET,
         reversed_at: datetime | None | Unset = UNSET,
@@ -228,36 +229,37 @@ class InvoicesPayments(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> Transaction:
-        """Reverse an invoice payment
+    ) -> Invoice:
+        """Reverse a payment
 
-        Record the full reversal of a settled manual payment.
+        Records that a payment recorded by hand was clawed back in whole (returned, charged back…).
+        An `Idempotency-Key` is required.
 
-        :param kind: `CHARGEBACK`, `DEBTOR_RECALL` and `DISPUTE` leave the invoice paid and mark the payment disputed. Any other kind makes the amount due again.
-        :param reason: Additional details about the reversal.
-        :param reversed_at: When the reversal occurred, at most a day ahead. Defaults to the current time.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param kind: Why it was clawed back.
+        :param reason: A free-text reason, kept as the payment's `reversal_reason`.
+        :param reversed_at: When it was clawed back, at most a day ahead; now when left out.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse",
+                path="/api/v2/invoices/{id}/payments/{payment_id}/reverse",
                 path_params={
-                    "invoice_id": invoice_id,
-                    "transaction_id": transaction_id,
+                    "id": id,
+                    "payment_id": payment_id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    ReverseInvoicePaymentRequest(
+                    ReversePayment(
                         kind=kind,
                         reason=reason,
                         reversed_at=reversed_at,
                     ),
-                    ReverseInvoicePaymentRequest,
+                    ReversePayment,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -266,7 +268,7 @@ class InvoicesPayments(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, Transaction)
+        return decode_response(response, Invoice)
 
 
 class InvoicesPaymentsWithRawResponse:

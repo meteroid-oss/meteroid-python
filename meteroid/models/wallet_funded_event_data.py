@@ -7,58 +7,29 @@ import typing as t
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .credit_applies_to import CreditAppliesTo
-    from .credit_grant_id import CreditGrantId
-    from .credit_grant_source import CreditGrantSource
-    from .credit_grant_type import CreditGrantType
-    from .credit_note_id import CreditNoteId
-    from .customer_id import CustomerId
-    from .invoice_id import InvoiceId
-    from .ledger_entry_id import LedgerEntryId
+    from .customer_credit_grant import CustomerCreditGrant
+    from .customer_ref import CustomerRef
+    from .grant_source import GrantSource
+    from .ledger_entry import LedgerEntry
+    from .wallet import Wallet
 
 
 @dataclasses.dataclass(kw_only=True)
 class WalletFundedEventData(BaseModel):
-    """Credit entered a customer's wallet."""
+    """Credit added to a wallet: a purchase, a top-up, a plan's credit, a coupon, a credit note, a
+    grant by hand, or what a voided invoice gave back."""
 
-    amount: int
-    """In minor units of `currency` or `credit_unit`."""
+    credit_grant: CustomerCreditGrant
+    """The grant credited, as `GET /customers/{id_or_external_id}/credit-grants/{id}` reads it."""
 
-    applicable_product_ids: list[str]
-    """The products whose charges the grant pays; empty when it pays every product."""
+    customer: CustomerRef
 
-    applies_to: CreditAppliesTo
-    """What the grant pays: ALL any charge, USAGE only usage charges."""
+    ledger_entry: LedgerEntry
+    """The movement, as `GET /customers/{id}/credit-ledger` lists it."""
 
-    credit_grant_id: CreditGrantId
-    """The grant the credit entered."""
+    source: GrantSource
+    """Why the credit came in: the grant's source, or what gave a draw back (`credit_note`;
+    `adjustment` for a voided invoice, or a usage settlement returning what it drew)."""
 
-    customer_id: CustomerId
-
-    grant_type: CreditGrantType
-    """PAID or PROMOTIONAL: whether the credit applies after or before tax."""
-
-    ledger_entry_id: LedgerEntryId
-    """The credit ledger entry recording the movement."""
-
-    source: CreditGrantSource
-    """Where the credit came from."""
-
-    credit_note_id: CreditNoteId | None = None
-    """The credit note that gave the credit back."""
-
-    credit_unit: str | None = None
-    """The credit unit (its code) the amounts are in; absent for a currency."""
-
-    credit_unit_precision: int | None = None
-    """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
-
-    currency: str | None = None
-    """Absent when the amounts are in a credit unit."""
-
-    invoice_id: InvoiceId | None = None
-    """The invoice that bought the credit, or whose void gave it back."""
-
-    subscription_id: str | None = None
-    """The subscription the grant belongs to: it pays only that subscription's charges. Null when
-    it pays any of the customer's subscriptions."""
+    wallet: Wallet
+    """The wallet after the movement, as `GET /customers/{id}/wallets/{wallet}` reads it."""

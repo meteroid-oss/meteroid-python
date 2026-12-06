@@ -3,17 +3,24 @@
 
 from __future__ import annotations
 
+import builtins
 import typing as t
+from datetime import datetime
 
 from .. import models as _models
 from ..models import (
+    CreditedLine,
     CreditNote,
-    CreditNoteCustomPropertiesRequest,
-    CreditNoteListResponse,
+    CreditNoteList,
     CreditNoteStatus,
-    CreditNoteStatusLiteral,
-    CustomerId,
-    InvoiceId,
+    CreditNoteType,
+    CreditNoteTypeLiteral,
+    IssueCreditNote,
+    IssuedStatus,
+    IssuedStatusLiteral,
+    Order,
+    OrderLiteral,
+    UpdateCreditNote,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -22,8 +29,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from ._streaming import (
@@ -36,11 +42,14 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
 
 if t.TYPE_CHECKING:
-    pass
+    from ..models import (
+        CreditedLineParam,
+    )
 
 
 class AsyncCreditNotes(ApiBaseAsync):
@@ -54,13 +63,15 @@ class AsyncCreditNotes(ApiBaseAsync):
     def list(
         self,
         *,
-        customer_id: CustomerId | None = None,
-        invoice_id: InvoiceId | None = None,
-        status: CreditNoteStatus | CreditNoteStatusLiteral | None = None,
-        search: str | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        customer: str | None = None,
+        invoice: str | None = None,
+        subscription: str | None = None,
+        status: builtins.list[CreditNoteStatus] | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -69,33 +80,39 @@ class AsyncCreditNotes(ApiBaseAsync):
     ) -> AsyncPaginator[CreditNote, AsyncCreditNotesListPage]:
         """List credit notes
 
-        List a tenant's credit notes, optionally filtered by customer, invoice or status.
+        The tenant's credit notes, newest first unless `order=asc`, paged by cursor, without their
+        lines.
 
-        :param customer_id: Filter by customer ID
-        :param invoice_id: Filter by invoice ID
-        :param search: Free-text search over credit note number.
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `created_at`, `credit_note_number`, `total`, `status`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param customer: Only this customer's: its id or external id.
+        :param invoice: Only those crediting this invoice, by id.
+        :param subscription: Only this subscription's, by id or external id.
+        :param status: Only those in one of these statuses: repeat the parameter for several (`?status=draft&status=finalized`).
+        :param created_after: Only those created after this moment (RFC 3339).
+        :param created_before: Only those created before this moment (RFC 3339).
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
 
-        async def fetch(page_param: int | None) -> CreditNoteListResponse:
+        async def fetch(page_param: str | None) -> CreditNoteList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/credit-notes",
+                    path="/api/v2/credit-notes",
                     query_params=serialize_query_params(
                         {
-                            "customer_id": customer_id,
-                            "invoice_id": invoice_id,
+                            "customer": customer,
+                            "invoice": invoice,
+                            "subscription": subscription,
                             "status": status,
-                            "search": search,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "created_after": created_after,
+                            "created_before": created_before,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -104,22 +121,87 @@ class AsyncCreditNotes(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, CreditNoteListResponse)
+            return decode_response(response, CreditNoteList)
 
-        paging = PagePaging[CreditNoteListResponse, CreditNote](
+        paging = CursorPaging[CreditNoteList, CreditNote](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
         return AsyncPaginator(
-            lambda: AsyncCreditNotesListPage._first(fetch, page, paging)
+            lambda: AsyncCreditNotesListPage._first(fetch, after, paging)
         )
+
+    async def create(
+        self,
+        *,
+        invoice: str,
+        idempotency_key: str,
+        correction: bool | None = None,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        lines: t.Sequence[CreditedLine | CreditedLineParam] | None = None,
+        memo: str | None | Unset = UNSET,
+        reason: str | None | Unset = UNSET,
+        status: IssuedStatus | IssuedStatusLiteral | None = None,
+        type: CreditNoteType | CreditNoteTypeLiteral | str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CreditNote:
+        """Issue a credit note
+
+        Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
+        the dashboard does: the credit goes back as `type` says (to the customer's
+        balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
+        Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+        credits twice.
+
+        :param correction: True when it corrects what was billed (days refunded by hand): counted like the notes Meteroid issues for changes, so no later change gives it back again; it reads `origin: correction`. False (by default), a goodwill credit, `origin: manual`, which caps what a later change takes back.
+        :param custom_properties: Validated against the tenant's credit note custom property definitions.
+        :param invoice: The invoice credited, by id.
+        :param lines: The lines credited; none: every line of the invoice in full.
+        :param memo: A note printed on it.
+        :param reason: Why it is issued.
+        :param status: `finalized` by default.
+        :param type: How the credit goes back: to the customer's balance (by default), refunded, or the invoice's debt cancelled.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/credit-notes",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    IssueCreditNote(
+                        correction=correction,
+                        custom_properties=custom_properties,
+                        invoice=invoice,
+                        lines=lines,
+                        memo=memo,
+                        reason=reason,
+                        status=status,
+                        type=type,
+                    ),
+                    IssueCreditNote,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CreditNote)
 
     async def retrieve(
         self,
-        credit_note_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -127,18 +209,18 @@ class AsyncCreditNotes(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CreditNote:
-        """Get credit note
+        """Get a credit note
 
-        Retrieve a single credit note by ID."""
+        With its lines, rendered as an invoice's."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/credit-notes/{credit_note_id}",
+                path="/api/v2/credit-notes/{id}",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -149,38 +231,37 @@ class AsyncCreditNotes(ApiBaseAsync):
         )
         return decode_response(response, CreditNote)
 
-    async def update_custom_properties(
+    async def update(
         self,
-        credit_note_id: str,
+        id: str,
         *,
-        custom_properties: t.Any,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CreditNote:
-        """Update credit note custom properties
+        """Update a credit note
 
-        Merge custom property values onto a credit note (send a key with `null` to remove it).
-        Values are validated against the tenant's `CREDIT_NOTE` property definitions. Allowed at any
-        status — custom properties are external workflow metadata and stay editable after the credit
-        note is finalized."""
+        A JSON merge patch of its custom properties.
+
+        :param custom_properties: Merged into the note's: a key sent `null` is removed. Validated against the tenant's credit note custom property definitions."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/credit-notes/{credit_note_id}/custom-properties",
+                path="/api/v2/credit-notes/{id}",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 json_body=to_json_value(
-                    CreditNoteCustomPropertiesRequest(
+                    UpdateCreditNote(
                         custom_properties=custom_properties,
                     ),
-                    CreditNoteCustomPropertiesRequest,
+                    UpdateCreditNote,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -191,9 +272,9 @@ class AsyncCreditNotes(ApiBaseAsync):
         )
         return decode_response(response, CreditNote)
 
-    async def download(
+    async def download_pdf(
         self,
-        credit_note_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -201,17 +282,19 @@ class AsyncCreditNotes(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AsyncBinaryResponse:
-        """`GET /api/v1/credit-notes/{credit_note_id}/download`."""
+        """Download a credit note's PDF
+
+        `404` until it is generated, shortly after the note is finalized: see `files.pdf`."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/credit-notes/{credit_note_id}/download",
+                path="/api/v2/credit-notes/{id}/pdf",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -224,7 +307,7 @@ class AsyncCreditNotes(ApiBaseAsync):
 
     async def download_xml(
         self,
-        credit_note_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -232,20 +315,19 @@ class AsyncCreditNotes(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AsyncBinaryResponse:
-        """Download credit note e-invoice XML
+        """Download a credit note's e-invoice
 
-        Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
-        Factur-X the same XML is also embedded in the PDF."""
+        The structured e-invoice (EN 16931 XML) issued with it. `404` when it was not issued as one."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/credit-notes/{credit_note_id}/xml",
+                path="/api/v2/credit-notes/{id}/xml",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -262,11 +344,10 @@ class AsyncCreditNotesWithRawResponse:
 
     def __init__(self, resource: AsyncCreditNotes) -> None:
         self.list = async_to_raw_response_wrapper(resource.list)
+        self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
-        self.update_custom_properties = async_to_raw_response_wrapper(
-            resource.update_custom_properties
-        )
-        self.download = async_to_raw_response_wrapper(resource.download)
+        self.update = async_to_raw_response_wrapper(resource.update)
+        self.download_pdf = async_to_raw_response_wrapper(resource.download_pdf)
         self.download_xml = async_to_raw_response_wrapper(resource.download_xml)
 
 
@@ -281,13 +362,15 @@ class CreditNotes(ApiBaseSync):
     def list(
         self,
         *,
-        customer_id: CustomerId | None = None,
-        invoice_id: InvoiceId | None = None,
-        status: CreditNoteStatus | CreditNoteStatusLiteral | None = None,
-        search: str | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        customer: str | None = None,
+        invoice: str | None = None,
+        subscription: str | None = None,
+        status: builtins.list[CreditNoteStatus] | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -296,33 +379,39 @@ class CreditNotes(ApiBaseSync):
     ) -> CreditNotesListPage:
         """List credit notes
 
-        List a tenant's credit notes, optionally filtered by customer, invoice or status.
+        The tenant's credit notes, newest first unless `order=asc`, paged by cursor, without their
+        lines.
 
-        :param customer_id: Filter by customer ID
-        :param invoice_id: Filter by invoice ID
-        :param search: Free-text search over credit note number.
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `created_at`, `credit_note_number`, `total`, `status`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param customer: Only this customer's: its id or external id.
+        :param invoice: Only those crediting this invoice, by id.
+        :param subscription: Only this subscription's, by id or external id.
+        :param status: Only those in one of these statuses: repeat the parameter for several (`?status=draft&status=finalized`).
+        :param created_after: Only those created after this moment (RFC 3339).
+        :param created_before: Only those created before this moment (RFC 3339).
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
 
-        def fetch(page_param: int | None) -> CreditNoteListResponse:
+        def fetch(page_param: str | None) -> CreditNoteList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/credit-notes",
+                    path="/api/v2/credit-notes",
                     query_params=serialize_query_params(
                         {
-                            "customer_id": customer_id,
-                            "invoice_id": invoice_id,
+                            "customer": customer,
+                            "invoice": invoice,
+                            "subscription": subscription,
                             "status": status,
-                            "search": search,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "created_after": created_after,
+                            "created_before": created_before,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -331,20 +420,85 @@ class CreditNotes(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, CreditNoteListResponse)
+            return decode_response(response, CreditNoteList)
 
-        paging = PagePaging[CreditNoteListResponse, CreditNote](
+        paging = CursorPaging[CreditNoteList, CreditNote](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return CreditNotesListPage._first(fetch, page, paging)
+        return CreditNotesListPage._first(fetch, after, paging)
+
+    def create(
+        self,
+        *,
+        invoice: str,
+        idempotency_key: str,
+        correction: bool | None = None,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        lines: t.Sequence[CreditedLine | CreditedLineParam] | None = None,
+        memo: str | None | Unset = UNSET,
+        reason: str | None | Unset = UNSET,
+        status: IssuedStatus | IssuedStatusLiteral | None = None,
+        type: CreditNoteType | CreditNoteTypeLiteral | str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CreditNote:
+        """Issue a credit note
+
+        Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
+        the dashboard does: the credit goes back as `type` says (to the customer's
+        balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
+        Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+        credits twice.
+
+        :param correction: True when it corrects what was billed (days refunded by hand): counted like the notes Meteroid issues for changes, so no later change gives it back again; it reads `origin: correction`. False (by default), a goodwill credit, `origin: manual`, which caps what a later change takes back.
+        :param custom_properties: Validated against the tenant's credit note custom property definitions.
+        :param invoice: The invoice credited, by id.
+        :param lines: The lines credited; none: every line of the invoice in full.
+        :param memo: A note printed on it.
+        :param reason: Why it is issued.
+        :param status: `finalized` by default.
+        :param type: How the credit goes back: to the customer's balance (by default), refunded, or the invoice's debt cancelled.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/credit-notes",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    IssueCreditNote(
+                        correction=correction,
+                        custom_properties=custom_properties,
+                        invoice=invoice,
+                        lines=lines,
+                        memo=memo,
+                        reason=reason,
+                        status=status,
+                        type=type,
+                    ),
+                    IssueCreditNote,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CreditNote)
 
     def retrieve(
         self,
-        credit_note_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -352,18 +506,18 @@ class CreditNotes(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CreditNote:
-        """Get credit note
+        """Get a credit note
 
-        Retrieve a single credit note by ID."""
+        With its lines, rendered as an invoice's."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/credit-notes/{credit_note_id}",
+                path="/api/v2/credit-notes/{id}",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -374,38 +528,37 @@ class CreditNotes(ApiBaseSync):
         )
         return decode_response(response, CreditNote)
 
-    def update_custom_properties(
+    def update(
         self,
-        credit_note_id: str,
+        id: str,
         *,
-        custom_properties: t.Any,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CreditNote:
-        """Update credit note custom properties
+        """Update a credit note
 
-        Merge custom property values onto a credit note (send a key with `null` to remove it).
-        Values are validated against the tenant's `CREDIT_NOTE` property definitions. Allowed at any
-        status — custom properties are external workflow metadata and stay editable after the credit
-        note is finalized."""
+        A JSON merge patch of its custom properties.
+
+        :param custom_properties: Merged into the note's: a key sent `null` is removed. Validated against the tenant's credit note custom property definitions."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/credit-notes/{credit_note_id}/custom-properties",
+                path="/api/v2/credit-notes/{id}",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 json_body=to_json_value(
-                    CreditNoteCustomPropertiesRequest(
+                    UpdateCreditNote(
                         custom_properties=custom_properties,
                     ),
-                    CreditNoteCustomPropertiesRequest,
+                    UpdateCreditNote,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -416,9 +569,9 @@ class CreditNotes(ApiBaseSync):
         )
         return decode_response(response, CreditNote)
 
-    def download(
+    def download_pdf(
         self,
-        credit_note_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -426,17 +579,19 @@ class CreditNotes(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> BinaryResponse:
-        """`GET /api/v1/credit-notes/{credit_note_id}/download`."""
+        """Download a credit note's PDF
+
+        `404` until it is generated, shortly after the note is finalized: see `files.pdf`."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/credit-notes/{credit_note_id}/download",
+                path="/api/v2/credit-notes/{id}/pdf",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -449,7 +604,7 @@ class CreditNotes(ApiBaseSync):
 
     def download_xml(
         self,
-        credit_note_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -457,20 +612,19 @@ class CreditNotes(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> BinaryResponse:
-        """Download credit note e-invoice XML
+        """Download a credit note's e-invoice
 
-        Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
-        Factur-X the same XML is also embedded in the PDF."""
+        The structured e-invoice (EN 16931 XML) issued with it. `404` when it was not issued as one."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/credit-notes/{credit_note_id}/xml",
+                path="/api/v2/credit-notes/{id}/xml",
                 path_params={
-                    "credit_note_id": credit_note_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -487,9 +641,8 @@ class CreditNotesWithRawResponse:
 
     def __init__(self, resource: CreditNotes) -> None:
         self.list = to_raw_response_wrapper(resource.list)
+        self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
-        self.update_custom_properties = to_raw_response_wrapper(
-            resource.update_custom_properties
-        )
-        self.download = to_raw_response_wrapper(resource.download)
+        self.update = to_raw_response_wrapper(resource.update)
+        self.download_pdf = to_raw_response_wrapper(resource.download_pdf)
         self.download_xml = to_raw_response_wrapper(resource.download_xml)

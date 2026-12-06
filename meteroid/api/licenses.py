@@ -3,21 +3,35 @@
 
 from __future__ import annotations
 
+import builtins
 import typing as t
 
 from .. import models as _models
 from ..models import (
-    IssueLicenseRequest,
-    IssueLicenseResponse,
-    IssueOfflineLicenseRequest,
+    ActivationCode,
+    CreateLicense,
+    IssuedLicenseResponse,
     License,
-    LicenseActivationCode,
-    LicenseListResponse,
-    LicenseSigningKeysResponse,
+    LicenseDelivery,
+    LicenseDeliveryLiteral,
+    LicenseList,
+    LicenseStatus,
     OfflineLicense,
-    RevokeLicenseRequest,
+    Order,
+    OrderLiteral,
+    RevokeLicense,
+    SigningKeys,
+    SignOfflineLicense,
 )
 from ..serialization import UNSET, Unset, to_json_value
+from ._pages import (
+    AsyncLicensesListPage,
+    LicensesListPage,
+)
+from ._pagination import (
+    AsyncPaginator,
+    CursorPaging,
+)
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
     ApiBaseAsync,
@@ -25,6 +39,7 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
 
@@ -40,96 +55,125 @@ class AsyncLicenses(ApiBaseAsync):
         """These methods, returning an :class:`APIResponse` with the status and headers."""
         return AsyncLicensesWithRawResponse(self)
 
-    async def list(
+    def list(
         self,
         *,
-        customer_id: str | None = None,
-        subscription_id: str | None = None,
-        include_revoked: bool | None = None,
+        customer: str | None = None,
+        subscription: str | None = None,
+        status: builtins.list[LicenseStatus] | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> LicenseListResponse:
+    ) -> AsyncPaginator[License, AsyncLicensesListPage]:
         """List licenses
 
         Plan feature.
 
-        :param customer_id: Filter by customer ID or alias
-        :param include_revoked: Include revoked licenses. Default: false."""
-        response = await self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/licenses",
-                query_params=serialize_query_params(
-                    {
-                        "customer_id": customer_id,
-                        "subscription_id": subscription_id,
-                        "include_revoked": include_revoked,
+        Newest first unless `order=asc`, paged in SQL. Revoked licenses are left out unless asked.
+
+        :param customer: Only the customer's, by id or external id.
+        :param subscription: Only those tied to this subscription, by id or external id.
+        :param status: Only the licenses in one of these statuses (repeat the parameter for several); every license but the revoked ones when left out.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> LicenseList:
+            response = await self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v2/licenses",
+                    query_params=serialize_query_params(
+                        {
+                            "customer": customer,
+                            "subscription": subscription,
+                            "status": status,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.Problem,
                     },
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
             )
+            return decode_response(response, LicenseList)
+
+        paging = CursorPaging[LicenseList, License](
+            items=lambda body: body.data,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return decode_response(response, LicenseListResponse)
+        return AsyncPaginator(
+            lambda: AsyncLicensesListPage._first(fetch, after, paging)
+        )
 
     async def create(
         self,
         *,
-        customer_id: str,
+        customer: str | None | Unset = UNSET,
+        delivery: LicenseDelivery | LicenseDeliveryLiteral | str | None | Unset = UNSET,
         ephemeral_hours: int | None | Unset = UNSET,
         instance_id: str | None | Unset = UNSET,
         metadata: dict[str, str] | None = None,
-        offline: bool | None = None,
-        subscription_id: str | None | Unset = UNSET,
+        subscription: str | None | Unset = UNSET,
         validity_days: int | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> IssueLicenseResponse:
+    ) -> IssuedLicenseResponse:
         """Issue a license
 
         Plan feature.
 
-        Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
-        license is pending until their installation activates it with the returned one-time code.
-        Offline, it is returned signed at once, for an installation that can't reach the server.
+        To a customer, tied to one of its subscriptions or not. Online, it is pending until the
+        installation activates it with the answered code; offline, it is answered signed; ephemeral,
+        its reusable code is answered. The code or the signed license is answered this once: a retry
+        under the same `Idempotency-Key` issues no other license and answers neither.
 
-        :param customer_id: Customer ID or alias
-        :param ephemeral_hours: Ephemeral, for CI and other short-lived installations: the activation code can be used by any number of installations, each gets one license of this many hours (1 to 24), never renewed. Not with `offline` or `validity_days`.
-        :param instance_id: Offline only. The installation's id as it reports it, up to 255 characters without spaces: the license names it (`aud`) and stays bound to it. Without one, the license is not tied to an installation.
+        :param customer: The customer, by id or external id.
+        :param delivery: `online` when left out.
+        :param ephemeral_hours: Ephemeral only, and required: each activation's lifetime, 1 to 24 hours.
+        :param instance_id: Offline only: the installation's id as it reports it, up to 255 characters without spaces. The license names it and stays bound to it; without one it is bound to none.
         :param metadata: Signed into the license as is, for the licensed software to read: at most 20 entries, keys of 1 to 64 characters among `a-z`, `0-9`, `_`, `.` and `-`, values up to 256 characters. Reserved: `environment` only takes `non_production`.
-        :param offline: Delivers the license at once as a signed offline license, for an installation that can't reach the license server: no activation code, no refresh. Default: false.
-        :param subscription_id: Ties the license to this subscription of the customer: it is renewed while the subscription is paid, and carries its plan's entitlements.
-        :param validity_days: Online: lifetime of each license token the installation refreshes, 1 to 31 days. Default: 7. Offline: lifetime of the signed license, 1 to 400 days. Default: 365."""
+        :param subscription: One of the customer's subscriptions, by id or external id: the license is renewed while it is paid and carries its plan's entitlements. It must entitle the customer (active or in trial).
+        :param validity_days: Online: each token's lifetime, 1 to 31 days, 7 by default. Offline: the license's, 1 to 400 days, 365 by default. Not for an ephemeral license.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/licenses",
+                path="/api/v2/licenses",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    IssueLicenseRequest(
-                        customer_id=customer_id,
+                    CreateLicense(
+                        customer=customer,
+                        delivery=delivery,
                         ephemeral_hours=ephemeral_hours,
                         instance_id=instance_id,
                         metadata=metadata,
-                        offline=offline,
-                        subscription_id=subscription_id,
+                        subscription=subscription,
                         validity_days=validity_days,
                     ),
-                    IssueLicenseRequest,
+                    CreateLicense,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -138,11 +182,11 @@ class AsyncLicenses(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, IssueLicenseResponse)
+        return decode_response(response, IssuedLicenseResponse)
 
     async def retrieve(
         self,
-        license_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -152,16 +196,19 @@ class AsyncLicenses(ApiBaseAsync):
     ) -> License:
         """Get a license
 
-        Plan feature."""
+        Plan feature.
+
+        By id, revoked ones included, without its activation code: read it with `GET
+        …/activation-code`."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/licenses/{license_id}",
+                path="/api/v2/licenses/{id}",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -174,28 +221,28 @@ class AsyncLicenses(ApiBaseAsync):
 
     async def retrieve_activation_code(
         self,
-        license_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> LicenseActivationCode:
+    ) -> ActivationCode:
         """Get a license's activation code
 
         Plan feature.
 
-        Available until the license is activated or revoked; for an ephemeral license, until revoked."""
+        Until the license is activated or revoked; an ephemeral license's, until it is revoked."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/licenses/{license_id}/activation-code",
+                path="/api/v2/licenses/{id}/activation-code",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -204,45 +251,52 @@ class AsyncLicenses(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, LicenseActivationCode)
+        return decode_response(response, ActivationCode)
 
-    async def offline(
+    async def sign_offline(
         self,
-        license_id: str,
+        id: str,
         *,
-        valid_days: int,
         instance_id: str | None | Unset = UNSET,
+        validity_days: int | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> OfflineLicense:
-        """Issue an offline license
+        """Sign an offline license
 
         Plan feature.
 
-        Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
-        renew an offline license before it expires. Given an instance id, binds the license to it.
+        A long-lived license for an air-gapped installation, signed from an existing license (to
+        renew an offline license before it expires, say). Given an installation id, the license is
+        bound to it; a license bound already is signed for its installation only. Answered this
+        once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
 
-        :param instance_id: The installation's id as it reports it, up to 255 characters without spaces: the license names it (`aud`) and stays bound to it. Without one, the license is not tied to one.
-        :param valid_days: Lifetime of the offline license, 1 to 400 days."""
+        :param instance_id: The installation's id as it reports it: the license names it and stays bound to it. A license bound already is signed for its installation only.
+        :param validity_days: The signed license's lifetime, 1 to 400 days.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/licenses/{license_id}/offline",
+                path="/api/v2/licenses/{id}/offline",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    IssueOfflineLicenseRequest(
+                    SignOfflineLicense(
                         instance_id=instance_id,
-                        valid_days=valid_days,
+                        validity_days=validity_days,
                     ),
-                    IssueOfflineLicenseRequest,
+                    SignOfflineLicense,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -255,9 +309,10 @@ class AsyncLicenses(ApiBaseAsync):
 
     async def revoke(
         self,
-        license_id: str,
+        id: str,
         *,
         immediately: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -268,22 +323,30 @@ class AsyncLicenses(ApiBaseAsync):
 
         Plan feature.
 
-        :param immediately: Stop at once: the installation drops its license on its next refresh. Otherwise the license keeps working until it expires, and is not renewed."""
+        It is not renewed again; with `immediately`, the installation drops it on its next refresh.
+        Revoking a revoked license changes nothing, but to stop at once one left to run out. The body
+        is optional.
+
+        :param immediately: Stop at once: the installation drops its license on its next refresh. Otherwise it keeps working until it expires, and is not renewed. False by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/licenses/{license_id}/revoke",
+                path="/api/v2/licenses/{id}/revoke",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    RevokeLicenseRequest(
+                    RevokeLicense(
                         immediately=immediately,
                     ),
-                    RevokeLicenseRequest,
+                    RevokeLicense,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -294,7 +357,7 @@ class AsyncLicenses(ApiBaseAsync):
         )
         return decode_response(response, License)
 
-    async def list_licensing_signing_keys(
+    async def list_signing_keys(
         self,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -302,7 +365,7 @@ class AsyncLicenses(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> LicenseSigningKeysResponse:
+    ) -> SigningKeys:
         """Get the licensing signing keys
 
         Plan feature.
@@ -311,9 +374,9 @@ class AsyncLicenses(ApiBaseAsync):
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/licensing/signing-keys",
+                path="/api/v2/licensing/signing-keys",
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -322,7 +385,7 @@ class AsyncLicenses(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, LicenseSigningKeysResponse)
+        return decode_response(response, SigningKeys)
 
 
 class AsyncLicensesWithRawResponse:
@@ -335,10 +398,10 @@ class AsyncLicensesWithRawResponse:
         self.retrieve_activation_code = async_to_raw_response_wrapper(
             resource.retrieve_activation_code
         )
-        self.offline = async_to_raw_response_wrapper(resource.offline)
+        self.sign_offline = async_to_raw_response_wrapper(resource.sign_offline)
         self.revoke = async_to_raw_response_wrapper(resource.revoke)
-        self.list_licensing_signing_keys = async_to_raw_response_wrapper(
-            resource.list_licensing_signing_keys
+        self.list_signing_keys = async_to_raw_response_wrapper(
+            resource.list_signing_keys
         )
 
 
@@ -353,93 +416,120 @@ class Licenses(ApiBaseSync):
     def list(
         self,
         *,
-        customer_id: str | None = None,
-        subscription_id: str | None = None,
-        include_revoked: bool | None = None,
+        customer: str | None = None,
+        subscription: str | None = None,
+        status: builtins.list[LicenseStatus] | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> LicenseListResponse:
+    ) -> LicensesListPage:
         """List licenses
 
         Plan feature.
 
-        :param customer_id: Filter by customer ID or alias
-        :param include_revoked: Include revoked licenses. Default: false."""
-        response = self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/licenses",
-                query_params=serialize_query_params(
-                    {
-                        "customer_id": customer_id,
-                        "subscription_id": subscription_id,
-                        "include_revoked": include_revoked,
+        Newest first unless `order=asc`, paged in SQL. Revoked licenses are left out unless asked.
+
+        :param customer: Only the customer's, by id or external id.
+        :param subscription: Only those tied to this subscription, by id or external id.
+        :param status: Only the licenses in one of these statuses (repeat the parameter for several); every license but the revoked ones when left out.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> LicenseList:
+            response = self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v2/licenses",
+                    query_params=serialize_query_params(
+                        {
+                            "customer": customer,
+                            "subscription": subscription,
+                            "status": status,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.Problem,
                     },
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
             )
+            return decode_response(response, LicenseList)
+
+        paging = CursorPaging[LicenseList, License](
+            items=lambda body: body.data,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return decode_response(response, LicenseListResponse)
+        return LicensesListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
-        customer_id: str,
+        customer: str | None | Unset = UNSET,
+        delivery: LicenseDelivery | LicenseDeliveryLiteral | str | None | Unset = UNSET,
         ephemeral_hours: int | None | Unset = UNSET,
         instance_id: str | None | Unset = UNSET,
         metadata: dict[str, str] | None = None,
-        offline: bool | None = None,
-        subscription_id: str | None | Unset = UNSET,
+        subscription: str | None | Unset = UNSET,
         validity_days: int | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> IssueLicenseResponse:
+    ) -> IssuedLicenseResponse:
         """Issue a license
 
         Plan feature.
 
-        Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
-        license is pending until their installation activates it with the returned one-time code.
-        Offline, it is returned signed at once, for an installation that can't reach the server.
+        To a customer, tied to one of its subscriptions or not. Online, it is pending until the
+        installation activates it with the answered code; offline, it is answered signed; ephemeral,
+        its reusable code is answered. The code or the signed license is answered this once: a retry
+        under the same `Idempotency-Key` issues no other license and answers neither.
 
-        :param customer_id: Customer ID or alias
-        :param ephemeral_hours: Ephemeral, for CI and other short-lived installations: the activation code can be used by any number of installations, each gets one license of this many hours (1 to 24), never renewed. Not with `offline` or `validity_days`.
-        :param instance_id: Offline only. The installation's id as it reports it, up to 255 characters without spaces: the license names it (`aud`) and stays bound to it. Without one, the license is not tied to an installation.
+        :param customer: The customer, by id or external id.
+        :param delivery: `online` when left out.
+        :param ephemeral_hours: Ephemeral only, and required: each activation's lifetime, 1 to 24 hours.
+        :param instance_id: Offline only: the installation's id as it reports it, up to 255 characters without spaces. The license names it and stays bound to it; without one it is bound to none.
         :param metadata: Signed into the license as is, for the licensed software to read: at most 20 entries, keys of 1 to 64 characters among `a-z`, `0-9`, `_`, `.` and `-`, values up to 256 characters. Reserved: `environment` only takes `non_production`.
-        :param offline: Delivers the license at once as a signed offline license, for an installation that can't reach the license server: no activation code, no refresh. Default: false.
-        :param subscription_id: Ties the license to this subscription of the customer: it is renewed while the subscription is paid, and carries its plan's entitlements.
-        :param validity_days: Online: lifetime of each license token the installation refreshes, 1 to 31 days. Default: 7. Offline: lifetime of the signed license, 1 to 400 days. Default: 365."""
+        :param subscription: One of the customer's subscriptions, by id or external id: the license is renewed while it is paid and carries its plan's entitlements. It must entitle the customer (active or in trial).
+        :param validity_days: Online: each token's lifetime, 1 to 31 days, 7 by default. Offline: the license's, 1 to 400 days, 365 by default. Not for an ephemeral license.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/licenses",
+                path="/api/v2/licenses",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    IssueLicenseRequest(
-                        customer_id=customer_id,
+                    CreateLicense(
+                        customer=customer,
+                        delivery=delivery,
                         ephemeral_hours=ephemeral_hours,
                         instance_id=instance_id,
                         metadata=metadata,
-                        offline=offline,
-                        subscription_id=subscription_id,
+                        subscription=subscription,
                         validity_days=validity_days,
                     ),
-                    IssueLicenseRequest,
+                    CreateLicense,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -448,11 +538,11 @@ class Licenses(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, IssueLicenseResponse)
+        return decode_response(response, IssuedLicenseResponse)
 
     def retrieve(
         self,
-        license_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -462,16 +552,19 @@ class Licenses(ApiBaseSync):
     ) -> License:
         """Get a license
 
-        Plan feature."""
+        Plan feature.
+
+        By id, revoked ones included, without its activation code: read it with `GET
+        …/activation-code`."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/licenses/{license_id}",
+                path="/api/v2/licenses/{id}",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -484,28 +577,28 @@ class Licenses(ApiBaseSync):
 
     def retrieve_activation_code(
         self,
-        license_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> LicenseActivationCode:
+    ) -> ActivationCode:
         """Get a license's activation code
 
         Plan feature.
 
-        Available until the license is activated or revoked; for an ephemeral license, until revoked."""
+        Until the license is activated or revoked; an ephemeral license's, until it is revoked."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/licenses/{license_id}/activation-code",
+                path="/api/v2/licenses/{id}/activation-code",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -514,45 +607,52 @@ class Licenses(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, LicenseActivationCode)
+        return decode_response(response, ActivationCode)
 
-    def offline(
+    def sign_offline(
         self,
-        license_id: str,
+        id: str,
         *,
-        valid_days: int,
         instance_id: str | None | Unset = UNSET,
+        validity_days: int | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> OfflineLicense:
-        """Issue an offline license
+        """Sign an offline license
 
         Plan feature.
 
-        Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
-        renew an offline license before it expires. Given an instance id, binds the license to it.
+        A long-lived license for an air-gapped installation, signed from an existing license (to
+        renew an offline license before it expires, say). Given an installation id, the license is
+        bound to it; a license bound already is signed for its installation only. Answered this
+        once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
 
-        :param instance_id: The installation's id as it reports it, up to 255 characters without spaces: the license names it (`aud`) and stays bound to it. Without one, the license is not tied to one.
-        :param valid_days: Lifetime of the offline license, 1 to 400 days."""
+        :param instance_id: The installation's id as it reports it: the license names it and stays bound to it. A license bound already is signed for its installation only.
+        :param validity_days: The signed license's lifetime, 1 to 400 days.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/licenses/{license_id}/offline",
+                path="/api/v2/licenses/{id}/offline",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    IssueOfflineLicenseRequest(
+                    SignOfflineLicense(
                         instance_id=instance_id,
-                        valid_days=valid_days,
+                        validity_days=validity_days,
                     ),
-                    IssueOfflineLicenseRequest,
+                    SignOfflineLicense,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -565,9 +665,10 @@ class Licenses(ApiBaseSync):
 
     def revoke(
         self,
-        license_id: str,
+        id: str,
         *,
         immediately: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -578,22 +679,30 @@ class Licenses(ApiBaseSync):
 
         Plan feature.
 
-        :param immediately: Stop at once: the installation drops its license on its next refresh. Otherwise the license keeps working until it expires, and is not renewed."""
+        It is not renewed again; with `immediately`, the installation drops it on its next refresh.
+        Revoking a revoked license changes nothing, but to stop at once one left to run out. The body
+        is optional.
+
+        :param immediately: Stop at once: the installation drops its license on its next refresh. Otherwise it keeps working until it expires, and is not renewed. False by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/licenses/{license_id}/revoke",
+                path="/api/v2/licenses/{id}/revoke",
                 path_params={
-                    "license_id": license_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    RevokeLicenseRequest(
+                    RevokeLicense(
                         immediately=immediately,
                     ),
-                    RevokeLicenseRequest,
+                    RevokeLicense,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -604,7 +713,7 @@ class Licenses(ApiBaseSync):
         )
         return decode_response(response, License)
 
-    def list_licensing_signing_keys(
+    def list_signing_keys(
         self,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -612,7 +721,7 @@ class Licenses(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> LicenseSigningKeysResponse:
+    ) -> SigningKeys:
         """Get the licensing signing keys
 
         Plan feature.
@@ -621,9 +730,9 @@ class Licenses(ApiBaseSync):
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/licensing/signing-keys",
+                path="/api/v2/licensing/signing-keys",
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -632,7 +741,7 @@ class Licenses(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, LicenseSigningKeysResponse)
+        return decode_response(response, SigningKeys)
 
 
 class LicensesWithRawResponse:
@@ -645,8 +754,6 @@ class LicensesWithRawResponse:
         self.retrieve_activation_code = to_raw_response_wrapper(
             resource.retrieve_activation_code
         )
-        self.offline = to_raw_response_wrapper(resource.offline)
+        self.sign_offline = to_raw_response_wrapper(resource.sign_offline)
         self.revoke = to_raw_response_wrapper(resource.revoke)
-        self.list_licensing_signing_keys = to_raw_response_wrapper(
-            resource.list_licensing_signing_keys
-        )
+        self.list_signing_keys = to_raw_response_wrapper(resource.list_signing_keys)

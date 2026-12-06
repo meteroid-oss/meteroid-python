@@ -5,24 +5,24 @@ from ..serialization import StrEnum
 
 
 class DiscardReason(StrEnum):
-    """The values of `DiscardReason`; others are kept as received."""
+    """Why a row changed nothing."""
 
-    REPLACED_BY_HIGHER_TIER = "REPLACED_BY_HIGHER_TIER"
-    LOST_WITHIN_TIER = "LOST_WITHIN_TIER"
-    NO_EFFECT = "NO_EFFECT"
-    NO_BASE_ON_LEVEL = "NO_BASE_ON_LEVEL"
-    EFFECT_NOT_ALLOWED = "EFFECT_NOT_ALLOWED"
-    CONDITION_NOT_MET = "CONDITION_NOT_MET"
-    NOT_IN_EFFECT = "NOT_IN_EFFECT"
+    REPLACED_BY_HIGHER_TIER = "replaced_by_higher_tier"
+    LOST_WITHIN_TIER = "lost_within_tier"
+    NO_EFFECT = "no_effect"
+    NO_BASE_ON_LEVEL = "no_base_on_level"
+    EFFECT_NOT_ALLOWED = "effect_not_allowed"
+    CONDITION_NOT_MET = "condition_not_met"
+    NOT_IN_EFFECT = "not_in_effect"
 
 
 DiscardReasonLiteral: t.TypeAlias = t.Literal[
-    "REPLACED_BY_HIGHER_TIER",
-    "LOST_WITHIN_TIER",
-    "NO_EFFECT",
-    "NO_BASE_ON_LEVEL",
-    "EFFECT_NOT_ALLOWED",
-    "CONDITION_NOT_MET",
-    "NOT_IN_EFFECT",
+    "replaced_by_higher_tier",
+    "lost_within_tier",
+    "no_effect",
+    "no_base_on_level",
+    "effect_not_allowed",
+    "condition_not_met",
+    "not_in_effect",
 ]
 """The values of :class:`DiscardReason`, which arguments take as plain strings too."""

@@ -8,19 +8,18 @@ import typing as t
 
 from .. import models as _models
 from ..models import (
-    CreateFeatureRequest,
-    EntitlementValue,
+    CreateFeature,
+    EntitlementInput,
     Feature,
-    FeatureKind,
-    FeatureKindLiteral,
-    FeatureLimitSpec,
-    FeatureListResponse,
-    FeaturePolicy,
+    FeatureList,
     FeatureStatus,
     FeatureType,
-    FeatureValueSpec,
-    ProductId,
-    UpdateFeatureRequest,
+    LimitCountedBy,
+    LimitCountedByLiteral,
+    Order,
+    OrderLiteral,
+    UpdateFeature,
+    UpdateFeatureType,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -29,8 +28,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -39,16 +37,15 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
 
 if t.TYPE_CHECKING:
     from ..models import (
-        EntitlementValueParam,
-        FeatureLimitSpecParam,
-        FeaturePolicyParam,
+        EntitlementInputParam,
         FeatureTypeParam,
-        FeatureValueSpecParam,
+        UpdateFeatureTypeParam,
     )
 
 
@@ -63,11 +60,14 @@ class AsyncFeatures(ApiBaseAsync):
     def list(
         self,
         *,
-        statuses: builtins.list[FeatureStatus] | None = None,
-        product_id: ProductId | None = None,
-        search: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        product: str | None = None,
+        status: builtins.list[FeatureStatus] | None = None,
+        include_archived: bool | None = None,
+        applies_per: str | None = None,
+        counted_by: LimitCountedBy | LimitCountedByLiteral | str | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -76,28 +76,38 @@ class AsyncFeatures(ApiBaseAsync):
     ) -> AsyncPaginator[Feature, AsyncFeaturesListPage]:
         """List features
 
-        :param statuses: Filter by feature status. Repeat the param to select multiple, omit to return all.
-        :param product_id: Filter by product. Omit to return features across all products.
-        :param search: Search by feature name.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's features, newest first unless `order=asc`, paged by cursor: the active and
+        disabled ones, or
+        those of `status` (`archived` to list the archived ones).
 
-        async def fetch(page_param: int | None) -> FeatureListResponse:
+        :param product: Only the features of this product, by code or id.
+        :param status: Only the features of these statuses (repeatable); archived ones are left out unless asked.
+        :param include_archived: The archived features too; refused with `status`, which lists `archived` itself.
+        :param applies_per: Only the features applying per this resource type (by code or id), or `customer`.
+        :param counted_by: Only the limits counted this way: `events`, `app` or `credits`.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> FeatureList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/features",
+                    path="/api/v2/features",
                     query_params=serialize_query_params(
                         {
-                            "statuses": statuses,
-                            "product_id": product_id,
-                            "search": search,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "product": product,
+                            "status": status,
+                            "include_archived": include_archived,
+                            "applies_per": applies_per,
+                            "counted_by": counted_by,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -106,32 +116,31 @@ class AsyncFeatures(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, FeatureListResponse)
+            return decode_response(response, FeatureList)
 
-        paging = PagePaging[FeatureListResponse, Feature](
+        paging = CursorPaging[FeatureList, Feature](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return AsyncPaginator(lambda: AsyncFeaturesListPage._first(fetch, page, paging))
+        return AsyncPaginator(
+            lambda: AsyncFeaturesListPage._first(fetch, after, paging)
+        )
 
     async def create(
         self,
         *,
         code: str,
         name: str,
+        type: FeatureType | FeatureTypeParam,
+        applies_per: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        defaults: t.Sequence[EntitlementInput | EntitlementInputParam] | None = None,
         description: str | None | Unset = UNSET,
-        entitlement: EntitlementValue | EntitlementValueParam | None | Unset = UNSET,
-        feature_type: FeatureType | FeatureTypeParam | None | Unset = UNSET,
-        kind: FeatureKind | FeatureKindLiteral | None | Unset = UNSET,
-        level: str | None | Unset = UNSET,
-        limit: FeatureLimitSpec | FeatureLimitSpecParam | None | Unset = UNSET,
-        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
-        product_id: ProductId | None | Unset = UNSET,
+        group: str | None | Unset = UNSET,
+        product: str | None | Unset = UNSET,
         unit: str | None | Unset = UNSET,
-        value: FeatureValueSpec | FeatureValueSpecParam | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -140,38 +149,41 @@ class AsyncFeatures(ApiBaseAsync):
     ) -> Feature:
         """Create a feature
 
-        :param code: Unique key used to reference this feature in your code. Cannot be changed after creation.
-        :param entitlement: Feature-level (default) entitlement, applied to all subscriptions as the lowest-priority.
-        :param feature_type: Deprecated: send `kind`. `METERED` is a `LIMIT` counted from events, a `CONFIG` boolean is `BOOLEAN`, any other `CONFIG` a `VALUE` (`MAP` is `JSON`). With `kind`, both must agree.
-        :param kind: Fixed at creation. Required, unless the deprecated `feature_type` is sent.
-        :param level: The resource type the feature applies per (`rty_…`). Omit for the customer.
-        :param limit: `LIMIT` only.
-        :param policy: Limits only.
-        :param product_id: Product this feature belongs to. Omit for a tenant-global feature.
-        :param value: `VALUE` only."""
+        The feature, the managed quantity its limit counts per unit of and its default rows, in one
+        transaction.
+
+        :param applies_per: A resource type, by code or id, for a value per resource (per site); none: the customer as a whole.
+        :param code: Lowercase letters, digits, `-` and `_`, starting with a letter or a digit; at most 128.
+        :param custom_properties: Values of the tenant's feature properties, by key, checked against their definitions (`GET /custom-property-definitions`).
+        :param defaults: The default rows, each naming this feature (its code), before any plan applies: where its product is held, or for every customer with `reach: everyone`.
+        :param group: Features of one product sharing a group are listed together, as one row; at most 64 characters.
+        :param product: The product it belongs to, by code or id; none: every product's.
+        :param unit: A number's or a limit's.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/features",
+                path="/api/v2/features",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreateFeatureRequest(
+                    CreateFeature(
+                        applies_per=applies_per,
                         code=code,
+                        custom_properties=custom_properties,
+                        defaults=defaults,
                         description=description,
-                        entitlement=entitlement,
-                        feature_type=feature_type,
-                        kind=kind,
-                        level=level,
-                        limit=limit,
+                        group=group,
                         name=name,
-                        policy=policy,
-                        product_id=product_id,
+                        product=product,
+                        type=type,
                         unit=unit,
-                        value=value,
                     ),
-                    CreateFeatureRequest,
+                    CreateFeature,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -192,16 +204,18 @@ class AsyncFeatures(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Feature:
-        """Get feature details"""
+        """Get a feature
+
+        By id, or by code: the live feature holding it, else the archived one that had it."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/features/{id_or_code}",
+                path="/api/v2/features/{id_or_code}",
                 path_params={
                     "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -216,13 +230,16 @@ class AsyncFeatures(ApiBaseAsync):
         self,
         id_or_code: str,
         *,
+        applies_per: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        defaults: t.Sequence[EntitlementInput | EntitlementInputParam]
+        | None
+        | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        higher_is_better: bool | None | Unset = UNSET,
-        level: str | None | Unset = UNSET,
+        group: str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
-        select_options: builtins.list[str] | None | Unset = UNSET,
-        select_ordered: bool | None | Unset = UNSET,
+        product: str | None | Unset = UNSET,
+        type: UpdateFeatureType | UpdateFeatureTypeParam | None | Unset = UNSET,
         unit: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -232,35 +249,39 @@ class AsyncFeatures(ApiBaseAsync):
     ) -> Feature:
         """Update a feature
 
-        Partially update feature fields. Code, kind and product are immutable. Changing the level moves
-        the rows on the feature's level with it.
+        A JSON merge patch of the feature as written, its fields, its quantity and its defaults in
+        one transaction. Its type, value type, counting and metric are fixed (`422 invalid` when sent
+        otherwise); an option a row still holds cannot be removed; `applies_per` changes only while
+        the feature has no rows.
 
-        :param description: Omit to leave unchanged; send `null` to clear.
-        :param higher_is_better: Numbers only.
-        :param level: Moves the rows on the feature's level with it. `null`: the customer.
-        :param select_options: Selects only. An option a row still uses can't be removed."""
+        :param applies_per: `null`: the customer. Refused while the feature has rows, or counts reported by your app.
+        :param custom_properties: Merged by key: `null` removes a property.
+        :param defaults: Replaces the default rows; `[]` removes them.
+        :param group: `null` removes it.
+        :param product: `null`: every product's."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/features/{id_or_code}",
+                path="/api/v2/features/{id_or_code}",
                 path_params={
                     "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    UpdateFeatureRequest(
+                    UpdateFeature(
+                        applies_per=applies_per,
+                        custom_properties=custom_properties,
+                        defaults=defaults,
                         description=description,
-                        higher_is_better=higher_is_better,
-                        level=level,
+                        group=group,
                         name=name,
-                        policy=policy,
-                        select_options=select_options,
-                        select_ordered=select_ordered,
+                        product=product,
+                        type=type,
                         unit=unit,
                     ),
-                    UpdateFeatureRequest,
+                    UpdateFeature,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -275,25 +296,31 @@ class AsyncFeatures(ApiBaseAsync):
         self,
         id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
+    ) -> Feature:
         """Archive a feature
 
-        Turns the feature off and hides it and its entitlements until it is unarchived, and frees its
-        code for a new feature."""
-        await self._request(
+        It entitles no one, its code is free for a new feature, and it and its rows are hidden until
+        it is unarchived. Archiving an archived feature changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/features/{id_or_code}/archive",
+                path="/api/v2/features/{id_or_code}/archive",
                 path_params={
                     "id_or_code": id_or_code,
                 },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -302,30 +329,113 @@ class AsyncFeatures(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Feature)
+
+    async def disable(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Feature:
+        """Disable a feature
+
+        It entitles no one; its rows and code stay. Disabling a disabled feature changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/features/{id_or_code}/disable",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Feature)
+
+    async def enable(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Feature:
+        """Enable a feature
+
+        A disabled feature entitles again. Enabling an active feature changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/features/{id_or_code}/enable",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Feature)
 
     async def unarchive(
         self,
         id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
+    ) -> Feature:
         """Unarchive a feature
 
-        Makes the feature active again with all its entitlements. Fails while another feature uses its
-        code."""
-        await self._request(
+        Active again with its rows. By id, or by the code it had; `409 code_taken` while a live
+        feature holds that code. Unarchiving a feature not archived changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/features/{id_or_code}/unarchive",
+                path="/api/v2/features/{id_or_code}/unarchive",
                 path_params={
                     "id_or_code": id_or_code,
                 },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -334,6 +444,7 @@ class AsyncFeatures(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Feature)
 
 
 class AsyncFeaturesWithRawResponse:
@@ -345,6 +456,8 @@ class AsyncFeaturesWithRawResponse:
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.update = async_to_raw_response_wrapper(resource.update)
         self.archive = async_to_raw_response_wrapper(resource.archive)
+        self.disable = async_to_raw_response_wrapper(resource.disable)
+        self.enable = async_to_raw_response_wrapper(resource.enable)
         self.unarchive = async_to_raw_response_wrapper(resource.unarchive)
 
 
@@ -359,11 +472,14 @@ class Features(ApiBaseSync):
     def list(
         self,
         *,
-        statuses: builtins.list[FeatureStatus] | None = None,
-        product_id: ProductId | None = None,
-        search: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        product: str | None = None,
+        status: builtins.list[FeatureStatus] | None = None,
+        include_archived: bool | None = None,
+        applies_per: str | None = None,
+        counted_by: LimitCountedBy | LimitCountedByLiteral | str | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -372,28 +488,38 @@ class Features(ApiBaseSync):
     ) -> FeaturesListPage:
         """List features
 
-        :param statuses: Filter by feature status. Repeat the param to select multiple, omit to return all.
-        :param product_id: Filter by product. Omit to return features across all products.
-        :param search: Search by feature name.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's features, newest first unless `order=asc`, paged by cursor: the active and
+        disabled ones, or
+        those of `status` (`archived` to list the archived ones).
 
-        def fetch(page_param: int | None) -> FeatureListResponse:
+        :param product: Only the features of this product, by code or id.
+        :param status: Only the features of these statuses (repeatable); archived ones are left out unless asked.
+        :param include_archived: The archived features too; refused with `status`, which lists `archived` itself.
+        :param applies_per: Only the features applying per this resource type (by code or id), or `customer`.
+        :param counted_by: Only the limits counted this way: `events`, `app` or `credits`.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> FeatureList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/features",
+                    path="/api/v2/features",
                     query_params=serialize_query_params(
                         {
-                            "statuses": statuses,
-                            "product_id": product_id,
-                            "search": search,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "product": product,
+                            "status": status,
+                            "include_archived": include_archived,
+                            "applies_per": applies_per,
+                            "counted_by": counted_by,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -402,32 +528,29 @@ class Features(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, FeatureListResponse)
+            return decode_response(response, FeatureList)
 
-        paging = PagePaging[FeatureListResponse, Feature](
+        paging = CursorPaging[FeatureList, Feature](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return FeaturesListPage._first(fetch, page, paging)
+        return FeaturesListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
         code: str,
         name: str,
+        type: FeatureType | FeatureTypeParam,
+        applies_per: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        defaults: t.Sequence[EntitlementInput | EntitlementInputParam] | None = None,
         description: str | None | Unset = UNSET,
-        entitlement: EntitlementValue | EntitlementValueParam | None | Unset = UNSET,
-        feature_type: FeatureType | FeatureTypeParam | None | Unset = UNSET,
-        kind: FeatureKind | FeatureKindLiteral | None | Unset = UNSET,
-        level: str | None | Unset = UNSET,
-        limit: FeatureLimitSpec | FeatureLimitSpecParam | None | Unset = UNSET,
-        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
-        product_id: ProductId | None | Unset = UNSET,
+        group: str | None | Unset = UNSET,
+        product: str | None | Unset = UNSET,
         unit: str | None | Unset = UNSET,
-        value: FeatureValueSpec | FeatureValueSpecParam | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -436,38 +559,41 @@ class Features(ApiBaseSync):
     ) -> Feature:
         """Create a feature
 
-        :param code: Unique key used to reference this feature in your code. Cannot be changed after creation.
-        :param entitlement: Feature-level (default) entitlement, applied to all subscriptions as the lowest-priority.
-        :param feature_type: Deprecated: send `kind`. `METERED` is a `LIMIT` counted from events, a `CONFIG` boolean is `BOOLEAN`, any other `CONFIG` a `VALUE` (`MAP` is `JSON`). With `kind`, both must agree.
-        :param kind: Fixed at creation. Required, unless the deprecated `feature_type` is sent.
-        :param level: The resource type the feature applies per (`rty_…`). Omit for the customer.
-        :param limit: `LIMIT` only.
-        :param policy: Limits only.
-        :param product_id: Product this feature belongs to. Omit for a tenant-global feature.
-        :param value: `VALUE` only."""
+        The feature, the managed quantity its limit counts per unit of and its default rows, in one
+        transaction.
+
+        :param applies_per: A resource type, by code or id, for a value per resource (per site); none: the customer as a whole.
+        :param code: Lowercase letters, digits, `-` and `_`, starting with a letter or a digit; at most 128.
+        :param custom_properties: Values of the tenant's feature properties, by key, checked against their definitions (`GET /custom-property-definitions`).
+        :param defaults: The default rows, each naming this feature (its code), before any plan applies: where its product is held, or for every customer with `reach: everyone`.
+        :param group: Features of one product sharing a group are listed together, as one row; at most 64 characters.
+        :param product: The product it belongs to, by code or id; none: every product's.
+        :param unit: A number's or a limit's.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/features",
+                path="/api/v2/features",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreateFeatureRequest(
+                    CreateFeature(
+                        applies_per=applies_per,
                         code=code,
+                        custom_properties=custom_properties,
+                        defaults=defaults,
                         description=description,
-                        entitlement=entitlement,
-                        feature_type=feature_type,
-                        kind=kind,
-                        level=level,
-                        limit=limit,
+                        group=group,
                         name=name,
-                        policy=policy,
-                        product_id=product_id,
+                        product=product,
+                        type=type,
                         unit=unit,
-                        value=value,
                     ),
-                    CreateFeatureRequest,
+                    CreateFeature,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -488,16 +614,18 @@ class Features(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Feature:
-        """Get feature details"""
+        """Get a feature
+
+        By id, or by code: the live feature holding it, else the archived one that had it."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/features/{id_or_code}",
+                path="/api/v2/features/{id_or_code}",
                 path_params={
                     "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -512,13 +640,16 @@ class Features(ApiBaseSync):
         self,
         id_or_code: str,
         *,
+        applies_per: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        defaults: t.Sequence[EntitlementInput | EntitlementInputParam]
+        | None
+        | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        higher_is_better: bool | None | Unset = UNSET,
-        level: str | None | Unset = UNSET,
+        group: str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        policy: FeaturePolicy | FeaturePolicyParam | None | Unset = UNSET,
-        select_options: builtins.list[str] | None | Unset = UNSET,
-        select_ordered: bool | None | Unset = UNSET,
+        product: str | None | Unset = UNSET,
+        type: UpdateFeatureType | UpdateFeatureTypeParam | None | Unset = UNSET,
         unit: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -528,35 +659,39 @@ class Features(ApiBaseSync):
     ) -> Feature:
         """Update a feature
 
-        Partially update feature fields. Code, kind and product are immutable. Changing the level moves
-        the rows on the feature's level with it.
+        A JSON merge patch of the feature as written, its fields, its quantity and its defaults in
+        one transaction. Its type, value type, counting and metric are fixed (`422 invalid` when sent
+        otherwise); an option a row still holds cannot be removed; `applies_per` changes only while
+        the feature has no rows.
 
-        :param description: Omit to leave unchanged; send `null` to clear.
-        :param higher_is_better: Numbers only.
-        :param level: Moves the rows on the feature's level with it. `null`: the customer.
-        :param select_options: Selects only. An option a row still uses can't be removed."""
+        :param applies_per: `null`: the customer. Refused while the feature has rows, or counts reported by your app.
+        :param custom_properties: Merged by key: `null` removes a property.
+        :param defaults: Replaces the default rows; `[]` removes them.
+        :param group: `null` removes it.
+        :param product: `null`: every product's."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/features/{id_or_code}",
+                path="/api/v2/features/{id_or_code}",
                 path_params={
                     "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    UpdateFeatureRequest(
+                    UpdateFeature(
+                        applies_per=applies_per,
+                        custom_properties=custom_properties,
+                        defaults=defaults,
                         description=description,
-                        higher_is_better=higher_is_better,
-                        level=level,
+                        group=group,
                         name=name,
-                        policy=policy,
-                        select_options=select_options,
-                        select_ordered=select_ordered,
+                        product=product,
+                        type=type,
                         unit=unit,
                     ),
-                    UpdateFeatureRequest,
+                    UpdateFeature,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -571,25 +706,31 @@ class Features(ApiBaseSync):
         self,
         id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
+    ) -> Feature:
         """Archive a feature
 
-        Turns the feature off and hides it and its entitlements until it is unarchived, and frees its
-        code for a new feature."""
-        self._request(
+        It entitles no one, its code is free for a new feature, and it and its rows are hidden until
+        it is unarchived. Archiving an archived feature changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/features/{id_or_code}/archive",
+                path="/api/v2/features/{id_or_code}/archive",
                 path_params={
                     "id_or_code": id_or_code,
                 },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -598,30 +739,113 @@ class Features(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Feature)
+
+    def disable(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Feature:
+        """Disable a feature
+
+        It entitles no one; its rows and code stay. Disabling a disabled feature changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/features/{id_or_code}/disable",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Feature)
+
+    def enable(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Feature:
+        """Enable a feature
+
+        A disabled feature entitles again. Enabling an active feature changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/features/{id_or_code}/enable",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Feature)
 
     def unarchive(
         self,
         id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
+    ) -> Feature:
         """Unarchive a feature
 
-        Makes the feature active again with all its entitlements. Fails while another feature uses its
-        code."""
-        self._request(
+        Active again with its rows. By id, or by the code it had; `409 code_taken` while a live
+        feature holds that code. Unarchiving a feature not archived changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/features/{id_or_code}/unarchive",
+                path="/api/v2/features/{id_or_code}/unarchive",
                 path_params={
                     "id_or_code": id_or_code,
                 },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -630,6 +854,7 @@ class Features(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Feature)
 
 
 class FeaturesWithRawResponse:
@@ -641,4 +866,6 @@ class FeaturesWithRawResponse:
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.update = to_raw_response_wrapper(resource.update)
         self.archive = to_raw_response_wrapper(resource.archive)
+        self.disable = to_raw_response_wrapper(resource.disable)
+        self.enable = to_raw_response_wrapper(resource.enable)
         self.unarchive = to_raw_response_wrapper(resource.unarchive)

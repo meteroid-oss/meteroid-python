@@ -5,12 +5,12 @@ from ..serialization import StrEnum
 
 
 class TopUpCollection(StrEnum):
-    """How a top-up is paid: CHARGE a saved payment method now, or SEND_INVOICE and grant the credit
-    once the invoice is paid."""
+    """How a top-up is paid: `charge` a saved payment method now, or `send_invoice` and grant the
+    credit once it is paid."""
 
-    CHARGE = "CHARGE"
-    SEND_INVOICE = "SEND_INVOICE"
+    CHARGE = "charge"
+    SEND_INVOICE = "send_invoice"
 
 
-TopUpCollectionLiteral: t.TypeAlias = t.Literal["CHARGE", "SEND_INVOICE"]
+TopUpCollectionLiteral: t.TypeAlias = t.Literal["charge", "send_invoice"]
 """The values of :class:`TopUpCollection`, which arguments take as plain strings too."""

@@ -5,13 +5,13 @@ from ..serialization import StrEnum
 
 
 class FeatureValueType(StrEnum):
-    """The values of `FeatureValueType`; others are kept as received."""
+    """A value feature's type: a `number`, a `text`, one of a `select`'s options, or `json`."""
 
-    NUMBER = "NUMBER"
-    TEXT = "TEXT"
-    SELECT = "SELECT"
-    JSON = "JSON"
+    NUMBER = "number"
+    TEXT = "text"
+    SELECT = "select"
+    JSON = "json"
 
 
-FeatureValueTypeLiteral: t.TypeAlias = t.Literal["NUMBER", "TEXT", "SELECT", "JSON"]
+FeatureValueTypeLiteral: t.TypeAlias = t.Literal["number", "text", "select", "json"]
 """The values of :class:`FeatureValueType`, which arguments take as plain strings too."""

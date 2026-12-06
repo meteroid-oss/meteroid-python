@@ -7,58 +7,30 @@ import typing as t
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .actor import Actor
-    from .credit_applies_to import CreditAppliesTo
-    from .credit_grant_id import CreditGrantId
-    from .credit_note_id import CreditNoteId
-    from .customer_id import CustomerId
-    from .invoice_id import InvoiceId
-    from .ledger_entry_id import LedgerEntryId
+    from .customer_credit_grant import CustomerCreditGrant
+    from .customer_ref import CustomerRef
+    from .event_actor import EventActor
+    from .ledger_entry import LedgerEntry
+    from .wallet import Wallet
 
 
 @dataclasses.dataclass(kw_only=True)
 class WalletDebitedEventData(BaseModel):
-    """Credit left a customer's wallet."""
+    """Credit leaving a wallet: applied to an invoice, taken back by a credit note, or removed by hand."""
 
-    amount: int
-    """In minor units of `currency` or `credit_unit`."""
+    credit_grant: CustomerCreditGrant
+    """The grant the credit left, as `GET /customers/{id_or_external_id}/credit-grants/{id}` reads it."""
 
-    applicable_product_ids: list[str]
-    """The products whose charges the grant pays; empty when it pays every product."""
+    customer: CustomerRef
 
-    applies_to: CreditAppliesTo
-    """What the grant pays: ALL any charge, USAGE only usage charges."""
-
-    credit_grant_id: CreditGrantId
-    """The grant the credit left."""
-
-    customer_id: CustomerId
-
-    ledger_entry_id: LedgerEntryId
-    """The credit ledger entry recording the movement."""
+    ledger_entry: LedgerEntry
+    """The movement, as `GET /customers/{id}/credit-ledger` lists it."""
 
     reason: str
-    """Why the credit moved, as shown on the ledger."""
+    """Why the credit left, as it was recorded."""
 
-    actor: Actor | None = None
-    """Who removed the credit by hand. Absent when an invoice, a credit note or a reversed
-    payment moved it."""
+    wallet: Wallet
+    """The wallet after the movement, as `GET /customers/{id}/wallets/{wallet}` reads it."""
 
-    credit_note_id: CreditNoteId | None = None
-    """The credit note that took the credit back."""
-
-    credit_unit: str | None = None
-    """The credit unit (its code) the amounts are in; absent for a currency."""
-
-    credit_unit_precision: int | None = None
-    """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
-
-    currency: str | None = None
-    """Absent when the amounts are in a credit unit."""
-
-    invoice_id: InvoiceId | None = None
-    """The invoice the credit was applied to."""
-
-    subscription_id: str | None = None
-    """The subscription the grant belongs to: it pays only that subscription's charges. Null when
-    it pays any of the customer's subscriptions."""
+    actor: EventActor | None = None
+    """Who removed it by hand."""

@@ -9,66 +9,101 @@ from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
     from .credit_note_id import CreditNoteId
+    from .credit_note_origin import CreditNoteOrigin
     from .credit_note_status import CreditNoteStatus
-    from .credit_type import CreditType
-    from .currency import Currency
-    from .customer_id import CustomerId
-    from .invoice_id import InvoiceId
-    from .invoice_line_item import InvoiceLineItem
-    from .plan_version_id import PlanVersionId
-    from .subscription_id import SubscriptionId
-    from .tax_breakdown_item import TaxBreakdownItem
+    from .credit_note_type import CreditNoteType
+    from .customer_ref import CustomerRef
+    from .document_customer import DocumentCustomer
+    from .document_files import DocumentFiles
+    from .document_line import DocumentLine
+    from .document_tax import DocumentTax
+    from .e_invoicing_status import EInvoicingStatus
+    from .invoice_ref import InvoiceRef
+    from .subscription_ref import SubscriptionRef
 
 
 @dataclasses.dataclass(kw_only=True)
 class CreditNote(BaseModel):
-    """The `CreditNote` object."""
+    """A credit note, its amounts in minor units of its currency and negative, as it gives back.
+    Lists carry what the note itself holds; `lines` are read on a single one."""
 
     created_at: datetime
+    """When it was created."""
 
-    credit_note_number: str
+    credited: int
+    """Of the total, what went to the customer's credit balance (positive)."""
 
-    credit_type: CreditType
+    currency: str
+    """ISO 4217, its invoice's."""
 
-    credited_amount_cents: int
+    custom_properties: dict[str, t.Any]
+    """Values of the tenant's credit note properties, by key."""
 
-    currency: Currency
+    customer: CustomerRef
+    """The customer credited."""
 
-    custom_properties: t.Any
-    """User-defined custom property values, keyed by definition `key`."""
+    customer_details: DocumentCustomer
+    """The customer as the note prints it."""
 
-    customer_id: CustomerId
+    debt_cancelled: int
+    """Of the total, the invoice's debt it cancelled (positive)."""
+
+    files: DocumentFiles
+    """Which of its files (PDF, e-invoice XML) are ready to download."""
 
     id: CreditNoteId
+    """The credit note's id."""
 
-    invoice_id: InvoiceId
+    invoice: InvoiceRef
+    """The invoice it credits: `GET /api/v2/invoices/{id}`."""
 
-    invoice_number: str
+    number: str
+    """Its number as printed."""
 
-    line_items: list[InvoiceLineItem]
+    origin: CreditNoteOrigin
+    """Who issued it, and why."""
 
-    refunded_amount_cents: int
+    refunded: int
+    """Of the total, what was refunded in money (positive)."""
 
     status: CreditNoteStatus
+    """Where it is."""
 
     subtotal: int
+    """Before tax."""
 
-    tax_amount: int
+    tax: int
+    """The tax given back."""
 
-    tax_breakdown: list[TaxBreakdownItem]
+    taxes: list[DocumentTax]
+    """Its tax, one entry per rate."""
 
     total: int
+    """`subtotal + tax`."""
+
+    type: CreditNoteType
+    """How the credited amount goes back to the customer."""
+
+    einvoicing_status: EInvoicingStatus | None = None
+    """Whether the structured e-invoice was produced; none when e-invoicing was off."""
 
     finalized_at: datetime | None = None
+    """When it was issued."""
+
+    lines: list[DocumentLine] | None = None
+    """Its lines, as issued; read on a single note, absent from lists."""
 
     memo: str | None = None
-
-    plan_version_id: PlanVersionId | None = None
+    """A note printed on it."""
 
     reason: str | None = None
+    """Why it was issued."""
 
-    subscription_id: SubscriptionId | None = None
+    subscription: SubscriptionRef | None = None
+    """The subscription its invoice bills; absent for a one-off invoice's."""
 
     updated_at: datetime | None = None
+    """When it last changed."""
 
     voided_at: datetime | None = None
+    """When it was voided."""

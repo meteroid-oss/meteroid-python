@@ -3,18 +3,19 @@
 
 from __future__ import annotations
 
-import functools
 import typing as t
 
 from .. import models as _models
 from ..models import (
     AddOn,
-    AddOnListResponse,
-    CreateAddOnRequest,
-    PriceId,
-    ProductFeeStructure,
-    ProductId,
-    UpdateAddOnRequest,
+    AddOnList,
+    Charge,
+    ChargePrice,
+    CreateAddOn,
+    EntitlementInput,
+    Order,
+    OrderLiteral,
+    UpdateAddOn,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -23,28 +24,24 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
-from .add_ons_entitlements import (
-    AddOnsEntitlements,
-    AddOnsEntitlementsWithRawResponse,
-    AsyncAddOnsEntitlements,
-    AsyncAddOnsEntitlementsWithRawResponse,
-)
 from .common import (
     ApiBaseAsync,
     ApiBaseSync,
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
 
 if t.TYPE_CHECKING:
     from ..models import (
-        ProductFeeStructureParam,
+        ChargeParam,
+        ChargePriceParam,
+        EntitlementInputParam,
     )
 
 
@@ -56,20 +53,13 @@ class AsyncAddOns(ApiBaseAsync):
         """These methods, returning an :class:`APIResponse` with the status and headers."""
         return AsyncAddOnsWithRawResponse(self)
 
-    @functools.cached_property
-    def entitlements(self) -> AsyncAddOnsEntitlements:
-        """The entitlements API."""
-        return AsyncAddOnsEntitlements(self._cfg, self._httpx_client)
-
     def list(
         self,
         *,
-        search: str | None = None,
-        currency: str | None = None,
         include_archived: bool | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -78,28 +68,29 @@ class AsyncAddOns(ApiBaseAsync):
     ) -> AsyncPaginator[AddOn, AsyncAddOnsListPage]:
         """List add-ons
 
-        :param include_archived: Include archived add-ons in the results (default: false)
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's add-ons newest first unless `order=asc`, paged by cursor, each with its charge and
+        what it grants. Archived ones are left out unless `include_archived`.
 
-        async def fetch(page_param: int | None) -> AddOnListResponse:
+        :param include_archived: Archived add-ons too.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> AddOnList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/addons",
+                    path="/api/v2/add-ons",
                     query_params=serialize_query_params(
                         {
-                            "search": search,
-                            "currency": currency,
                             "include_archived": include_archived,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -108,30 +99,27 @@ class AsyncAddOns(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, AddOnListResponse)
+            return decode_response(response, AddOnList)
 
-        paging = PagePaging[AddOnListResponse, AddOn](
+        paging = CursorPaging[AddOnList, AddOn](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return AsyncPaginator(lambda: AsyncAddOnsListPage._first(fetch, page, paging))
+        return AsyncPaginator(lambda: AsyncAddOnsListPage._first(fetch, after, paging))
 
     async def create(
         self,
         *,
+        charge: Charge | ChargeParam,
         name: str,
-        price_id: PriceId,
-        product_id: ProductId,
+        code: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        fee_structure: ProductFeeStructure
-        | ProductFeeStructureParam
-        | None
-        | Unset = UNSET,
-        max_instances_per_subscription: int | None | Unset = UNSET,
+        entitlements: t.Sequence[EntitlementInput | EntitlementInputParam]
+        | None = None,
+        max_instances: int | None | Unset = UNSET,
         self_serviceable: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -140,25 +128,39 @@ class AsyncAddOns(ApiBaseAsync):
     ) -> AddOn:
         """Create an add-on
 
-        :param fee_structure: How the add-on bills its product. When absent, as the charges its price or product is linked to bill it, else as its pricing tells (a rate, a one-time fee, a credit pack, seats of the quantity the product names); required when that stays ambiguous. An add-on charging per seat has one instance at most."""
+        A priced charge of an existing product, sold beside plans whose versions offer it. Its
+        prices are per currency and cadence, each `*` (an add-on has no options); a charge without a
+        quantity, a preset or a price is refused.
+
+        :param charge: A priced charge (a quantity or a preset, and a price at least): one price per currency and cadence, each `*`. How it bills never changes once created.
+        :param code: Unique per tenant, immutable; the name's slug when left out.
+        :param description: 4,096 characters at most.
+        :param entitlements: Its rows; `add` by default when it is bought several times or per seat, else `raise_to`.
+        :param max_instances: How many a subscription may hold, 1 or more; none: no limit. One charging per seat is held once.
+        :param name: 1 to 255 characters.
+        :param self_serviceable: Customers may add it themselves (portal, checkout); `false` when left out.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/addons",
+                path="/api/v2/add-ons",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreateAddOnRequest(
+                    CreateAddOn(
+                        charge=charge,
+                        code=code,
                         description=description,
-                        fee_structure=fee_structure,
-                        max_instances_per_subscription=max_instances_per_subscription,
+                        entitlements=entitlements,
+                        max_instances=max_instances,
                         name=name,
-                        price_id=price_id,
-                        product_id=product_id,
                         self_serviceable=self_serviceable,
                     ),
-                    CreateAddOnRequest,
+                    CreateAddOn,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -171,7 +173,7 @@ class AsyncAddOns(ApiBaseAsync):
 
     async def retrieve(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -179,16 +181,18 @@ class AsyncAddOns(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AddOn:
-        """Get add-on details"""
+        """Get an add-on
+
+        By id or code, archived or not, with its charge and what it grants."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/addons/{addon_id}",
+                path="/api/v2/add-ons/{id_or_code}",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -201,12 +205,15 @@ class AsyncAddOns(ApiBaseAsync):
 
     async def update(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
         description: str | None | Unset = UNSET,
-        max_instances_per_subscription: int | None | Unset = UNSET,
+        entitlements: t.Sequence[EntitlementInput | EntitlementInputParam]
+        | None
+        | Unset = UNSET,
+        max_instances: int | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        price_id: PriceId | None | Unset = UNSET,
+        prices: t.Sequence[ChargePrice | ChargePriceParam] | None | Unset = UNSET,
         self_serviceable: bool | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -214,26 +221,37 @@ class AsyncAddOns(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AddOn:
-        """Update an add-on"""
+        """Update an add-on
+
+        A JSON merge patch of its live fields; `prices` replaces every price of its charge. How the
+        charge bills its product is fixed once created.
+
+        :param description: 4,096 characters at most; `null` clears it.
+        :param entitlements: Replaces its rows: one sent the same keeps its id and history, one changed is succeeded, one left out is revoked; `[]` revokes them all.
+        :param max_instances: How many a subscription may hold, 1 or more; `null`: no limit.
+        :param name: 1 to 255 characters; it cannot be cleared.
+        :param prices: Replaces every price of the charge: one per currency and cadence, each `*`. Prices billing the add-on another way than it bills are refused (`not_expressible`).
+        :param self_serviceable: Customers may add it themselves (portal, checkout)."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/addons/{addon_id}",
+                path="/api/v2/add-ons/{id_or_code}",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    UpdateAddOnRequest(
+                    UpdateAddOn(
                         description=description,
-                        max_instances_per_subscription=max_instances_per_subscription,
+                        entitlements=entitlements,
+                        max_instances=max_instances,
                         name=name,
-                        price_id=price_id,
+                        prices=prices,
                         self_serviceable=self_serviceable,
                     ),
-                    UpdateAddOnRequest,
+                    UpdateAddOn,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -246,24 +264,32 @@ class AsyncAddOns(ApiBaseAsync):
 
     async def archive(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Archive an add-on"""
-        await self._request(
+    ) -> AddOn:
+        """Archive an add-on
+
+        No longer sold; the subscriptions holding it keep it.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/addons/{addon_id}/archive",
+                path="/api/v2/add-ons/{id_or_code}/archive",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -272,27 +298,36 @@ class AsyncAddOns(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, AddOn)
 
     async def unarchive(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Unarchive an add-on"""
-        await self._request(
+    ) -> AddOn:
+        """Unarchive an add-on
+
+        Sold again. Unarchiving a live add-on changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/addons/{addon_id}/unarchive",
+                path="/api/v2/add-ons/{id_or_code}/unarchive",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -301,24 +336,19 @@ class AsyncAddOns(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, AddOn)
 
 
 class AsyncAddOnsWithRawResponse:
     """The methods of :class:`AsyncAddOns`, returning an :class:`APIResponse`."""
 
     def __init__(self, resource: AsyncAddOns) -> None:
-        self._resource = resource
         self.list = async_to_raw_response_wrapper(resource.list)
         self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.update = async_to_raw_response_wrapper(resource.update)
         self.archive = async_to_raw_response_wrapper(resource.archive)
         self.unarchive = async_to_raw_response_wrapper(resource.unarchive)
-
-    @property
-    def entitlements(self) -> AsyncAddOnsEntitlementsWithRawResponse:
-        """The entitlements API."""
-        return AsyncAddOnsEntitlementsWithRawResponse(self._resource.entitlements)
 
 
 class AddOns(ApiBaseSync):
@@ -329,20 +359,13 @@ class AddOns(ApiBaseSync):
         """These methods, returning an :class:`APIResponse` with the status and headers."""
         return AddOnsWithRawResponse(self)
 
-    @functools.cached_property
-    def entitlements(self) -> AddOnsEntitlements:
-        """The entitlements API."""
-        return AddOnsEntitlements(self._cfg, self._httpx_client)
-
     def list(
         self,
         *,
-        search: str | None = None,
-        currency: str | None = None,
         include_archived: bool | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -351,28 +374,29 @@ class AddOns(ApiBaseSync):
     ) -> AddOnsListPage:
         """List add-ons
 
-        :param include_archived: Include archived add-ons in the results (default: false)
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's add-ons newest first unless `order=asc`, paged by cursor, each with its charge and
+        what it grants. Archived ones are left out unless `include_archived`.
 
-        def fetch(page_param: int | None) -> AddOnListResponse:
+        :param include_archived: Archived add-ons too.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> AddOnList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/addons",
+                    path="/api/v2/add-ons",
                     query_params=serialize_query_params(
                         {
-                            "search": search,
-                            "currency": currency,
                             "include_archived": include_archived,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -381,30 +405,27 @@ class AddOns(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, AddOnListResponse)
+            return decode_response(response, AddOnList)
 
-        paging = PagePaging[AddOnListResponse, AddOn](
+        paging = CursorPaging[AddOnList, AddOn](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return AddOnsListPage._first(fetch, page, paging)
+        return AddOnsListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
+        charge: Charge | ChargeParam,
         name: str,
-        price_id: PriceId,
-        product_id: ProductId,
+        code: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        fee_structure: ProductFeeStructure
-        | ProductFeeStructureParam
-        | None
-        | Unset = UNSET,
-        max_instances_per_subscription: int | None | Unset = UNSET,
+        entitlements: t.Sequence[EntitlementInput | EntitlementInputParam]
+        | None = None,
+        max_instances: int | None | Unset = UNSET,
         self_serviceable: bool | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -413,25 +434,39 @@ class AddOns(ApiBaseSync):
     ) -> AddOn:
         """Create an add-on
 
-        :param fee_structure: How the add-on bills its product. When absent, as the charges its price or product is linked to bill it, else as its pricing tells (a rate, a one-time fee, a credit pack, seats of the quantity the product names); required when that stays ambiguous. An add-on charging per seat has one instance at most."""
+        A priced charge of an existing product, sold beside plans whose versions offer it. Its
+        prices are per currency and cadence, each `*` (an add-on has no options); a charge without a
+        quantity, a preset or a price is refused.
+
+        :param charge: A priced charge (a quantity or a preset, and a price at least): one price per currency and cadence, each `*`. How it bills never changes once created.
+        :param code: Unique per tenant, immutable; the name's slug when left out.
+        :param description: 4,096 characters at most.
+        :param entitlements: Its rows; `add` by default when it is bought several times or per seat, else `raise_to`.
+        :param max_instances: How many a subscription may hold, 1 or more; none: no limit. One charging per seat is held once.
+        :param name: 1 to 255 characters.
+        :param self_serviceable: Customers may add it themselves (portal, checkout); `false` when left out.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/addons",
+                path="/api/v2/add-ons",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreateAddOnRequest(
+                    CreateAddOn(
+                        charge=charge,
+                        code=code,
                         description=description,
-                        fee_structure=fee_structure,
-                        max_instances_per_subscription=max_instances_per_subscription,
+                        entitlements=entitlements,
+                        max_instances=max_instances,
                         name=name,
-                        price_id=price_id,
-                        product_id=product_id,
                         self_serviceable=self_serviceable,
                     ),
-                    CreateAddOnRequest,
+                    CreateAddOn,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -444,7 +479,7 @@ class AddOns(ApiBaseSync):
 
     def retrieve(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -452,16 +487,18 @@ class AddOns(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AddOn:
-        """Get add-on details"""
+        """Get an add-on
+
+        By id or code, archived or not, with its charge and what it grants."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/addons/{addon_id}",
+                path="/api/v2/add-ons/{id_or_code}",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -474,12 +511,15 @@ class AddOns(ApiBaseSync):
 
     def update(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
         description: str | None | Unset = UNSET,
-        max_instances_per_subscription: int | None | Unset = UNSET,
+        entitlements: t.Sequence[EntitlementInput | EntitlementInputParam]
+        | None
+        | Unset = UNSET,
+        max_instances: int | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        price_id: PriceId | None | Unset = UNSET,
+        prices: t.Sequence[ChargePrice | ChargePriceParam] | None | Unset = UNSET,
         self_serviceable: bool | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -487,26 +527,37 @@ class AddOns(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AddOn:
-        """Update an add-on"""
+        """Update an add-on
+
+        A JSON merge patch of its live fields; `prices` replaces every price of its charge. How the
+        charge bills its product is fixed once created.
+
+        :param description: 4,096 characters at most; `null` clears it.
+        :param entitlements: Replaces its rows: one sent the same keeps its id and history, one changed is succeeded, one left out is revoked; `[]` revokes them all.
+        :param max_instances: How many a subscription may hold, 1 or more; `null`: no limit.
+        :param name: 1 to 255 characters; it cannot be cleared.
+        :param prices: Replaces every price of the charge: one per currency and cadence, each `*`. Prices billing the add-on another way than it bills are refused (`not_expressible`).
+        :param self_serviceable: Customers may add it themselves (portal, checkout)."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/addons/{addon_id}",
+                path="/api/v2/add-ons/{id_or_code}",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    UpdateAddOnRequest(
+                    UpdateAddOn(
                         description=description,
-                        max_instances_per_subscription=max_instances_per_subscription,
+                        entitlements=entitlements,
+                        max_instances=max_instances,
                         name=name,
-                        price_id=price_id,
+                        prices=prices,
                         self_serviceable=self_serviceable,
                     ),
-                    UpdateAddOnRequest,
+                    UpdateAddOn,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -519,24 +570,32 @@ class AddOns(ApiBaseSync):
 
     def archive(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Archive an add-on"""
-        self._request(
+    ) -> AddOn:
+        """Archive an add-on
+
+        No longer sold; the subscriptions holding it keep it.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/addons/{addon_id}/archive",
+                path="/api/v2/add-ons/{id_or_code}/archive",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -545,27 +604,36 @@ class AddOns(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, AddOn)
 
     def unarchive(
         self,
-        addon_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Unarchive an add-on"""
-        self._request(
+    ) -> AddOn:
+        """Unarchive an add-on
+
+        Sold again. Unarchiving a live add-on changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/addons/{addon_id}/unarchive",
+                path="/api/v2/add-ons/{id_or_code}/unarchive",
                 path_params={
-                    "addon_id": addon_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -574,21 +642,16 @@ class AddOns(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, AddOn)
 
 
 class AddOnsWithRawResponse:
     """The methods of :class:`AddOns`, returning an :class:`APIResponse`."""
 
     def __init__(self, resource: AddOns) -> None:
-        self._resource = resource
         self.list = to_raw_response_wrapper(resource.list)
         self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.update = to_raw_response_wrapper(resource.update)
         self.archive = to_raw_response_wrapper(resource.archive)
         self.unarchive = to_raw_response_wrapper(resource.unarchive)
-
-    @property
-    def entitlements(self) -> AddOnsEntitlementsWithRawResponse:
-        """The entitlements API."""
-        return AddOnsEntitlementsWithRawResponse(self._resource.entitlements)

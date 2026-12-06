@@ -8,43 +8,24 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
     from .event_id import EventId
-    from .event_type import EventType
+    from .wallet_balance_low_event_data import WalletBalanceLowEventData
 
 
 @dataclasses.dataclass(kw_only=True)
 class WalletBalanceLowEvent(BaseModel):
-    """The `WalletBalanceLowEvent` object."""
+    """The payload of `wallet.balance_low` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletBalanceLowEventData`."""
 
-    balance: int
-    """The balance when it fell below `threshold`, in minor units: the wallet's `balance`, all
-    its credit on account net of the unbilled usage it pays, including credit that belongs to
-    a subscription or is limited to usage or products. Sent once per crossing, for the lowest
-    threshold crossed; it re-arms once the balance is back at the threshold. Because that
-    credit counts here and not in `wallet.depleted`, a wallet can be depleted without this
-    event firing."""
+    api_version: str
+    """The version the payload is rendered at: the endpoint's `api_version` when the event was processed."""
 
-    customer_id: CustomerId
+    created_at: datetime
+    """When the event was recorded."""
 
-    threshold: int
-    """The low-balance threshold crossed, in the same minor units."""
+    data: WalletBalanceLowEventData
 
     id: EventId
+    """The event's id, also its `webhook-id` header: the same on every retry and to every endpoint."""
 
-    timestamp: datetime
-
-    type: EventType
-
-    credit_unit: str | None = None
-    """The credit unit (its code) the amounts are in; absent for a currency."""
-
-    credit_unit_precision: int | None = None
-    """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
-
-    currency: str | None = None
-    """Absent when the amounts are in a credit unit."""
-
-    shared_balance: int | None = None
-    """The part of `balance` that pays any charge of any subscription: what automatic top-ups
-    refill and `wallet.depleted` watches. Absent on events recorded before it was reported."""
+    type: t.Literal["wallet.balance_low"] = "wallet.balance_low"
+    """The event type, which tells the payloads of `WebhookEvent` apart."""

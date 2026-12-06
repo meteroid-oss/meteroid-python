@@ -9,19 +9,15 @@ from datetime import datetime
 
 from .. import models as _models
 from ..models import (
-    CreateCreditGrantRequest,
-    CreditAppliesTo,
-    CreditAppliesToLiteral,
-    CreditCostRequest,
-    CreditGrant,
-    CreditGrantListResponse,
-    CreditGrantStatus,
-    CreditGrantStatusLiteral,
-    CreditGrantType,
-    CreditGrantTypeLiteral,
-    Currency,
-    CurrencyLiteral,
-    ProductId,
+    AppliesTo,
+    AppliesToLiteral,
+    CostInput,
+    CreateCreditGrant,
+    CustomerCreditGrant,
+    CustomerCreditGrantList,
+    GrantStatus,
+    GrantType,
+    GrantTypeLiteral,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -30,8 +26,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -46,7 +41,7 @@ from .common import (
 
 if t.TYPE_CHECKING:
     from ..models import (
-        CreditCostRequestParam,
+        CostInputParam,
     )
 
 
@@ -60,53 +55,52 @@ class AsyncCreditsGrants(ApiBaseAsync):
 
     def list(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        currency: Currency | CurrencyLiteral | None = None,
+        currency: str | None = None,
         credit_unit: str | None = None,
-        status: CreditGrantStatus | CreditGrantStatusLiteral | None = None,
-        subscription_id: str | None = None,
-        usable_by_subscription_id: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        status: builtins.list[GrantStatus] | None = None,
+        subscription: str | None = None,
+        limit: int | None = None,
+        after: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> AsyncPaginator[CreditGrant, AsyncCreditsGrantsListPage]:
-        """List credit grants
+    ) -> AsyncPaginator[CustomerCreditGrant, AsyncCreditsGrantsListPage]:
+        """List a customer's credit grants
 
-        A customer's credit grants, newest first, in every currency and credit unit unless filtered.
+        Newest first, in every currency and credit unit unless filtered. Paged by cursor: a grant
+        recorded meanwhile is on the first page, and shifts none of the others.
 
-        :param currency: Only grants in this currency.
-        :param credit_unit: Only grants in this credit unit (its code); excludes `currency`.
-        :param subscription_id: Only the grants that belong to this subscription (`sub_…`); excludes `usable_by_subscription_id`.
-        :param usable_by_subscription_id: Only the credit this subscription (`sub_…`) can use: its own grants and the customer's grants that belong to no subscription. Excludes `subscription_id`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param currency: Only the grants in this currency (ISO 4217).
+        :param credit_unit: Only the grants in this credit unit (its code); excludes `currency`.
+        :param status: Only the grants in one of these statuses: repeat the parameter for several (`?status=pending&status=active`).
+        :param subscription: Only the grants that belong to this subscription, by id or external id.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`)."""
 
-        async def fetch(page_param: int | None) -> CreditGrantListResponse:
+        async def fetch(page_param: str | None) -> CustomerCreditGrantList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/customers/{id_or_alias}/credit-grants",
+                    path="/api/v2/customers/{id_or_external_id}/credit-grants",
                     path_params={
-                        "id_or_alias": id_or_alias,
+                        "id_or_external_id": id_or_external_id,
                     },
                     query_params=serialize_query_params(
                         {
                             "currency": currency,
                             "credit_unit": credit_unit,
                             "status": status,
-                            "subscription_id": subscription_id,
-                            "usable_by_subscription_id": usable_by_subscription_id,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "subscription": subscription,
+                            "limit": limit,
+                            "after": page_param,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -115,94 +109,89 @@ class AsyncCreditsGrants(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, CreditGrantListResponse)
+            return decode_response(response, CustomerCreditGrantList)
 
-        paging = PagePaging[CreditGrantListResponse, CreditGrant](
+        paging = CursorPaging[CustomerCreditGrantList, CustomerCreditGrant](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
         return AsyncPaginator(
-            lambda: AsyncCreditsGrantsListPage._first(fetch, page, paging)
+            lambda: AsyncCreditsGrantsListPage._first(fetch, after, paging)
         )
 
     async def create(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
         amount: int,
-        type: CreditGrantType | CreditGrantTypeLiteral,
+        type: GrantType | GrantTypeLiteral | str,
         idempotency_key: str,
-        applicable_product_ids: builtins.list[ProductId] | None | Unset = UNSET,
-        applies_to: CreditAppliesTo | CreditAppliesToLiteral | None = None,
-        cost: CreditCostRequest | CreditCostRequestParam | None | Unset = UNSET,
+        applies_to: AppliesTo | AppliesToLiteral | str | None = None,
+        cost: CostInput | CostInputParam | None | Unset = UNSET,
         credit_unit: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
+        currency: str | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
         priority: int | None | Unset = UNSET,
+        products: builtins.list[str] | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
         reference: str | None | Unset = UNSET,
-        subscription_id: str | None | Unset = UNSET,
+        subscription: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> CreditGrant:
-        """Create a credit grant
+    ) -> CustomerCreditGrant:
+        """Grant credit
 
-        Grants credit without charging or invoicing: PROMOTIONAL credit for free, or PAID credit the
-        customer paid for outside Meteroid ("Paid outside Meteroid"). A PAID currency grant whose
-        `cost` is below its `amount` is split into a PAID grant for the cost and a PROMOTIONAL bonus
-        grant for the rest, returned as `bonus_grant_id`; a `cost` above the `amount` is refused.
-        For a customer of a French invoicing entity, PAID credit that cost more than zero needs a
-        `reference` to the invoice or receipt of its payment. Sell credit through Meteroid with a
-        top-up.
+        Credit given (`promotional`), or paid for outside of Meteroid (`paid`), without charging or
+        invoicing. Credit pays usage from when it takes effect: usage of a period that ended before it,
+        back-billed later, stays due (back-billed fixed fees are paid). An `Idempotency-Key` is
+        required.
 
-        :param amount: Credit granted, in minor units of `currency`, or of `credit_unit` when set (e.g. 500000 is 5,000.00 credits of a unit with precision 2). Positive.
-        :param applicable_product_ids: Restricts the credit to charges of these products; absent applies to every product. Combined with `applies_to`. Not available for credit units.
-        :param applies_to: ALL pays any charge on an invoice; USAGE only usage charges.
-        :param cost: What the customer paid for the credit, net of tax. Required for PAID credit in a credit unit; defaults to zero for PROMOTIONAL credit and to `amount` for PAID currency credit. PAID currency credit cannot cost more than `amount`. When it costs less, the cost is granted as PAID credit and the rest as a separate PROMOTIONAL bonus grant with the same expiry, which applies before tax; PAID credit that cost nothing is granted as PROMOTIONAL.
-        :param credit_unit: Grants in this credit unit (its code) instead of a currency; excludes `currency`. Credit in a credit unit pays the usage priced in that unit, so `applies_to` must stay ALL.
-        :param currency: Defaults to the customer's currency.
-        :param expires_at: When unspent credit lapses; absent never expires.
-        :param priority: Lower values are drawn first among grants of the same type that pay the same charges; defaults to 100.
+        :param amount: Positive, in minor units of the currency, or of `credit_unit`.
+        :param applies_to: What the credit pays; `all` by default.
+        :param cost: Required for paid credit in a credit unit. Paid currency credit costing less than its amount is granted as paid for the cost and promotional for the rest (`bonus_grant`).
+        :param credit_unit: A credit unit (its code) instead of a currency; its credit pays any charge.
+        :param currency: The customer's currency when left out (and no `credit_unit`).
+        :param expires_at: Unspent credit lapses then; never when left out.
+        :param priority: 100 by default; lower is drawn first.
+        :param products: Only these products' charges, by code or id; every product when left out.
         :param reason: Shown on the credit ledger.
-        :param reference: Your own reference, e.g. a contract or support ticket. Required for PAID credit that cost more than zero when the customer's invoicing entity is in France: the number of the invoice or receipt for the payment, as French law requires a supporting document for every accounting entry. Refused with 400 when missing.
-        :param subscription_id: The customer's subscription (`sub_…`) the credit belongs to: it pays only that subscription's charges and lapses when the subscription ends. It must not have ended, and its currency must be the grant's. Absent pays any of the customer's subscriptions.
-        :param type: PROMOTIONAL gives credit for free (a goodwill or marketing grant). PAID records credit the customer paid for outside of Meteroid: nothing is charged or invoiced, and the grant is shown as "Paid outside Meteroid". Usage paid with PAID currency credit is taxed on the invoice that bills it, so do not charge tax on the external sale of currency credit, or the customer is taxed twice. Credit in a credit unit is the exception: its usage is billed in credits, untaxed, so tax its sale as you would any other. Use a top-up to sell credit through Meteroid.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param reference: Your own reference; required for paid credit costing more than zero when the customer's invoicing entity is French (the invoice or receipt of its payment).
+        :param subscription: The subscription it belongs to, by id or external id: it pays only that subscription's charges, and lapses when it ends.
+        :param type: `promotional` gives credit; `paid` records credit the customer paid for outside of Meteroid (nothing is charged nor invoiced). Sell credit with a top-up.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/credit-grants",
+                path="/api/v2/customers/{id_or_external_id}/credit-grants",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    CreateCreditGrantRequest(
+                    CreateCreditGrant(
                         amount=amount,
-                        applicable_product_ids=applicable_product_ids,
                         applies_to=applies_to,
                         cost=cost,
                         credit_unit=credit_unit,
                         currency=currency,
                         expires_at=expires_at,
                         priority=priority,
+                        products=products,
                         reason=reason,
                         reference=reference,
-                        subscription_id=subscription_id,
+                        subscription=subscription,
                         type=type,
                     ),
-                    CreateCreditGrantRequest,
+                    CreateCreditGrant,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -211,7 +200,41 @@ class AsyncCreditsGrants(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, CreditGrant)
+        return decode_response(response, CustomerCreditGrant)
+
+    async def retrieve(
+        self,
+        id_or_external_id: str,
+        id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CustomerCreditGrant:
+        """Get a customer's credit grant
+
+        As the customer's credit grants list it: what is left of it, its state now, what it pays."""
+        response = await self._request(
+            ApiRequest(
+                method="get",
+                path="/api/v2/customers/{id_or_external_id}/credit-grants/{id}",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                    "id": id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CustomerCreditGrant)
 
 
 class AsyncCreditsGrantsWithRawResponse:
@@ -220,6 +243,7 @@ class AsyncCreditsGrantsWithRawResponse:
     def __init__(self, resource: AsyncCreditsGrants) -> None:
         self.list = async_to_raw_response_wrapper(resource.list)
         self.create = async_to_raw_response_wrapper(resource.create)
+        self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
 
 
 class CreditsGrants(ApiBaseSync):
@@ -232,53 +256,52 @@ class CreditsGrants(ApiBaseSync):
 
     def list(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        currency: Currency | CurrencyLiteral | None = None,
+        currency: str | None = None,
         credit_unit: str | None = None,
-        status: CreditGrantStatus | CreditGrantStatusLiteral | None = None,
-        subscription_id: str | None = None,
-        usable_by_subscription_id: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        status: builtins.list[GrantStatus] | None = None,
+        subscription: str | None = None,
+        limit: int | None = None,
+        after: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> CreditsGrantsListPage:
-        """List credit grants
+        """List a customer's credit grants
 
-        A customer's credit grants, newest first, in every currency and credit unit unless filtered.
+        Newest first, in every currency and credit unit unless filtered. Paged by cursor: a grant
+        recorded meanwhile is on the first page, and shifts none of the others.
 
-        :param currency: Only grants in this currency.
-        :param credit_unit: Only grants in this credit unit (its code); excludes `currency`.
-        :param subscription_id: Only the grants that belong to this subscription (`sub_…`); excludes `usable_by_subscription_id`.
-        :param usable_by_subscription_id: Only the credit this subscription (`sub_…`) can use: its own grants and the customer's grants that belong to no subscription. Excludes `subscription_id`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param currency: Only the grants in this currency (ISO 4217).
+        :param credit_unit: Only the grants in this credit unit (its code); excludes `currency`.
+        :param status: Only the grants in one of these statuses: repeat the parameter for several (`?status=pending&status=active`).
+        :param subscription: Only the grants that belong to this subscription, by id or external id.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`)."""
 
-        def fetch(page_param: int | None) -> CreditGrantListResponse:
+        def fetch(page_param: str | None) -> CustomerCreditGrantList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/customers/{id_or_alias}/credit-grants",
+                    path="/api/v2/customers/{id_or_external_id}/credit-grants",
                     path_params={
-                        "id_or_alias": id_or_alias,
+                        "id_or_external_id": id_or_external_id,
                     },
                     query_params=serialize_query_params(
                         {
                             "currency": currency,
                             "credit_unit": credit_unit,
                             "status": status,
-                            "subscription_id": subscription_id,
-                            "usable_by_subscription_id": usable_by_subscription_id,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "subscription": subscription,
+                            "limit": limit,
+                            "after": page_param,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -287,92 +310,87 @@ class CreditsGrants(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, CreditGrantListResponse)
+            return decode_response(response, CustomerCreditGrantList)
 
-        paging = PagePaging[CreditGrantListResponse, CreditGrant](
+        paging = CursorPaging[CustomerCreditGrantList, CustomerCreditGrant](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return CreditsGrantsListPage._first(fetch, page, paging)
+        return CreditsGrantsListPage._first(fetch, after, paging)
 
     def create(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
         amount: int,
-        type: CreditGrantType | CreditGrantTypeLiteral,
+        type: GrantType | GrantTypeLiteral | str,
         idempotency_key: str,
-        applicable_product_ids: builtins.list[ProductId] | None | Unset = UNSET,
-        applies_to: CreditAppliesTo | CreditAppliesToLiteral | None = None,
-        cost: CreditCostRequest | CreditCostRequestParam | None | Unset = UNSET,
+        applies_to: AppliesTo | AppliesToLiteral | str | None = None,
+        cost: CostInput | CostInputParam | None | Unset = UNSET,
         credit_unit: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
+        currency: str | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
         priority: int | None | Unset = UNSET,
+        products: builtins.list[str] | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
         reference: str | None | Unset = UNSET,
-        subscription_id: str | None | Unset = UNSET,
+        subscription: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> CreditGrant:
-        """Create a credit grant
+    ) -> CustomerCreditGrant:
+        """Grant credit
 
-        Grants credit without charging or invoicing: PROMOTIONAL credit for free, or PAID credit the
-        customer paid for outside Meteroid ("Paid outside Meteroid"). A PAID currency grant whose
-        `cost` is below its `amount` is split into a PAID grant for the cost and a PROMOTIONAL bonus
-        grant for the rest, returned as `bonus_grant_id`; a `cost` above the `amount` is refused.
-        For a customer of a French invoicing entity, PAID credit that cost more than zero needs a
-        `reference` to the invoice or receipt of its payment. Sell credit through Meteroid with a
-        top-up.
+        Credit given (`promotional`), or paid for outside of Meteroid (`paid`), without charging or
+        invoicing. Credit pays usage from when it takes effect: usage of a period that ended before it,
+        back-billed later, stays due (back-billed fixed fees are paid). An `Idempotency-Key` is
+        required.
 
-        :param amount: Credit granted, in minor units of `currency`, or of `credit_unit` when set (e.g. 500000 is 5,000.00 credits of a unit with precision 2). Positive.
-        :param applicable_product_ids: Restricts the credit to charges of these products; absent applies to every product. Combined with `applies_to`. Not available for credit units.
-        :param applies_to: ALL pays any charge on an invoice; USAGE only usage charges.
-        :param cost: What the customer paid for the credit, net of tax. Required for PAID credit in a credit unit; defaults to zero for PROMOTIONAL credit and to `amount` for PAID currency credit. PAID currency credit cannot cost more than `amount`. When it costs less, the cost is granted as PAID credit and the rest as a separate PROMOTIONAL bonus grant with the same expiry, which applies before tax; PAID credit that cost nothing is granted as PROMOTIONAL.
-        :param credit_unit: Grants in this credit unit (its code) instead of a currency; excludes `currency`. Credit in a credit unit pays the usage priced in that unit, so `applies_to` must stay ALL.
-        :param currency: Defaults to the customer's currency.
-        :param expires_at: When unspent credit lapses; absent never expires.
-        :param priority: Lower values are drawn first among grants of the same type that pay the same charges; defaults to 100.
+        :param amount: Positive, in minor units of the currency, or of `credit_unit`.
+        :param applies_to: What the credit pays; `all` by default.
+        :param cost: Required for paid credit in a credit unit. Paid currency credit costing less than its amount is granted as paid for the cost and promotional for the rest (`bonus_grant`).
+        :param credit_unit: A credit unit (its code) instead of a currency; its credit pays any charge.
+        :param currency: The customer's currency when left out (and no `credit_unit`).
+        :param expires_at: Unspent credit lapses then; never when left out.
+        :param priority: 100 by default; lower is drawn first.
+        :param products: Only these products' charges, by code or id; every product when left out.
         :param reason: Shown on the credit ledger.
-        :param reference: Your own reference, e.g. a contract or support ticket. Required for PAID credit that cost more than zero when the customer's invoicing entity is in France: the number of the invoice or receipt for the payment, as French law requires a supporting document for every accounting entry. Refused with 400 when missing.
-        :param subscription_id: The customer's subscription (`sub_…`) the credit belongs to: it pays only that subscription's charges and lapses when the subscription ends. It must not have ended, and its currency must be the grant's. Absent pays any of the customer's subscriptions.
-        :param type: PROMOTIONAL gives credit for free (a goodwill or marketing grant). PAID records credit the customer paid for outside of Meteroid: nothing is charged or invoiced, and the grant is shown as "Paid outside Meteroid". Usage paid with PAID currency credit is taxed on the invoice that bills it, so do not charge tax on the external sale of currency credit, or the customer is taxed twice. Credit in a credit unit is the exception: its usage is billed in credits, untaxed, so tax its sale as you would any other. Use a top-up to sell credit through Meteroid.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param reference: Your own reference; required for paid credit costing more than zero when the customer's invoicing entity is French (the invoice or receipt of its payment).
+        :param subscription: The subscription it belongs to, by id or external id: it pays only that subscription's charges, and lapses when it ends.
+        :param type: `promotional` gives credit; `paid` records credit the customer paid for outside of Meteroid (nothing is charged nor invoiced). Sell credit with a top-up.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/credit-grants",
+                path="/api/v2/customers/{id_or_external_id}/credit-grants",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    CreateCreditGrantRequest(
+                    CreateCreditGrant(
                         amount=amount,
-                        applicable_product_ids=applicable_product_ids,
                         applies_to=applies_to,
                         cost=cost,
                         credit_unit=credit_unit,
                         currency=currency,
                         expires_at=expires_at,
                         priority=priority,
+                        products=products,
                         reason=reason,
                         reference=reference,
-                        subscription_id=subscription_id,
+                        subscription=subscription,
                         type=type,
                     ),
-                    CreateCreditGrantRequest,
+                    CreateCreditGrant,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -381,7 +399,41 @@ class CreditsGrants(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, CreditGrant)
+        return decode_response(response, CustomerCreditGrant)
+
+    def retrieve(
+        self,
+        id_or_external_id: str,
+        id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CustomerCreditGrant:
+        """Get a customer's credit grant
+
+        As the customer's credit grants list it: what is left of it, its state now, what it pays."""
+        response = self._request(
+            ApiRequest(
+                method="get",
+                path="/api/v2/customers/{id_or_external_id}/credit-grants/{id}",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                    "id": id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CustomerCreditGrant)
 
 
 class CreditsGrantsWithRawResponse:
@@ -390,3 +442,4 @@ class CreditsGrantsWithRawResponse:
     def __init__(self, resource: CreditsGrants) -> None:
         self.list = to_raw_response_wrapper(resource.list)
         self.create = to_raw_response_wrapper(resource.create)
+        self.retrieve = to_raw_response_wrapper(resource.retrieve)

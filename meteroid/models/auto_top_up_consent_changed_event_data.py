@@ -8,38 +8,34 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .actor import Actor
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
+    from .event_actor import EventActor
+    from .wallet import Wallet
 
 
 @dataclasses.dataclass(kw_only=True)
 class AutoTopUpConsentChangedEventData(BaseModel):
-    """The authorization of a wallet's automatic top-up was given, changed or withdrawn."""
+    """An automatic top-up was turned on or off, or its terms changed."""
 
-    actor: Actor
-    """Who gave, changed or withdrew the authorization."""
+    actor: EventActor
 
     changed_at: datetime
-    """When the authorization changed."""
 
     currency: str
-    """The wallet's currency (ISO 4217) or credit unit code."""
+    """The wallet's currency, or its credit unit's code."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
     enabled: bool
-    """Whether automatic top-up is authorized after this change."""
+
+    wallet: Wallet
+    """The wallet, with its automatic top-up as changed, as `GET
+    /customers/{id}/wallets/{wallet}` reads it."""
 
     configuration_revision: str | None = None
-    """Identifies the terms authorized now, without disclosing payment details; absent when
-    withdrawn."""
 
     consent_attested_at: datetime | None = None
-    """When that attestation was made."""
 
-    consent_attested_by: Actor | None = None
-    """Terms set by you rather than confirmed by the customer: who attested that the customer
-    agreed to automatic charges on them."""
+    consent_attested_by: EventActor | None = None
 
     previous_configuration_revision: str | None = None
-    """Identifies the terms authorized before the change; absent when none were."""

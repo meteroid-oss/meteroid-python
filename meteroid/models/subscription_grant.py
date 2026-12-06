@@ -1,26 +1,31 @@
 # this file is @generated
 from __future__ import annotations
 
-import dataclasses
 import typing as t
 
-from ..serialization import BaseModel
+from ..serialization import Discriminator, UnknownVariant
+from .subscription_add_on_grant import SubscriptionAddOnGrant
+from .subscription_credit_grant import SubscriptionCreditGrant
+from .subscription_discount_grant import SubscriptionDiscountGrant
+from .subscription_entitlement_grant import SubscriptionEntitlementGrant
 
-if t.TYPE_CHECKING:
-    from .entitlement_value import EntitlementValue
+SubscriptionGrant: t.TypeAlias = t.Annotated[
+    SubscriptionDiscountGrant
+    | SubscriptionCreditGrant
+    | SubscriptionEntitlementGrant
+    | SubscriptionAddOnGrant
+    | UnknownVariant,
+    Discriminator(
+        "type",
+        {
+            "discount": SubscriptionDiscountGrant,
+            "credit": SubscriptionCreditGrant,
+            "entitlement": SubscriptionEntitlementGrant,
+            "add_on": SubscriptionAddOnGrant,
+        },
+    ),
+]
+"""A grant of an offer applied to the subscription: what it gives (as its offer's grant), its
+dates there, where it came from and the row it wrote.
 
-
-@dataclasses.dataclass(kw_only=True)
-class SubscriptionGrant(BaseModel):
-    """What a subscription's own rows grant on a level another subscription decides: "grants 1k;
-    Pro on the customer decides 10k"."""
-
-    deciding_subscription_id: str
-
-    deciding_plan_name: str | None = None
-
-    deciding_resource_path: str | None = None
-    """The deciding subscription's resource (`site=s1`); absent for the customer's own."""
-
-    value: EntitlementValue | None = None
-    """Absent when the subscription includes the feature through its product alone."""
+Told apart by `type`; a variant this SDK version does not know is an `UnknownVariant`."""

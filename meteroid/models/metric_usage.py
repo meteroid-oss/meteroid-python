@@ -8,26 +8,37 @@ from decimal import Decimal
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .billable_metric_id import BillableMetricId
-    from .grouped_usage import GroupedUsage
-    from .usage_cost import UsageCost
+    from .metric_ref import MetricRef
+    from .usage_amount import UsageAmount
+    from .usage_group import UsageGroup
 
 
 @dataclasses.dataclass(kw_only=True)
 class MetricUsage(BaseModel):
-    """The `MetricUsage` object."""
+    """One metric's usage over the report's range."""
 
-    grouped_usage: list[GroupedUsage]
+    groups: list[UsageGroup]
+    """The usage by the values of the metric's dimensions."""
 
-    metric_code: str
+    metric: MetricRef
+    """The metric."""
 
-    metric_id: BillableMetricId
+    name: str
+    """The metric's name."""
 
-    metric_name: str
+    quantity: Decimal
+    """The usage, aggregated as the metric aggregates."""
 
-    total_value: Decimal
+    costs: list[UsageAmount] | None = None
+    """Beta, on a subscription's current period only: what the usage adds so far to its next
+    invoice, before discounts and credits; empty while it bills nothing (a free trial)."""
 
-    costs: list[UsageCost] | None = None
-    """Beta: what the metric's usage adds so far to the subscription's next invoice, before
-    discounts and credits, per currency or credit unit; empty while it bills nothing, as during
-    a free trial or once cancelled."""
+    projected_costs: list[UsageAmount] | None = None
+    """Beta: what `costs` would reach at that pace, each usage window priced whole as its invoice
+    prices it (tiers and volumes included). Usage priced in credit counts its credits: the
+    money billed once the wallet runs out is not projected."""
+
+    projected_quantity: Decimal | None = None
+    """Beta, on a subscription's current period only: `quantity` at its pace so far, at the
+    period's end. Sums and counts grow linearly; max, latest, mean and unique counts stay as
+    they are. Absent until an hour and 5% of every usage window have elapsed."""

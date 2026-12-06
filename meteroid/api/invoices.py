@@ -6,19 +6,23 @@ from __future__ import annotations
 import builtins
 import functools
 import typing as t
-from datetime import datetime
+from datetime import date, datetime
 
 from .. import models as _models
 from ..models import (
-    EInvoicingStatus,
-    EInvoicingStatusLiteral,
+    CreateInvoice,
     Invoice,
-    InvoiceCustomPropertiesRequest,
-    InvoiceListResponse,
+    InvoiceLineInput,
+    InvoiceList,
+    InvoicePaymentLink,
     InvoiceStatus,
-    RecordInvoicePaymentRequest,
-    SubscriptionId,
-    Transaction,
+    MarkPaid,
+    NewInvoiceStatus,
+    NewInvoiceStatusLiteral,
+    Order,
+    OrderLiteral,
+    PaymentStatus,
+    UpdateInvoice,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -27,8 +31,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from ._streaming import (
@@ -52,7 +55,9 @@ from .invoices_payments import (
 )
 
 if t.TYPE_CHECKING:
-    pass
+    from ..models import (
+        InvoiceLineInputParam,
+    )
 
 
 class AsyncInvoices(ApiBaseAsync):
@@ -71,45 +76,66 @@ class AsyncInvoices(ApiBaseAsync):
     def list(
         self,
         *,
-        customer_id: str | None = None,
-        subscription_id: SubscriptionId | None = None,
-        statuses: builtins.list[InvoiceStatus] | None = None,
-        einvoicing_status: EInvoicingStatus | EInvoicingStatusLiteral | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        customer: str | None = None,
+        subscription: str | None = None,
+        status: builtins.list[InvoiceStatus] | None = None,
+        payment_status: builtins.list[PaymentStatus] | None = None,
+        currency: str | None = None,
+        issued_after: datetime | None = None,
+        updated_after: datetime | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AsyncPaginator[Invoice, AsyncInvoicesListPage]:
-        """List invoices with optional filtering by customer, subscription, or status.
+        """List invoices
 
-        :param customer_id: Filter by customer ID or alias
-        :param einvoicing_status: Only invoices whose e-invoice was generated, or failed. Invoices from entities that had not opted in carry no status and match neither.
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `invoice_number`, `customer_name`, `amount`, `invoice_date`, `status`, `payment_status`. Direction: `asc` or `desc`. Default: `invoice_date.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's invoices, newest first unless `order=asc`, paged by cursor, without what is read
+        on a single one (lines, payments, credit notes). An invoice merged into a consolidated one is listed under
+        its subscription only.
 
-        async def fetch(page_param: int | None) -> InvoiceListResponse:
+        :param customer: Only this customer's: its id or external id.
+        :param subscription: Only this subscription's, by id or external id; with the consolidated invoices its drafts were merged into.
+        :param status: Only those in one of these statuses: repeat the parameter for several (`?status=draft&status=finalized`).
+        :param payment_status: Only those in one of these payment statuses; repeat the parameter for several.
+        :param currency: ISO 4217, like `EUR`.
+        :param issued_after: Only those finalized after this moment (RFC 3339).
+        :param updated_after: Only those whose `updated_at` is after this moment (RFC 3339): created or changed since, a draft's every edit included. A change can commit under a time earlier than one already read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+        :param created_after: Only those created after this moment (RFC 3339).
+        :param created_before: Only those created before this moment (RFC 3339).
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> InvoiceList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/invoices",
+                    path="/api/v2/invoices",
                     query_params=serialize_query_params(
                         {
-                            "customer_id": customer_id,
-                            "subscription_id": subscription_id,
-                            "statuses": statuses,
-                            "einvoicing_status": einvoicing_status,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "customer": customer,
+                            "subscription": subscription,
+                            "status": status,
+                            "payment_status": payment_status,
+                            "currency": currency,
+                            "issued_after": issued_after,
+                            "updated_after": updated_after,
+                            "created_after": created_after,
+                            "created_before": created_before,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -118,20 +144,89 @@ class AsyncInvoices(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, InvoiceListResponse)
+            return decode_response(response, InvoiceList)
 
-        paging = PagePaging[InvoiceListResponse, Invoice](
+        paging = CursorPaging[InvoiceList, Invoice](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return AsyncPaginator(lambda: AsyncInvoicesListPage._first(fetch, page, paging))
+        return AsyncPaginator(
+            lambda: AsyncInvoicesListPage._first(fetch, after, paging)
+        )
+
+    async def create(
+        self,
+        *,
+        customer: str,
+        lines: t.Sequence[InvoiceLineInput | InvoiceLineInputParam],
+        idempotency_key: str,
+        currency: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        due_date: date | None | Unset = UNSET,
+        invoice_date: date | None | Unset = UNSET,
+        memo: str | None | Unset = UNSET,
+        purchase_order: str | None | Unset = UNSET,
+        status: NewInvoiceStatus | NewInvoiceStatusLiteral | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Create a one-off invoice
+
+        An invoice written by hand to a customer, beside any subscription: its lines priced as
+        `quantity × unit_price`, each taxed at its `tax_rate`, totalled by the store as the dashboard's
+        editor prices them. A draft unless `status: finalized`, which issues it at once. An
+        `Idempotency-Key` is required: a retry never bills twice.
+
+        :param currency: ISO 4217; the customer's when left out.
+        :param custom_properties: Validated against the tenant's invoice custom property definitions.
+        :param customer: The customer's id or external id.
+        :param due_date: Its net terms from the day it is issued when left out.
+        :param invoice_date: Today when left out.
+        :param lines: One at least, each with its `name`, `quantity` and `unit_price` (no `id`).
+        :param memo: A note printed on the invoice.
+        :param purchase_order: The customer's purchase order number, printed on the invoice.
+        :param status: `draft` by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    CreateInvoice(
+                        currency=currency,
+                        custom_properties=custom_properties,
+                        customer=customer,
+                        due_date=due_date,
+                        invoice_date=invoice_date,
+                        lines=lines,
+                        memo=memo,
+                        purchase_order=purchase_order,
+                        status=status,
+                    ),
+                    CreateInvoice,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
 
     async def retrieve(
         self,
-        invoice_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -139,18 +234,20 @@ class AsyncInvoices(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Invoice:
-        """Get invoice
+        """Get an invoice
 
-        Retrieve a single invoice with its payment transactions."""
+        With its lines as they were billed (tiers, packages, dimension rates and levels as
+        sublines), its taxes, coupons, payments and credit notes. A draft reads as it would be issued
+        today."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/invoices/{invoice_id}",
+                path="/api/v2/invoices/{id}",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -161,38 +258,55 @@ class AsyncInvoices(ApiBaseAsync):
         )
         return decode_response(response, Invoice)
 
-    async def update_custom_properties(
+    async def update(
         self,
-        invoice_id: str,
+        id: str,
         *,
-        custom_properties: t.Any,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        due_date: date | None | Unset = UNSET,
+        lines: t.Sequence[InvoiceLineInput | InvoiceLineInputParam]
+        | None
+        | Unset = UNSET,
+        memo: str | None | Unset = UNSET,
+        purchase_order: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Invoice:
-        """Update invoice custom properties
+        """Update an invoice
 
-        Merge custom property values onto an invoice (send a key with `null` to remove it).
-        Values are validated against the tenant's `INVOICE` property definitions. Allowed at any
-        status — custom properties are external workflow metadata and stay editable after the invoice
-        is finalized."""
+        A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
+        purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
+        each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
+        from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
+        in credits.
+
+        :param custom_properties: Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's invoice custom property definitions.
+        :param due_date: A draft's; `null`: its net terms from the day it is issued.
+        :param lines: A draft's lines, all of them (a list replaces): a line kept is named by its `id`, a line left out is removed, a line without an `id` is added. The draft then finalizes from these lines as written, no longer priced again from the usage.
+        :param memo: A draft's; `null` clears it.
+        :param purchase_order: A draft's; `null` clears it."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/invoices/{invoice_id}/custom-properties",
+                path="/api/v2/invoices/{id}",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 json_body=to_json_value(
-                    InvoiceCustomPropertiesRequest(
+                    UpdateInvoice(
                         custom_properties=custom_properties,
+                        due_date=due_date,
+                        lines=lines,
+                        memo=memo,
+                        purchase_order=purchase_order,
                     ),
-                    InvoiceCustomPropertiesRequest,
+                    UpdateInvoice,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -203,9 +317,171 @@ class AsyncInvoices(ApiBaseAsync):
         )
         return decode_response(response, Invoice)
 
-    async def download(
+    async def finalize(
         self,
-        invoice_id: str,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Finalize a draft
+
+        Issues it now: priced a last time, numbered, dated, then sent and collected as its
+        subscription or customer says. Its PDF follows shortly (`files.pdf`).
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/finalize",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    async def mark_paid(
+        self,
+        id: str,
+        *,
+        paid_at: datetime | None | Unset = UNSET,
+        reference: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Mark an invoice paid
+
+        Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
+        is paid. A part of it is recorded with `POST …/payments`.
+
+        :param paid_at: When it was received, at most a day ahead; now when left out.
+        :param reference: The transfer's reference.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/mark-paid",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    MarkPaid(
+                        paid_at=paid_at,
+                        reference=reference,
+                    ),
+                    MarkPaid,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    async def mark_uncollectible(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Mark an invoice uncollectible
+
+        Writes off an issued invoice and stops its reminders. Marking it again changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/mark-uncollectible",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    async def create_payment_link(
+        self,
+        id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> InvoicePaymentLink:
+        """Issue a payment link
+
+        The hosted page where the customer pays an issued, unpaid invoice, as in its email and PDF.
+        Refused for a draft, void or written-off invoice (`invoice_not_finalized`), and for one
+        paid, carried forward or consolidated (`conflict`). Safe to retry: it returns the same link
+        while it lasts."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/payment-link",
+                path_params={
+                    "id": id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, InvoicePaymentLink)
+
+    async def download_pdf(
+        self,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -213,19 +489,19 @@ class AsyncInvoices(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AsyncBinaryResponse:
-        """Download invoice PDF
+        """Download an invoice's PDF
 
-        Download the PDF document for an invoice."""
+        `404` until it is generated, shortly after the invoice is issued: see `files.pdf`."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/invoices/{invoice_id}/download",
+                path="/api/v2/invoices/{id}/pdf",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -236,121 +512,75 @@ class AsyncInvoices(ApiBaseAsync):
         )
         return AsyncBinaryResponse(response)
 
-    async def mark_paid(
-        self,
-        invoice_id: str,
-        *,
-        amount: int,
-        idempotency_key: str,
-        paid_at: datetime | None | Unset = UNSET,
-        reference: str | None | Unset = UNSET,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> Transaction:
-        """Mark an invoice as paid
-
-        Record an external payment for the entire remaining balance of a finalized invoice. The amount
-        must match the remaining balance.
-
-        :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
-        :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
-        response = await self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/invoices/{invoice_id}/mark-paid",
-                path_params={
-                    "invoice_id": invoice_id,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
-                },
-                json_body=to_json_value(
-                    RecordInvoicePaymentRequest(
-                        amount=amount,
-                        paid_at=paid_at,
-                        reference=reference,
-                    ),
-                    RecordInvoicePaymentRequest,
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, Transaction)
-
-    async def mark_uncollectible(
-        self,
-        invoice_id: str,
-        *,
-        idempotency_key: str,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> None:
-        """Mark an invoice as uncollectible
-
-        Transition a finalized invoice to uncollectible and stop its payment reminders.
-
-        :param idempotency_key: Required; reuse it only to retry the same request"""
-        await self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/invoices/{invoice_id}/mark-uncollectible",
-                path_params={
-                    "invoice_id": invoice_id,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-
     async def refresh(
         self,
-        invoice_id: str,
+        id: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Invoice:
-        """Refresh invoice
+        """Refresh a draft
 
-        Recompute a draft invoice against current usage, credits, coupons and tax, and return it.
-        Drafts are also refreshed periodically in the background; use this to force it, e.g. after
-        ingesting late events. Rejected while a payment for the invoice is in progress or when the
-        invoice was merged into a consolidated parent."""
+        Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
+        also refreshed in the background; this forces it, after late events for instance). Refused
+        while a payment of it is in progress, or once it is merged into a consolidated invoice.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/invoices/{invoice_id}/refresh",
+                path="/api/v2/invoices/{id}/refresh",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    async def void(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Void an invoice
+
+        Cancels an issued invoice: nothing more is collected on it, and what it billed is given back
+        as the store voids it (credit it granted lapses).
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/void",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -363,7 +593,7 @@ class AsyncInvoices(ApiBaseAsync):
 
     async def download_xml(
         self,
-        invoice_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -371,20 +601,21 @@ class AsyncInvoices(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> AsyncBinaryResponse:
-        """Download invoice e-invoice XML
+        """Download an invoice's e-invoice
 
-        Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
-        Factur-X the same XML is also embedded in the PDF."""
+        The structured e-invoice (EN 16931 XML) issued with it; for Factur-X, the same XML is in the
+        PDF. `404` when e-invoicing is off or the invoice could not be issued as one: see
+        `einvoicing_status`."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/invoices/{invoice_id}/xml",
+                path="/api/v2/invoices/{id}/xml",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -402,16 +633,20 @@ class AsyncInvoicesWithRawResponse:
     def __init__(self, resource: AsyncInvoices) -> None:
         self._resource = resource
         self.list = async_to_raw_response_wrapper(resource.list)
+        self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
-        self.update_custom_properties = async_to_raw_response_wrapper(
-            resource.update_custom_properties
-        )
-        self.download = async_to_raw_response_wrapper(resource.download)
+        self.update = async_to_raw_response_wrapper(resource.update)
+        self.finalize = async_to_raw_response_wrapper(resource.finalize)
         self.mark_paid = async_to_raw_response_wrapper(resource.mark_paid)
         self.mark_uncollectible = async_to_raw_response_wrapper(
             resource.mark_uncollectible
         )
+        self.create_payment_link = async_to_raw_response_wrapper(
+            resource.create_payment_link
+        )
+        self.download_pdf = async_to_raw_response_wrapper(resource.download_pdf)
         self.refresh = async_to_raw_response_wrapper(resource.refresh)
+        self.void = async_to_raw_response_wrapper(resource.void)
         self.download_xml = async_to_raw_response_wrapper(resource.download_xml)
 
     @property
@@ -436,45 +671,66 @@ class Invoices(ApiBaseSync):
     def list(
         self,
         *,
-        customer_id: str | None = None,
-        subscription_id: SubscriptionId | None = None,
-        statuses: builtins.list[InvoiceStatus] | None = None,
-        einvoicing_status: EInvoicingStatus | EInvoicingStatusLiteral | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        customer: str | None = None,
+        subscription: str | None = None,
+        status: builtins.list[InvoiceStatus] | None = None,
+        payment_status: builtins.list[PaymentStatus] | None = None,
+        currency: str | None = None,
+        issued_after: datetime | None = None,
+        updated_after: datetime | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> InvoicesListPage:
-        """List invoices with optional filtering by customer, subscription, or status.
+        """List invoices
 
-        :param customer_id: Filter by customer ID or alias
-        :param einvoicing_status: Only invoices whose e-invoice was generated, or failed. Invoices from entities that had not opted in carry no status and match neither.
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `invoice_number`, `customer_name`, `amount`, `invoice_date`, `status`, `payment_status`. Direction: `asc` or `desc`. Default: `invoice_date.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's invoices, newest first unless `order=asc`, paged by cursor, without what is read
+        on a single one (lines, payments, credit notes). An invoice merged into a consolidated one is listed under
+        its subscription only.
 
-        def fetch(page_param: int | None) -> InvoiceListResponse:
+        :param customer: Only this customer's: its id or external id.
+        :param subscription: Only this subscription's, by id or external id; with the consolidated invoices its drafts were merged into.
+        :param status: Only those in one of these statuses: repeat the parameter for several (`?status=draft&status=finalized`).
+        :param payment_status: Only those in one of these payment statuses; repeat the parameter for several.
+        :param currency: ISO 4217, like `EUR`.
+        :param issued_after: Only those finalized after this moment (RFC 3339).
+        :param updated_after: Only those whose `updated_at` is after this moment (RFC 3339): created or changed since, a draft's every edit included. A change can commit under a time earlier than one already read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+        :param created_after: Only those created after this moment (RFC 3339).
+        :param created_before: Only those created before this moment (RFC 3339).
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> InvoiceList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/invoices",
+                    path="/api/v2/invoices",
                     query_params=serialize_query_params(
                         {
-                            "customer_id": customer_id,
-                            "subscription_id": subscription_id,
-                            "statuses": statuses,
-                            "einvoicing_status": einvoicing_status,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "customer": customer,
+                            "subscription": subscription,
+                            "status": status,
+                            "payment_status": payment_status,
+                            "currency": currency,
+                            "issued_after": issued_after,
+                            "updated_after": updated_after,
+                            "created_after": created_after,
+                            "created_before": created_before,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -483,20 +739,87 @@ class Invoices(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, InvoiceListResponse)
+            return decode_response(response, InvoiceList)
 
-        paging = PagePaging[InvoiceListResponse, Invoice](
+        paging = CursorPaging[InvoiceList, Invoice](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return InvoicesListPage._first(fetch, page, paging)
+        return InvoicesListPage._first(fetch, after, paging)
+
+    def create(
+        self,
+        *,
+        customer: str,
+        lines: t.Sequence[InvoiceLineInput | InvoiceLineInputParam],
+        idempotency_key: str,
+        currency: str | None | Unset = UNSET,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        due_date: date | None | Unset = UNSET,
+        invoice_date: date | None | Unset = UNSET,
+        memo: str | None | Unset = UNSET,
+        purchase_order: str | None | Unset = UNSET,
+        status: NewInvoiceStatus | NewInvoiceStatusLiteral | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Create a one-off invoice
+
+        An invoice written by hand to a customer, beside any subscription: its lines priced as
+        `quantity × unit_price`, each taxed at its `tax_rate`, totalled by the store as the dashboard's
+        editor prices them. A draft unless `status: finalized`, which issues it at once. An
+        `Idempotency-Key` is required: a retry never bills twice.
+
+        :param currency: ISO 4217; the customer's when left out.
+        :param custom_properties: Validated against the tenant's invoice custom property definitions.
+        :param customer: The customer's id or external id.
+        :param due_date: Its net terms from the day it is issued when left out.
+        :param invoice_date: Today when left out.
+        :param lines: One at least, each with its `name`, `quantity` and `unit_price` (no `id`).
+        :param memo: A note printed on the invoice.
+        :param purchase_order: The customer's purchase order number, printed on the invoice.
+        :param status: `draft` by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    CreateInvoice(
+                        currency=currency,
+                        custom_properties=custom_properties,
+                        customer=customer,
+                        due_date=due_date,
+                        invoice_date=invoice_date,
+                        lines=lines,
+                        memo=memo,
+                        purchase_order=purchase_order,
+                        status=status,
+                    ),
+                    CreateInvoice,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
 
     def retrieve(
         self,
-        invoice_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -504,18 +827,20 @@ class Invoices(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Invoice:
-        """Get invoice
+        """Get an invoice
 
-        Retrieve a single invoice with its payment transactions."""
+        With its lines as they were billed (tiers, packages, dimension rates and levels as
+        sublines), its taxes, coupons, payments and credit notes. A draft reads as it would be issued
+        today."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/invoices/{invoice_id}",
+                path="/api/v2/invoices/{id}",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -526,38 +851,55 @@ class Invoices(ApiBaseSync):
         )
         return decode_response(response, Invoice)
 
-    def update_custom_properties(
+    def update(
         self,
-        invoice_id: str,
+        id: str,
         *,
-        custom_properties: t.Any,
+        custom_properties: dict[str, t.Any] | None | Unset = UNSET,
+        due_date: date | None | Unset = UNSET,
+        lines: t.Sequence[InvoiceLineInput | InvoiceLineInputParam]
+        | None
+        | Unset = UNSET,
+        memo: str | None | Unset = UNSET,
+        purchase_order: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Invoice:
-        """Update invoice custom properties
+        """Update an invoice
 
-        Merge custom property values onto an invoice (send a key with `null` to remove it).
-        Values are validated against the tenant's `INVOICE` property definitions. Allowed at any
-        status — custom properties are external workflow metadata and stay editable after the invoice
-        is finalized."""
+        A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
+        purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
+        each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
+        from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
+        in credits.
+
+        :param custom_properties: Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's invoice custom property definitions.
+        :param due_date: A draft's; `null`: its net terms from the day it is issued.
+        :param lines: A draft's lines, all of them (a list replaces): a line kept is named by its `id`, a line left out is removed, a line without an `id` is added. The draft then finalizes from these lines as written, no longer priced again from the usage.
+        :param memo: A draft's; `null` clears it.
+        :param purchase_order: A draft's; `null` clears it."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/invoices/{invoice_id}/custom-properties",
+                path="/api/v2/invoices/{id}",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 json_body=to_json_value(
-                    InvoiceCustomPropertiesRequest(
+                    UpdateInvoice(
                         custom_properties=custom_properties,
+                        due_date=due_date,
+                        lines=lines,
+                        memo=memo,
+                        purchase_order=purchase_order,
                     ),
-                    InvoiceCustomPropertiesRequest,
+                    UpdateInvoice,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -568,9 +910,171 @@ class Invoices(ApiBaseSync):
         )
         return decode_response(response, Invoice)
 
-    def download(
+    def finalize(
         self,
-        invoice_id: str,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Finalize a draft
+
+        Issues it now: priced a last time, numbered, dated, then sent and collected as its
+        subscription or customer says. Its PDF follows shortly (`files.pdf`).
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/finalize",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    def mark_paid(
+        self,
+        id: str,
+        *,
+        paid_at: datetime | None | Unset = UNSET,
+        reference: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Mark an invoice paid
+
+        Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
+        is paid. A part of it is recorded with `POST …/payments`.
+
+        :param paid_at: When it was received, at most a day ahead; now when left out.
+        :param reference: The transfer's reference.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/mark-paid",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    MarkPaid(
+                        paid_at=paid_at,
+                        reference=reference,
+                    ),
+                    MarkPaid,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    def mark_uncollectible(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Mark an invoice uncollectible
+
+        Writes off an issued invoice and stops its reminders. Marking it again changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/mark-uncollectible",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    def create_payment_link(
+        self,
+        id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> InvoicePaymentLink:
+        """Issue a payment link
+
+        The hosted page where the customer pays an issued, unpaid invoice, as in its email and PDF.
+        Refused for a draft, void or written-off invoice (`invoice_not_finalized`), and for one
+        paid, carried forward or consolidated (`conflict`). Safe to retry: it returns the same link
+        while it lasts."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/payment-link",
+                path_params={
+                    "id": id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, InvoicePaymentLink)
+
+    def download_pdf(
+        self,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -578,19 +1082,19 @@ class Invoices(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> BinaryResponse:
-        """Download invoice PDF
+        """Download an invoice's PDF
 
-        Download the PDF document for an invoice."""
+        `404` until it is generated, shortly after the invoice is issued: see `files.pdf`."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/invoices/{invoice_id}/download",
+                path="/api/v2/invoices/{id}/pdf",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -601,121 +1105,75 @@ class Invoices(ApiBaseSync):
         )
         return BinaryResponse(response)
 
-    def mark_paid(
-        self,
-        invoice_id: str,
-        *,
-        amount: int,
-        idempotency_key: str,
-        paid_at: datetime | None | Unset = UNSET,
-        reference: str | None | Unset = UNSET,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> Transaction:
-        """Mark an invoice as paid
-
-        Record an external payment for the entire remaining balance of a finalized invoice. The amount
-        must match the remaining balance.
-
-        :param amount: The positive amount received, in minor units of the invoice currency (e.g. cents).
-        :param paid_at: When the payment was received, at most a day ahead. Defaults to the current time.
-        :param reference: Reference for the external payment, such as a bank transfer ID.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
-        response = self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/invoices/{invoice_id}/mark-paid",
-                path_params={
-                    "invoice_id": invoice_id,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
-                },
-                json_body=to_json_value(
-                    RecordInvoicePaymentRequest(
-                        amount=amount,
-                        paid_at=paid_at,
-                        reference=reference,
-                    ),
-                    RecordInvoicePaymentRequest,
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, Transaction)
-
-    def mark_uncollectible(
-        self,
-        invoice_id: str,
-        *,
-        idempotency_key: str,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> None:
-        """Mark an invoice as uncollectible
-
-        Transition a finalized invoice to uncollectible and stop its payment reminders.
-
-        :param idempotency_key: Required; reuse it only to retry the same request"""
-        self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/invoices/{invoice_id}/mark-uncollectible",
-                path_params={
-                    "invoice_id": invoice_id,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-
     def refresh(
         self,
-        invoice_id: str,
+        id: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Invoice:
-        """Refresh invoice
+        """Refresh a draft
 
-        Recompute a draft invoice against current usage, credits, coupons and tax, and return it.
-        Drafts are also refreshed periodically in the background; use this to force it, e.g. after
-        ingesting late events. Rejected while a payment for the invoice is in progress or when the
-        invoice was merged into a consolidated parent."""
+        Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
+        also refreshed in the background; this forces it, after late events for instance). Refused
+        while a payment of it is in progress, or once it is merged into a consolidated invoice.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/invoices/{invoice_id}/refresh",
+                path="/api/v2/invoices/{id}/refresh",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, Invoice)
+
+    def void(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> Invoice:
+        """Void an invoice
+
+        Cancels an issued invoice: nothing more is collected on it, and what it billed is given back
+        as the store voids it (credit it granted lapses).
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/invoices/{id}/void",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -728,7 +1186,7 @@ class Invoices(ApiBaseSync):
 
     def download_xml(
         self,
-        invoice_id: str,
+        id: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -736,20 +1194,21 @@ class Invoices(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> BinaryResponse:
-        """Download invoice e-invoice XML
+        """Download an invoice's e-invoice
 
-        Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
-        Factur-X the same XML is also embedded in the PDF."""
+        The structured e-invoice (EN 16931 XML) issued with it; for Factur-X, the same XML is in the
+        PDF. `404` when e-invoicing is off or the invoice could not be issued as one: see
+        `einvoicing_status`."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/invoices/{invoice_id}/xml",
+                path="/api/v2/invoices/{id}/xml",
                 path_params={
-                    "invoice_id": invoice_id,
+                    "id": id,
                 },
                 binary=True,
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -767,14 +1226,16 @@ class InvoicesWithRawResponse:
     def __init__(self, resource: Invoices) -> None:
         self._resource = resource
         self.list = to_raw_response_wrapper(resource.list)
+        self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
-        self.update_custom_properties = to_raw_response_wrapper(
-            resource.update_custom_properties
-        )
-        self.download = to_raw_response_wrapper(resource.download)
+        self.update = to_raw_response_wrapper(resource.update)
+        self.finalize = to_raw_response_wrapper(resource.finalize)
         self.mark_paid = to_raw_response_wrapper(resource.mark_paid)
         self.mark_uncollectible = to_raw_response_wrapper(resource.mark_uncollectible)
+        self.create_payment_link = to_raw_response_wrapper(resource.create_payment_link)
+        self.download_pdf = to_raw_response_wrapper(resource.download_pdf)
         self.refresh = to_raw_response_wrapper(resource.refresh)
+        self.void = to_raw_response_wrapper(resource.void)
         self.download_xml = to_raw_response_wrapper(resource.download_xml)
 
     @property

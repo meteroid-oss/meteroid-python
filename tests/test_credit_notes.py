@@ -2,7 +2,7 @@
 # ruff: noqa: I001  (where the package sorts depends on whether it is generated yet)
 import unittest
 
-from meteroid.models import CreditNoteCustomPropertiesRequest
+from meteroid.models import UpdateCreditNote
 
 from perseid_mock import call, decode, mock
 
@@ -12,46 +12,37 @@ class CreditNotesTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","credit_note_number":"sample","credit_type":"DEBT_CANCELLATION","credited_amount_cents":9007199254740993,"currency":"TMT","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_id":"customer_id_78","id":"credit_note_id_47","invoice_id":"invoice_id_67","invoice_number":"sample","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"1999-12-31","sub_line_items":[{"id":"sample","name":"sample","quantity":"-0.000123","total":9007199254740993,"unit_price":"12345.6789"}],"tax_rate":"-0.000123"}],"refunded_amount_cents":9007199254740993,"status":"DRAFT","subtotal":-9007199254740993,"tax_amount":9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":-9007199254740993,"tax_rate":"-0.000123","taxable_amount":-9007199254740993}],"total":-9007199254740993}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+            '{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","credited":-9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_40","name":"sample"},"customer_details":{"id":"customer_id_92","name":"sample"},"debt_cancelled":9007199254740993,"files":{"pdf":false,"xml":true},"id":"credit_note_id_39","invoice":{"id":"invoice_id_37","number":"sample"},"number":"sample","origin":"plan_change","refunded":-9007199254740993,"status":"draft","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":-9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"refund"}],"has_more":true,"next_cursor":"sample"}',
         )
         call(client.credit_notes.list)
-        self.assertEqual(requests, ["GET /api/v1/credit-notes"])
+        self.assertEqual(requests, ["GET /api/v2/credit-notes"])
 
     def test_retrieve(self) -> None:
         client, requests = mock(
             200,
             "application/json",
-            '{"created_at":"2023-12-31T23:59:59.999-05:30","credit_note_number":"sample","credit_type":"REFUND","credited_amount_cents":9007199254740993,"currency":"MMK","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_id":"customer_id_13","id":"credit_note_id_99","invoice_id":"invoice_id_90","invoice_number":"sample","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"1999-12-31","sub_line_items":[{"id":"sample","name":"sample","quantity":"-0.000123","total":9007199254740993,"unit_price":"12345.6789"}],"tax_rate":"12345.6789"}],"refunded_amount_cents":-9007199254740993,"status":"DRAFT","subtotal":9007199254740993,"tax_amount":9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":9007199254740993,"tax_rate":"12345.6789","taxable_amount":9007199254740993}],"total":-9007199254740993}',
+            '{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"draft","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"credit_to_balance"}',
         )
-        call(client.credit_notes.retrieve, "credit_note_id")
-        self.assertEqual(requests, ["GET /api/v1/credit-notes/credit_note_id"])
+        call(client.credit_notes.retrieve, "id")
+        self.assertEqual(requests, ["GET /api/v2/credit-notes/id"])
 
-    def test_update_custom_properties(self) -> None:
+    def test_update(self) -> None:
         client, requests = mock(
             200,
             "application/json",
-            '{"created_at":"2023-12-31T23:59:59.999-05:30","credit_note_number":"sample","credit_type":"REFUND","credited_amount_cents":9007199254740993,"currency":"MMK","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_id":"customer_id_13","id":"credit_note_id_99","invoice_id":"invoice_id_90","invoice_number":"sample","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"1999-12-31","sub_line_items":[{"id":"sample","name":"sample","quantity":"-0.000123","total":9007199254740993,"unit_price":"12345.6789"}],"tax_rate":"12345.6789"}],"refunded_amount_cents":-9007199254740993,"status":"DRAFT","subtotal":9007199254740993,"tax_amount":9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":9007199254740993,"tax_rate":"12345.6789","taxable_amount":9007199254740993}],"total":-9007199254740993}',
+            '{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"draft","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"credit_to_balance"}',
         )
-        call(
-            client.credit_notes.update_custom_properties,
-            "credit_note_id",
-            body=decode(
-                CreditNoteCustomPropertiesRequest,
-                '{"custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}}',
-            ),
-        )
-        self.assertEqual(
-            requests, ["PATCH /api/v1/credit-notes/credit_note_id/custom-properties"]
-        )
+        call(client.credit_notes.update, "id", body=decode(UpdateCreditNote, "{}"))
+        self.assertEqual(requests, ["PATCH /api/v2/credit-notes/id"])
 
-    def test_download(self) -> None:
+    def test_download_pdf(self) -> None:
         client, requests = mock(200, "application/octet-stream", "sample")
-        with call(client.credit_notes.download, "credit_note_id") as response:
+        with call(client.credit_notes.download_pdf, "id") as response:
             self.assertEqual(response.read(), b"sample")
-        self.assertEqual(requests, ["GET /api/v1/credit-notes/credit_note_id/download"])
+        self.assertEqual(requests, ["GET /api/v2/credit-notes/id/pdf"])
 
     def test_download_xml(self) -> None:
         client, requests = mock(200, "application/octet-stream", "sample")
-        with call(client.credit_notes.download_xml, "credit_note_id") as response:
+        with call(client.credit_notes.download_xml, "id") as response:
             self.assertEqual(response.read(), b"sample")
-        self.assertEqual(requests, ["GET /api/v1/credit-notes/credit_note_id/xml"])
+        self.assertEqual(requests, ["GET /api/v2/credit-notes/id/xml"])

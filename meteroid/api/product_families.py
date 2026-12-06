@@ -7,9 +7,12 @@ import typing as t
 
 from .. import models as _models
 from ..models import (
+    CreateProductFamily,
+    Order,
+    OrderLiteral,
     ProductFamily,
-    ProductFamilyCreateRequest,
-    ProductFamilyListResponse,
+    ProductFamilyList,
+    UpdateProductFamily,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -18,8 +21,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -28,6 +30,7 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
 
@@ -46,10 +49,10 @@ class AsyncProductFamilies(ApiBaseAsync):
     def list(
         self,
         *,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
-        search: str | None = None,
+        include_archived: bool | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -58,25 +61,29 @@ class AsyncProductFamilies(ApiBaseAsync):
     ) -> AsyncPaginator[ProductFamily, AsyncProductFamiliesListPage]:
         """List product families
 
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's product families newest first unless `order=asc`, paged by cursor. Archived ones
+        are left out unless `include_archived`.
 
-        async def fetch(page_param: int | None) -> ProductFamilyListResponse:
+        :param include_archived: Archived families too.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> ProductFamilyList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/product_families",
+                    path="/api/v2/product-families",
                     query_params=serialize_query_params(
                         {
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
-                            "search": search,
+                            "include_archived": include_archived,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -85,42 +92,52 @@ class AsyncProductFamilies(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, ProductFamilyListResponse)
+            return decode_response(response, ProductFamilyList)
 
-        paging = PagePaging[ProductFamilyListResponse, ProductFamily](
+        paging = CursorPaging[ProductFamilyList, ProductFamily](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
         return AsyncPaginator(
-            lambda: AsyncProductFamiliesListPage._first(fetch, page, paging)
+            lambda: AsyncProductFamiliesListPage._first(fetch, after, paging)
         )
 
     async def create(
         self,
         *,
         name: str,
+        code: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> ProductFamily:
-        """Create product family"""
+        """Create a product family
+
+        A new product line, live, taking products, plans and metrics.
+
+        :param code: Unique per tenant, immutable; the name's slug when left out.
+        :param name: 1 to 255 characters.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/product_families",
+                path="/api/v2/product-families",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    ProductFamilyCreateRequest(
+                    CreateProductFamily(
+                        code=code,
                         name=name,
                     ),
-                    ProductFamilyCreateRequest,
+                    CreateProductFamily,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -133,7 +150,7 @@ class AsyncProductFamilies(ApiBaseAsync):
 
     async def retrieve(
         self,
-        id_or_alias: str,
+        id_or_code: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -141,18 +158,136 @@ class AsyncProductFamilies(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> ProductFamily:
-        """Get product family
+        """Get a product family
 
-        Retrieve a single product family by ID or alias."""
+        By id or code, archived or not."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/product_families/{id_or_alias}",
+                path="/api/v2/product-families/{id_or_code}",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, ProductFamily)
+
+    async def update(
+        self,
+        id_or_code: str,
+        *,
+        name: str | None | Unset = UNSET,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> ProductFamily:
+        """Update a product family
+
+        A JSON merge patch of its name; the code never changes.
+
+        :param name: 1 to 255 characters; left out, unchanged."""
+        response = await self._request(
+            ApiRequest(
+                method="patch",
+                path="/api/v2/product-families/{id_or_code}",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                json_body=to_json_value(
+                    UpdateProductFamily(
+                        name=name,
+                    ),
+                    UpdateProductFamily,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, ProductFamily)
+
+    async def archive(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> ProductFamily:
+        """Archive a product family
+
+        Off the catalog for new products, plans and metrics; what is in it keeps selling and
+        billing, and its pricing page is still read.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/product-families/{id_or_code}/archive",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, ProductFamily)
+
+    async def unarchive(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> ProductFamily:
+        """Unarchive a product family
+
+        It takes new products, plans and metrics again. Unarchiving a live family changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/product-families/{id_or_code}/unarchive",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -171,6 +306,9 @@ class AsyncProductFamiliesWithRawResponse:
         self.list = async_to_raw_response_wrapper(resource.list)
         self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
+        self.update = async_to_raw_response_wrapper(resource.update)
+        self.archive = async_to_raw_response_wrapper(resource.archive)
+        self.unarchive = async_to_raw_response_wrapper(resource.unarchive)
 
 
 class ProductFamilies(ApiBaseSync):
@@ -184,10 +322,10 @@ class ProductFamilies(ApiBaseSync):
     def list(
         self,
         *,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
-        search: str | None = None,
+        include_archived: bool | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -196,25 +334,29 @@ class ProductFamilies(ApiBaseSync):
     ) -> ProductFamiliesListPage:
         """List product families
 
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's product families newest first unless `order=asc`, paged by cursor. Archived ones
+        are left out unless `include_archived`.
 
-        def fetch(page_param: int | None) -> ProductFamilyListResponse:
+        :param include_archived: Archived families too.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> ProductFamilyList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/product_families",
+                    path="/api/v2/product-families",
                     query_params=serialize_query_params(
                         {
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
-                            "search": search,
+                            "include_archived": include_archived,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -223,40 +365,50 @@ class ProductFamilies(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, ProductFamilyListResponse)
+            return decode_response(response, ProductFamilyList)
 
-        paging = PagePaging[ProductFamilyListResponse, ProductFamily](
+        paging = CursorPaging[ProductFamilyList, ProductFamily](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return ProductFamiliesListPage._first(fetch, page, paging)
+        return ProductFamiliesListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
         name: str,
+        code: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> ProductFamily:
-        """Create product family"""
+        """Create a product family
+
+        A new product line, live, taking products, plans and metrics.
+
+        :param code: Unique per tenant, immutable; the name's slug when left out.
+        :param name: 1 to 255 characters.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/product_families",
+                path="/api/v2/product-families",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    ProductFamilyCreateRequest(
+                    CreateProductFamily(
+                        code=code,
                         name=name,
                     ),
-                    ProductFamilyCreateRequest,
+                    CreateProductFamily,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -269,7 +421,7 @@ class ProductFamilies(ApiBaseSync):
 
     def retrieve(
         self,
-        id_or_alias: str,
+        id_or_code: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -277,18 +429,136 @@ class ProductFamilies(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> ProductFamily:
-        """Get product family
+        """Get a product family
 
-        Retrieve a single product family by ID or alias."""
+        By id or code, archived or not."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/product_families/{id_or_alias}",
+                path="/api/v2/product-families/{id_or_code}",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, ProductFamily)
+
+    def update(
+        self,
+        id_or_code: str,
+        *,
+        name: str | None | Unset = UNSET,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> ProductFamily:
+        """Update a product family
+
+        A JSON merge patch of its name; the code never changes.
+
+        :param name: 1 to 255 characters; left out, unchanged."""
+        response = self._request(
+            ApiRequest(
+                method="patch",
+                path="/api/v2/product-families/{id_or_code}",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                json_body=to_json_value(
+                    UpdateProductFamily(
+                        name=name,
+                    ),
+                    UpdateProductFamily,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, ProductFamily)
+
+    def archive(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> ProductFamily:
+        """Archive a product family
+
+        Off the catalog for new products, plans and metrics; what is in it keeps selling and
+        billing, and its pricing page is still read.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/product-families/{id_or_code}/archive",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, ProductFamily)
+
+    def unarchive(
+        self,
+        id_or_code: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> ProductFamily:
+        """Unarchive a product family
+
+        It takes new products, plans and metrics again. Unarchiving a live family changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/product-families/{id_or_code}/unarchive",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -307,3 +577,6 @@ class ProductFamiliesWithRawResponse:
         self.list = to_raw_response_wrapper(resource.list)
         self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
+        self.update = to_raw_response_wrapper(resource.update)
+        self.archive = to_raw_response_wrapper(resource.archive)
+        self.unarchive = to_raw_response_wrapper(resource.unarchive)

@@ -7,13 +7,13 @@ the same resources, returning the HTTP response. Every method also takes the key
 `extra_headers`, `extra_query`, `extra_body`, `timeout` and `max_retries` for that call; `=...`
 marks optional keyword arguments. Models are in [`meteroid/models`](meteroid/models).
 A list method returns its first page, such as a `AddOnsListPage`: a subclass of the response
-model (`AddOnListResponse`) with the paging members `items`, `has_next_page()`, `get_next_page()`,
+model (`AddOnList`) with the paging members `items`, `has_next_page()`, `get_next_page()`,
 `iter_pages()` and `body`, which iterates every item. The page classes are in `meteroid.api`.
 A method answering a file returns a `BinaryResponse` (`AsyncBinaryResponse`), its body unread:
 `read()` gives the bytes, `iter_bytes()` the chunks as they arrive and `write_to_file(path)`
 streams them to disk. Use it in a `with` block when the body may be left unread.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -21,31 +21,61 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.add_ons.list(*, search=..., currency=..., include_archived=..., order_by=..., page=..., per_page=...) -> AddOnsListPage` | `GET /api/v1/addons` | [`AddOnListResponse`](meteroid/models/add_on_list_response.py) pages of [`AddOn`](meteroid/models/add_on.py) |
-| `client.add_ons.create(*, name: str, price_id: PriceId, product_id: ProductId, description=..., fee_structure=..., max_instances_per_subscription=..., self_serviceable=...) -> AddOn` | `POST /api/v1/addons` | [`AddOn`](meteroid/models/add_on.py) |
-| `client.add_ons.retrieve(addon_id: str) -> AddOn` | `GET /api/v1/addons/{addon_id}` | [`AddOn`](meteroid/models/add_on.py) |
-| `client.add_ons.update(addon_id: str, *, description=..., max_instances_per_subscription=..., name=..., price_id=..., self_serviceable=...) -> AddOn` | `PATCH /api/v1/addons/{addon_id}` | [`AddOn`](meteroid/models/add_on.py) |
-| `client.add_ons.archive(addon_id: str) -> None` | `POST /api/v1/addons/{addon_id}/archive` | nothing |
-| `client.add_ons.unarchive(addon_id: str) -> None` | `POST /api/v1/addons/{addon_id}/unarchive` | nothing |
+| `client.add_ons.list(*, include_archived=..., limit=..., after=..., order=...) -> AddOnsListPage` | `GET /api/v2/add-ons` | [`AddOnList`](meteroid/models/add_on_list.py) pages of [`AddOn`](meteroid/models/add_on.py) |
+| `client.add_ons.create(*, charge: Charge, name: str, code=..., description=..., entitlements=..., max_instances=..., self_serviceable=..., idempotency_key=...) -> AddOn` | `POST /api/v2/add-ons` | [`AddOn`](meteroid/models/add_on.py) |
+| `client.add_ons.retrieve(id_or_code: str) -> AddOn` | `GET /api/v2/add-ons/{id_or_code}` | [`AddOn`](meteroid/models/add_on.py) |
+| `client.add_ons.update(id_or_code: str, *, description=..., entitlements=..., max_instances=..., name=..., prices=..., self_serviceable=...) -> AddOn` | `PATCH /api/v2/add-ons/{id_or_code}` | [`AddOn`](meteroid/models/add_on.py) |
+| `client.add_ons.archive(id_or_code: str, *, idempotency_key=...) -> AddOn` | `POST /api/v2/add-ons/{id_or_code}/archive` | [`AddOn`](meteroid/models/add_on.py) |
+| `client.add_ons.unarchive(id_or_code: str, *, idempotency_key=...) -> AddOn` | `POST /api/v2/add-ons/{id_or_code}/unarchive` | [`AddOn`](meteroid/models/add_on.py) |
 
-### Add ons entitlements
+## Adoption
 
-[`client.add_ons.entitlements`](meteroid/api/add_ons_entitlements.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.add_ons.entitlements.list(addon_id: str) -> ResolvedEntitlementListResponse` | `GET /api/v1/addons/{addon_id}/entitlements` | [`ResolvedEntitlementListResponse`](meteroid/models/resolved_entitlement_list_response.py) |
-| `client.add_ons.entitlements.create(addon_id: str, *, entitlements: list[EntitlementSpecRequest]) -> EntitlementListResponse` | `POST /api/v1/addons/{addon_id}/entitlements` | [`EntitlementListResponse`](meteroid/models/entitlement_list_response.py) |
-
-## Batch jobs
-
-[`client.batch_jobs`](meteroid/api/batch_jobs.py)
+[`client.adoption`](meteroid/api/adoption.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.batch_jobs.list(*, job_type=..., status=..., page=..., per_page=...) -> BatchJobsListPage` | `GET /api/v1/batch-jobs` | [`BatchJobListResponse`](meteroid/models/batch_job_list_response.py) pages of [`BatchJobResponse`](meteroid/models/batch_job_response.py) |
-| `client.batch_jobs.retrieve(batch_job_id: str) -> BatchJobDetailResponse` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](meteroid/models/batch_job_detail_response.py) |
-| `client.batch_jobs.list_failures(batch_job_id: str, *, chunk_id=..., limit=..., offset=...) -> BatchJobsListFailuresPage` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](meteroid/models/batch_job_failures_response.py) pages of [`BatchJobItemFailureResponse`](meteroid/models/batch_job_item_failure_response.py) |
+| `client.adoption.list_accounts(*, status=..., reason=..., created_within_days=..., motion=..., source=..., campaign=..., plan=..., owner=..., search=..., sort=..., limit=..., after=...) -> AdoptionListAccountsPage` | `GET /api/v2/adoption/accounts` | [`AdoptionAccountList`](meteroid/models/adoption_account_list.py) pages of [`AdoptionAccount`](meteroid/models/adoption_account.py) |
+| `client.adoption.retrieve(id_or_external_id: str) -> CustomerAdoption` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](meteroid/models/customer_adoption.py) |
+| `client.adoption.report_milestone(id_or_external_id: str, body: ReportMilestone, *, idempotency_key=...) -> ReportedMilestone` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](meteroid/models/reported_milestone.py) |
+| `client.adoption.delete_milestone(id_or_external_id: str, code: str) -> None` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Cancellation flow
+
+[`client.cancellation_flow`](meteroid/api/cancellation_flow.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellation_flow.accept_offer(id: str, *, idempotency_key=...) -> RetentionOfferAccepted` | `POST /api/v2/cancellation-sessions/{id}/accept` | [`RetentionOfferAccepted`](meteroid/models/retention_offer_accepted.py) |
+| `client.cancellation_flow.confirm(id: str, *, idempotency_key=...) -> CancellationConfirmed` | `POST /api/v2/cancellation-sessions/{id}/confirm` | [`CancellationConfirmed`](meteroid/models/cancellation_confirmed.py) |
+| `client.cancellation_flow.submit_reason(id: str, *, reason: str, comment=..., idempotency_key=...) -> CancellationReasonRecorded` | `POST /api/v2/cancellation-sessions/{id}/reason` | [`CancellationReasonRecorded`](meteroid/models/cancellation_reason_recorded.py) |
+| `client.cancellation_flow.retrieve_settings() -> RetentionSettings` | `GET /api/v2/retention-settings` | [`RetentionSettings`](meteroid/models/retention_settings.py) |
+| `client.cancellation_flow.update_settings(*, enabled=..., offer_cooldown_days=...) -> RetentionSettings` | `PATCH /api/v2/retention-settings` | [`RetentionSettings`](meteroid/models/retention_settings.py) |
+| `client.cancellation_flow.start(id_or_external_id: str, *, idempotency_key=...) -> CancellationSession` | `POST /api/v2/subscriptions/{id_or_external_id}/cancellation-flow` | [`CancellationSession`](meteroid/models/cancellation_session.py) |
+
+### Cancellation flow retention offers
+
+[`client.cancellation_flow.retention_offers`](meteroid/api/cancellation_flow_retention_offers.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellation_flow.retention_offers.list(*, include_archived=...) -> RetentionOfferList` | `GET /api/v2/retention-offers` | [`RetentionOfferList`](meteroid/models/retention_offer_list.py) |
+| `client.cancellation_flow.retention_offers.create(*, kind: RetentionOfferKindInput, title: str, coupon=..., description=..., offer=..., option=..., plan=..., idempotency_key=...) -> RetentionOfferDefinition` | `POST /api/v2/retention-offers` | [`RetentionOfferDefinition`](meteroid/models/retention_offer_definition.py) |
+| `client.cancellation_flow.retention_offers.retrieve(id: str) -> RetentionOfferDefinition` | `GET /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](meteroid/models/retention_offer_definition.py) |
+| `client.cancellation_flow.retention_offers.update(id: str, *, coupon=..., description=..., offer=..., option=..., plan=..., title=...) -> RetentionOfferDefinition` | `PATCH /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](meteroid/models/retention_offer_definition.py) |
+| `client.cancellation_flow.retention_offers.archive(id: str, *, idempotency_key=...) -> RetentionOfferDefinition` | `POST /api/v2/retention-offers/{id}/archive` | [`RetentionOfferDefinition`](meteroid/models/retention_offer_definition.py) |
+
+### Cancellation flow retention reasons
+
+[`client.cancellation_flow.retention_reasons`](meteroid/api/cancellation_flow_retention_reasons.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellation_flow.retention_reasons.list(*, include_archived=...) -> RetentionReasonList` | `GET /api/v2/retention-reasons` | [`RetentionReasonList`](meteroid/models/retention_reason_list.py) |
+| `client.cancellation_flow.retention_reasons.create(*, label: str, offer=..., idempotency_key=...) -> RetentionReason` | `POST /api/v2/retention-reasons` | [`RetentionReason`](meteroid/models/retention_reason.py) |
+| `client.cancellation_flow.retention_reasons.reorder(*, ids: list[str], idempotency_key=...) -> RetentionReasonList` | `POST /api/v2/retention-reasons/reorder` | [`RetentionReasonList`](meteroid/models/retention_reason_list.py) |
+| `client.cancellation_flow.retention_reasons.retrieve(id: str) -> RetentionReason` | `GET /api/v2/retention-reasons/{id}` | [`RetentionReason`](meteroid/models/retention_reason.py) |
+| `client.cancellation_flow.retention_reasons.update(id: str, *, label=..., offer=...) -> RetentionReason` | `PATCH /api/v2/retention-reasons/{id}` | [`RetentionReason`](meteroid/models/retention_reason.py) |
+| `client.cancellation_flow.retention_reasons.archive(id: str, *, idempotency_key=...) -> RetentionReason` | `POST /api/v2/retention-reasons/{id}/archive` | [`RetentionReason`](meteroid/models/retention_reason.py) |
 
 ## Checkout sessions
 
@@ -53,30 +83,23 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.checkout_sessions.list(*, customer_id=..., status=...) -> ListCheckoutSessionsResponse` | `GET /api/v1/checkout-sessions` | [`ListCheckoutSessionsResponse`](meteroid/models/list_checkout_sessions_response.py) |
-| `client.checkout_sessions.create(*, customer_id: str, plan_version_id: PlanVersionId, add_ons=..., auto_advance_invoices=..., billing_day_anchor=..., billing_start_date=..., cancel_url=..., charge_automatically=..., components=..., coupon_code=..., coupon_ids=..., end_date=..., expires_in_hours=..., invoice_memo=..., invoice_threshold=..., metadata=..., net_terms=..., option=..., payment_methods_config=..., purchase_order=..., resource_id=..., success_url=..., trial_duration_days=...) -> CreateCheckoutSessionResponse` | `POST /api/v1/checkout-sessions` | [`CreateCheckoutSessionResponse`](meteroid/models/create_checkout_session_response.py) |
-| `client.checkout_sessions.retrieve(id: str) -> GetCheckoutSessionResponse` | `GET /api/v1/checkout-sessions/{id}` | [`GetCheckoutSessionResponse`](meteroid/models/get_checkout_session_response.py) |
-| `client.checkout_sessions.cancel(id: str) -> CancelCheckoutSessionResponse` | `POST /api/v1/checkout-sessions/{id}/cancel` | [`CancelCheckoutSessionResponse`](meteroid/models/cancel_checkout_session_response.py) |
+| `client.checkout_sessions.list(*, limit=..., after=..., order=..., customer=..., subscription=..., status=...) -> CheckoutSessionsListPage` | `GET /api/v2/checkout-sessions` | [`CheckoutSessionList`](meteroid/models/checkout_session_list.py) pages of [`CheckoutSession`](meteroid/models/checkout_session.py) |
+| `client.checkout_sessions.create(*, customer: str, plan: str, add_ons=..., billing_day_anchor=..., cancel_url=..., charges=..., coupons=..., currency=..., end_date=..., expires_in_hours=..., invoicing=..., levels=..., metadata=..., offer=..., option=..., quantities=..., resource=..., start_date=..., success_url=..., trial=..., version=..., idempotency_key=...) -> CheckoutSession` | `POST /api/v2/checkout-sessions` | [`CheckoutSession`](meteroid/models/checkout_session.py) |
+| `client.checkout_sessions.retrieve(id: str) -> CheckoutSession` | `GET /api/v2/checkout-sessions/{id}` | [`CheckoutSession`](meteroid/models/checkout_session.py) |
+| `client.checkout_sessions.cancel(id: str, *, idempotency_key=...) -> CheckoutSession` | `POST /api/v2/checkout-sessions/{id}/cancel` | [`CheckoutSession`](meteroid/models/checkout_session.py) |
+| `client.checkout_sessions.complete(id: str, *, idempotency_key=...) -> CheckoutSession` | `POST /api/v2/checkout-sessions/{id}/complete` | [`CheckoutSession`](meteroid/models/checkout_session.py) |
 
-## Checks
+## Connected accounts
 
-[`client.checks`](meteroid/api/checks.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.checks.check_entitlement(id_or_alias: str, feature_id_or_code: str, *, requested=..., current_count=..., explain=..., subscription_id=..., resources=..., attributes=..., group=...) -> EntitlementCheck` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](meteroid/models/entitlement_check.py) |
-
-## Connect
-
-[`client.connect`](meteroid/api/connect.py)
+[`client.connected_accounts`](meteroid/api/connected_accounts.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.connect.list_connected_accounts() -> ConnectedAccountsResponse` | `GET /api/v1/connected-accounts` | [`ConnectedAccountsResponse`](meteroid/models/connected_accounts_response.py) |
-| `client.connect.create_connected_account(*, email: str, organization_name: str, country=..., metadata=..., mode=..., redirect_url=...) -> CreateConnectedAccountResponse` | `POST /api/v1/connected-accounts` | [`CreateConnectedAccountResponse`](meteroid/models/create_connected_account_response.py) |
-| `client.connect.retrieve_connected_account(id: str) -> ConnectedAccount` | `GET /api/v1/connected-accounts/{id}` | [`ConnectedAccount`](meteroid/models/connected_account.py) |
-| `client.connect.disconnect_account(id: str) -> None` | `DELETE /api/v1/connected-accounts/{id}` | nothing |
-| `client.connect.create_onboarding_link(id: str, *, redirect_url: str) -> OnboardingLinkResponse` | `POST /api/v1/connected-accounts/{id}/onboarding` | [`OnboardingLinkResponse`](meteroid/models/onboarding_link_response.py) |
+| `client.connected_accounts.list(*, status=..., limit=..., after=..., order=...) -> ConnectedAccountsListPage` | `GET /api/v2/connected-accounts` | [`ConnectedAccountList`](meteroid/models/connected_account_list.py) pages of [`ConnectedAccount`](meteroid/models/connected_account.py) |
+| `client.connected_accounts.create(*, country=..., email=..., metadata=..., mode=..., organization_name=..., redirect_url=..., idempotency_key=...) -> CreatedConnectedAccount` | `POST /api/v2/connected-accounts` | [`CreatedConnectedAccount`](meteroid/models/created_connected_account.py) |
+| `client.connected_accounts.retrieve(id: str) -> ConnectedAccount` | `GET /api/v2/connected-accounts/{id}` | [`ConnectedAccount`](meteroid/models/connected_account.py) |
+| `client.connected_accounts.disconnect(id: str) -> None` | `DELETE /api/v2/connected-accounts/{id}` | nothing |
+| `client.connected_accounts.create_onboarding_link(id: str, *, redirect_url=..., idempotency_key=...) -> OnboardingLink` | `POST /api/v2/connected-accounts/{id}/onboarding-links` | [`OnboardingLink`](meteroid/models/onboarding_link.py) |
 
 ## Coupons
 
@@ -84,14 +107,15 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.coupons.list(*, search=..., filter=..., order_by=..., page=..., per_page=...) -> CouponsListPage` | `GET /api/v1/coupons` | [`CouponListResponse`](meteroid/models/coupon_list_response.py) pages of [`Coupon`](meteroid/models/coupon.py) |
-| `client.coupons.create(*, code: str, discount: CouponDiscount, description=..., duration_months=..., expires_at=..., plan_ids=..., recurring_value=..., redemption_limit=..., reusable=...) -> Coupon` | `POST /api/v1/coupons` | [`Coupon`](meteroid/models/coupon.py) |
-| `client.coupons.retrieve(coupon_id: str) -> Coupon` | `GET /api/v1/coupons/{coupon_id}` | [`Coupon`](meteroid/models/coupon.py) |
-| `client.coupons.update(coupon_id: str, *, clear_duration_months=..., description=..., discount=..., duration_months=..., plan_ids=...) -> Coupon` | `PATCH /api/v1/coupons/{coupon_id}` | [`Coupon`](meteroid/models/coupon.py) |
-| `client.coupons.archive(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/archive` | nothing |
-| `client.coupons.disable(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/disable` | nothing |
-| `client.coupons.enable(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/enable` | nothing |
-| `client.coupons.unarchive(coupon_id: str) -> None` | `POST /api/v1/coupons/{coupon_id}/unarchive` | nothing |
+| `client.coupons.list(*, status=..., include_archived=..., limit=..., after=..., order=...) -> CouponsListPage` | `GET /api/v2/coupons` | [`CouponList`](meteroid/models/coupon_list.py) pages of [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.create(*, code: str, applies_to=..., description=..., discount=..., duration=..., eligibility=..., expires_at=..., offer=..., redemption_limit=..., reusable=..., valid_from=..., idempotency_key=...) -> Coupon` | `POST /api/v2/coupons` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.retrieve(id_or_code: str) -> Coupon` | `GET /api/v2/coupons/{id_or_code}` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.update(id_or_code: str, *, applies_to=..., description=..., discount=..., duration=..., eligibility=..., expires_at=..., offer=..., valid_from=...) -> Coupon` | `PATCH /api/v2/coupons/{id_or_code}` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.archive(id_or_code: str, *, idempotency_key=...) -> Coupon` | `POST /api/v2/coupons/{id_or_code}/archive` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.check(id_or_code: str, *, add_ons=..., currency=..., customer=..., option=..., plan=..., subscription=..., version=...) -> CouponCheck` | `POST /api/v2/coupons/{id_or_code}/check` | [`CouponCheck`](meteroid/models/coupon_check.py) |
+| `client.coupons.disable(id_or_code: str, *, idempotency_key=...) -> Coupon` | `POST /api/v2/coupons/{id_or_code}/disable` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.enable(id_or_code: str, *, idempotency_key=...) -> Coupon` | `POST /api/v2/coupons/{id_or_code}/enable` | [`Coupon`](meteroid/models/coupon.py) |
+| `client.coupons.unarchive(id_or_code: str, *, idempotency_key=...) -> Coupon` | `POST /api/v2/coupons/{id_or_code}/unarchive` | [`Coupon`](meteroid/models/coupon.py) |
 
 ## Credit notes
 
@@ -99,11 +123,12 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credit_notes.list(*, customer_id=..., invoice_id=..., status=..., search=..., order_by=..., page=..., per_page=...) -> CreditNotesListPage` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](meteroid/models/credit_note_list_response.py) pages of [`CreditNote`](meteroid/models/credit_note.py) |
-| `client.credit_notes.retrieve(credit_note_id: str) -> CreditNote` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](meteroid/models/credit_note.py) |
-| `client.credit_notes.update_custom_properties(credit_note_id: str, *, custom_properties: t.Any) -> CreditNote` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](meteroid/models/credit_note.py) |
-| `client.credit_notes.download(credit_note_id: str) -> BinaryResponse` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes, streamed |
-| `client.credit_notes.download_xml(credit_note_id: str) -> BinaryResponse` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes, streamed |
+| `client.credit_notes.list(*, customer=..., invoice=..., subscription=..., status=..., created_after=..., created_before=..., limit=..., after=..., order=...) -> CreditNotesListPage` | `GET /api/v2/credit-notes` | [`CreditNoteList`](meteroid/models/credit_note_list.py) pages of [`CreditNote`](meteroid/models/credit_note.py) |
+| `client.credit_notes.create(*, invoice: str, idempotency_key: str, correction=..., custom_properties=..., lines=..., memo=..., reason=..., status=..., type=...) -> CreditNote` | `POST /api/v2/credit-notes` | [`CreditNote`](meteroid/models/credit_note.py) |
+| `client.credit_notes.retrieve(id: str) -> CreditNote` | `GET /api/v2/credit-notes/{id}` | [`CreditNote`](meteroid/models/credit_note.py) |
+| `client.credit_notes.update(id: str, *, custom_properties=...) -> CreditNote` | `PATCH /api/v2/credit-notes/{id}` | [`CreditNote`](meteroid/models/credit_note.py) |
+| `client.credit_notes.download_pdf(id: str) -> BinaryResponse` | `GET /api/v2/credit-notes/{id}/pdf` | bytes, streamed |
+| `client.credit_notes.download_xml(id: str) -> BinaryResponse` | `GET /api/v2/credit-notes/{id}/xml` | bytes, streamed |
 
 ## Credit units
 
@@ -111,20 +136,12 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credit_units.list(*, include_archived=...) -> CreditUnitListResponse` | `GET /api/v1/credit-units` | [`CreditUnitListResponse`](meteroid/models/credit_unit_list_response.py) |
-| `client.credit_units.create(*, code: str, name: str, plural_name: str, precision: int, symbol=...) -> CreditUnit` | `POST /api/v1/credit-units` | [`CreditUnit`](meteroid/models/credit_unit.py) |
-| `client.credit_units.retrieve(id: str) -> CreditUnit` | `GET /api/v1/credit-units/{id}` | [`CreditUnit`](meteroid/models/credit_unit.py) |
-| `client.credit_units.update(id: str, *, archived=..., name=..., plural_name=..., product_id=..., symbol=...) -> CreditUnit` | `PATCH /api/v1/credit-units/{id}` | [`CreditUnit`](meteroid/models/credit_unit.py) |
-
-### Credit units prices
-
-[`client.credit_units.prices`](meteroid/api/credit_units_prices.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.credit_units.prices.list(id: str, *, include_archived=...) -> CreditUnitPriceListResponse` | `GET /api/v1/credit-units/{id}/prices` | [`CreditUnitPriceListResponse`](meteroid/models/credit_unit_price_list_response.py) |
-| `client.credit_units.prices.update(id: str, currency: str, *, unit_price: str) -> CreditUnitPrice` | `PUT /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](meteroid/models/credit_unit_price.py) |
-| `client.credit_units.prices.archive(id: str, currency: str) -> CreditUnitPrice` | `DELETE /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](meteroid/models/credit_unit_price.py) |
+| `client.credit_units.list(*, include_archived=..., limit=..., after=..., order=...) -> CreditUnitsListPage` | `GET /api/v2/credit-units` | [`CreditUnitList`](meteroid/models/credit_unit_list.py) pages of [`CreditUnit`](meteroid/models/credit_unit.py) |
+| `client.credit_units.create(*, code: str, name: str, plural_name: str, precision: int, prices=..., product=..., symbol=..., idempotency_key=...) -> CreditUnit` | `POST /api/v2/credit-units` | [`CreditUnit`](meteroid/models/credit_unit.py) |
+| `client.credit_units.retrieve(id_or_code: str) -> CreditUnit` | `GET /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](meteroid/models/credit_unit.py) |
+| `client.credit_units.update(id_or_code: str, *, name=..., plural_name=..., prices=..., product=..., symbol=...) -> CreditUnit` | `PATCH /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](meteroid/models/credit_unit.py) |
+| `client.credit_units.archive(id_or_code: str, *, idempotency_key=...) -> CreditUnit` | `POST /api/v2/credit-units/{id_or_code}/archive` | [`CreditUnit`](meteroid/models/credit_unit.py) |
+| `client.credit_units.unarchive(id_or_code: str, *, idempotency_key=...) -> CreditUnit` | `POST /api/v2/credit-units/{id_or_code}/unarchive` | [`CreditUnit`](meteroid/models/credit_unit.py) |
 
 ## Credits
 
@@ -132,8 +149,8 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits.list_customer_credit_ledger(id_or_alias: str, *, currency=..., credit_unit=..., page=..., per_page=...) -> CreditsListCustomerCreditLedgerPage` | `GET /api/v1/customers/{id_or_alias}/credit-ledger` | [`LedgerListResponse`](meteroid/models/ledger_list_response.py) pages of [`LedgerEntry`](meteroid/models/ledger_entry.py) |
-| `client.credits.create_customer_top_up(id_or_alias: str, *, amount: int, idempotency_key: str, collection=..., credit_unit=..., currency=..., expires_at=..., payment_method_id=..., unit_price=...) -> TopUpResponse` | `POST /api/v1/customers/{id_or_alias}/top-ups` | [`TopUpResponse`](meteroid/models/top_up_response.py) |
+| `client.credits.list_ledger(id_or_external_id: str, *, currency=..., credit_unit=..., limit=..., after=...) -> CreditsListLedgerPage` | `GET /api/v2/customers/{id_or_external_id}/credit-ledger` | [`LedgerEntryList`](meteroid/models/ledger_entry_list.py) pages of [`LedgerEntry`](meteroid/models/ledger_entry.py) |
+| `client.credits.create_top_up(id_or_external_id: str, *, amount: int, idempotency_key: str, collection=..., credit_unit=..., currency=..., expires_at=..., payment_method=..., unit_price=...) -> TopUp` | `POST /api/v2/customers/{id_or_external_id}/top-ups` | [`TopUp`](meteroid/models/top_up.py) |
 
 ### Credits grants
 
@@ -141,8 +158,9 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits.grants.list(id_or_alias: str, *, currency=..., credit_unit=..., status=..., subscription_id=..., usable_by_subscription_id=..., page=..., per_page=...) -> CreditsGrantsListPage` | `GET /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrantListResponse`](meteroid/models/credit_grant_list_response.py) pages of [`CreditGrant`](meteroid/models/credit_grant.py) |
-| `client.credits.grants.create(id_or_alias: str, *, amount: int, type: CreditGrantType, idempotency_key: str, applicable_product_ids=..., applies_to=..., cost=..., credit_unit=..., currency=..., expires_at=..., priority=..., reason=..., reference=..., subscription_id=...) -> CreditGrant` | `POST /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrant`](meteroid/models/credit_grant.py) |
+| `client.credits.grants.list(id_or_external_id: str, *, currency=..., credit_unit=..., status=..., subscription=..., limit=..., after=...) -> CreditsGrantsListPage` | `GET /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrantList`](meteroid/models/customer_credit_grant_list.py) pages of [`CustomerCreditGrant`](meteroid/models/customer_credit_grant.py) |
+| `client.credits.grants.create(id_or_external_id: str, *, amount: int, type: GrantType, idempotency_key: str, applies_to=..., cost=..., credit_unit=..., currency=..., expires_at=..., priority=..., products=..., reason=..., reference=..., subscription=...) -> CustomerCreditGrant` | `POST /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrant`](meteroid/models/customer_credit_grant.py) |
+| `client.credits.grants.retrieve(id_or_external_id: str, id: str) -> CustomerCreditGrant` | `GET /api/v2/customers/{id_or_external_id}/credit-grants/{id}` | [`CustomerCreditGrant`](meteroid/models/customer_credit_grant.py) |
 
 ### Credits wallets
 
@@ -150,21 +168,23 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits.wallets.list(id_or_alias: str, *, subscription_id=...) -> WalletListResponse` | `GET /api/v1/customers/{id_or_alias}/wallets` | [`WalletListResponse`](meteroid/models/wallet_list_response.py) |
-| `client.credits.wallets.check(id_or_alias: str, *, currency=..., credit_unit=..., product_id=..., subscription_id=...) -> WalletCheck` | `GET /api/v1/customers/{id_or_alias}/wallets/check` | [`WalletCheck`](meteroid/models/wallet_check.py) |
-| `client.credits.wallets.update(id_or_alias: str, currency: str, *, idempotency_key: str, auto_top_up=..., low_balance_thresholds=..., unit_price=..., usage_at_zero=...) -> Wallet` | `PATCH /api/v1/customers/{id_or_alias}/wallets/{currency}` | [`Wallet`](meteroid/models/wallet.py) |
+| `client.credits.wallets.list(id_or_external_id: str) -> WalletList` | `GET /api/v2/customers/{id_or_external_id}/wallets` | [`WalletList`](meteroid/models/wallet_list.py) |
+| `client.credits.wallets.check(id_or_external_id: str, *, currency=..., credit_unit=..., product=..., subscription=...) -> WalletCheck` | `GET /api/v2/customers/{id_or_external_id}/wallets/check` | [`WalletCheck`](meteroid/models/wallet_check.py) |
+| `client.credits.wallets.retrieve(id_or_external_id: str, wallet: str) -> Wallet` | `GET /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](meteroid/models/wallet.py) |
+| `client.credits.wallets.update(id_or_external_id: str, wallet: str, *, auto_top_up=..., low_balance_thresholds=..., unit_price=..., usage_at_zero=...) -> Wallet` | `PATCH /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](meteroid/models/wallet.py) |
 
-## Custom properties
+## Custom property definitions
 
-[`client.custom_properties`](meteroid/api/custom_properties.py)
+[`client.custom_property_definitions`](meteroid/api/custom_property_definitions.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.custom_properties.list_custom_property_definitions(*, entity_type=..., include_archived=..., page=..., per_page=...) -> CustomPropertiesListCustomPropertyDefinitionsPage` | `GET /api/v1/custom-property-definitions` | [`CustomPropertyDefinitionListResponse`](meteroid/models/custom_property_definition_list_response.py) pages of [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
-| `client.custom_properties.create_custom_property_definition(*, entity_type: CustomPropertyEntityType, key: str, name: str, property_type: CustomPropertyType, config=..., default_value=..., description=..., display_order=..., required=...) -> CustomPropertyDefinition` | `POST /api/v1/custom-property-definitions` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
-| `client.custom_properties.retrieve_custom_property_definition(id: str) -> CustomPropertyDefinition` | `GET /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
-| `client.custom_properties.update_custom_property_definition(id: str, *, config=..., default_value=..., description=..., display_order=..., name=..., required=...) -> CustomPropertyDefinition` | `PUT /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
-| `client.custom_properties.archive_definition(id: str) -> CustomPropertyDefinition` | `DELETE /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
+| `client.custom_property_definitions.list(*, entity_type=..., include_archived=..., limit=..., after=..., order=...) -> CustomPropertyDefinitionsListPage` | `GET /api/v2/custom-property-definitions` | [`CustomPropertyDefinitionList`](meteroid/models/custom_property_definition_list.py) pages of [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
+| `client.custom_property_definitions.create(*, entity_type: CustomPropertyEntity, key: str, name: str, type: CustomPropertyType, config=..., default_value=..., description=..., display_order=..., required=..., idempotency_key=...) -> CustomPropertyDefinition` | `POST /api/v2/custom-property-definitions` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
+| `client.custom_property_definitions.retrieve(id: str) -> CustomPropertyDefinition` | `GET /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
+| `client.custom_property_definitions.update(id: str, *, config=..., default_value=..., description=..., display_order=..., name=..., required=...) -> CustomPropertyDefinition` | `PATCH /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
+| `client.custom_property_definitions.archive(id: str, *, idempotency_key=...) -> CustomPropertyDefinition` | `POST /api/v2/custom-property-definitions/{id}/archive` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
+| `client.custom_property_definitions.unarchive(id: str, *, idempotency_key=...) -> CustomPropertyDefinition` | `POST /api/v2/custom-property-definitions/{id}/unarchive` | [`CustomPropertyDefinition`](meteroid/models/custom_property_definition.py) |
 
 ## Customers
 
@@ -172,15 +192,22 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.customers.list(*, order_by=..., page=..., per_page=..., search=..., archived=...) -> CustomersListPage` | `GET /api/v1/customers` | [`CustomerListResponse`](meteroid/models/customer_list_response.py) pages of [`Customer`](meteroid/models/customer.py) |
-| `client.customers.create(*, alias=..., billing_address=..., billing_email=..., buyer_reference=..., connected_account_id=..., currency=..., custom_properties=..., custom_taxes=..., customer_type=..., electronic_address=..., exemption_reason=..., first_name=..., invoicing_emails=..., invoicing_entity_id=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., signup_product_family_id=..., subscribe_to_signup_plan=..., vat_number=...) -> Customer` | `POST /api/v1/customers` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.retrieve(id_or_alias: str) -> Customer` | `GET /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.replace(id_or_alias: str, *, custom_taxes: list[CustomTaxRate], invoicing_emails: list[str], invoicing_entity_id: InvoicingEntityId, alias=..., billing_address=..., billing_email=..., buyer_reference=..., currency=..., custom_properties=..., customer_type=..., electronic_address=..., exemption_reason=..., first_name=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.archive(id_or_alias: str) -> None` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
-| `client.customers.update(id_or_alias: str, *, alias=..., billing_address=..., billing_email=..., buyer_reference=..., currency=..., custom_properties=..., custom_taxes=..., customer_type=..., electronic_address=..., exemption_reason=..., first_name=..., invoicing_emails=..., invoicing_entity_id=..., invoicing_language=..., is_tax_exempt=..., last_name=..., legal_number=..., name=..., phone=..., preferred_locales=..., shipping_address=..., vat_number=...) -> Customer` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.list_entitlements(id_or_alias: str, *, resources=..., if_none_match=...) -> EntitlementSnapshot` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](meteroid/models/entitlement_snapshot.py) |
-| `client.customers.create_portal_token(id_or_alias: str, *, attributes=..., expires_in_seconds=..., resources=..., scopes=...) -> CustomerPortalTokenResponse` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](meteroid/models/customer_portal_token_response.py) |
-| `client.customers.unarchive(id_or_alias: str) -> None` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
+| `client.customers.list(*, search=..., include_archived=..., updated_after=..., created_after=..., created_before=..., limit=..., after=..., order=...) -> CustomersListPage` | `GET /api/v2/customers` | [`CustomerList`](meteroid/models/customer_list.py) pages of [`Customer`](meteroid/models/customer.py) |
+| `client.customers.create(*, acquisition=..., billing_address=..., currency=..., custom_properties=..., email=..., external_id=..., first_name=..., invoicing=..., last_name=..., name=..., phone=..., shipping_address=..., signup=..., tax=..., type=..., idempotency_key=...) -> Customer` | `POST /api/v2/customers` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.retrieve(id_or_external_id: str) -> Customer` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.update(id_or_external_id: str, *, acquisition=..., billing_address=..., currency=..., custom_properties=..., email=..., external_id=..., first_name=..., invoicing=..., last_name=..., name=..., phone=..., shipping_address=..., tax=..., type=...) -> Customer` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.archive(id_or_external_id: str, *, idempotency_key=...) -> Customer` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](meteroid/models/customer.py) |
+| `client.customers.create_portal_token(id_or_external_id: str, *, attributes=..., expires_in=..., resource=..., scopes=..., idempotency_key=...) -> PortalToken` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](meteroid/models/portal_token.py) |
+| `client.customers.unarchive(id_or_external_id: str, *, idempotency_key=...) -> Customer` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](meteroid/models/customer.py) |
+
+### Customers payment methods
+
+[`client.customers.payment_methods`](meteroid/api/customers_payment_methods.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.customers.payment_methods.list(id_or_external_id: str, *, limit=..., after=..., order=...) -> CustomersPaymentMethodsListPage` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](meteroid/models/payment_method_list.py) pages of [`PaymentMethod`](meteroid/models/payment_method.py) |
+| `client.customers.payment_methods.retrieve(id_or_external_id: str, id: str) -> PaymentMethod` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](meteroid/models/payment_method.py) |
 
 ## Entitlements
 
@@ -188,9 +215,27 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.entitlements.retrieve(entitlement_id: str) -> Entitlement` | `GET /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](meteroid/models/entitlement.py) |
-| `client.entitlements.delete(entitlement_id: str) -> None` | `DELETE /api/v1/entitlements/{entitlement_id}` | nothing |
-| `client.entitlements.update(entitlement_id: str, *, condition=..., effect=..., policy_override=..., reason=..., valid_from=..., valid_until=..., value=...) -> Entitlement` | `PATCH /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.list_for_customer(id_or_external_id: str, *, resource=..., resource_type=..., resource_key=..., attributes=..., if_none_match=...) -> EntitlementSnapshot` | `GET /api/v2/customers/{id_or_external_id}/entitlements` | [`EntitlementSnapshot`](meteroid/models/entitlement_snapshot.py) |
+| `client.entitlements.check(id_or_external_id: str, *, feature: str, attributes=..., current_count=..., explain=..., requested=..., resource=...) -> EntitlementCheck` | `POST /api/v2/customers/{id_or_external_id}/entitlements/check` | [`EntitlementCheck`](meteroid/models/entitlement_check.py) |
+| `client.entitlements.retrieve_for_customer(id_or_external_id: str, feature: str, *, resource=..., resource_type=..., resource_key=..., attributes=...) -> CustomerEntitlementRead` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}` | [`CustomerEntitlementRead`](meteroid/models/customer_entitlement_read.py) |
+| `client.entitlements.check_by_query(id_or_external_id: str, feature: str, *, requested=..., current_count=..., explain=..., resource=..., resource_type=..., resource_key=..., attributes=...) -> EntitlementCheck` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}/check` | [`EntitlementCheck`](meteroid/models/entitlement_check.py) |
+| `client.entitlements.report_usage(id_or_external_id: str, feature: str, *, idempotency_key: str, add=..., at=..., resource=..., set=...) -> AppCount` | `POST /api/v2/customers/{id_or_external_id}/entitlements/{feature}/usage` | [`AppCount`](meteroid/models/app_count.py) |
+| `client.entitlements.retrieve(id: str) -> Entitlement` | `GET /api/v2/entitlements/{id}` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.list_history(id: str, *, limit=..., after=...) -> EntitlementsListHistoryPage` | `GET /api/v2/entitlements/{id}/history` | [`EntitlementHistory`](meteroid/models/entitlement_history.py) pages of [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.list_for_subscription(id_or_external_id: str) -> SubscriptionEntitlementList` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements` | [`SubscriptionEntitlementList`](meteroid/models/subscription_entitlement_list.py) |
+| `client.entitlements.retrieve_for_subscription(id_or_external_id: str, feature: str) -> SubscriptionEntitlementList` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements/{feature}` | [`SubscriptionEntitlementList`](meteroid/models/subscription_entitlement_list.py) |
+
+### Entitlements overrides
+
+[`client.entitlements.overrides`](meteroid/api/entitlements_overrides.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.entitlements.overrides.list(id_or_external_id: str, *, feature=..., limit=..., after=..., order=...) -> EntitlementsOverridesListPage` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`EntitlementOverrideList`](meteroid/models/entitlement_override_list.py) pages of [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.overrides.create(id_or_external_id: str, *, feature: str, value: EntitlementValue, condition=..., effect=..., level=..., policy=..., reason=..., resource=..., resource_type=..., valid_from=..., valid_until=..., idempotency_key=...) -> Entitlement` | `POST /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.overrides.retrieve(id_or_external_id: str, id: str) -> Entitlement` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.entitlements.overrides.delete(id_or_external_id: str, id: str) -> None` | `DELETE /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | nothing |
+| `client.entitlements.overrides.update(id_or_external_id: str, id: str, *, condition=..., effect=..., policy=..., reason=..., valid_from=..., valid_until=..., value=...) -> Entitlement` | `PATCH /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](meteroid/models/entitlement.py) |
 
 ## Events
 
@@ -198,9 +243,22 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.events.ingest(*, events: list[Event], allow_backfilling=..., allow_partial_failures=...) -> IngestEventsResponse` | `POST /api/v1/events/ingest` | [`IngestEventsResponse`](meteroid/models/ingest_events_response.py) |
-| `client.events.amend(event_id: str, *, properties: dict[str, str], timestamp: datetime, allow_backfilling=..., customer_alias=..., customer_id=...) -> EventChangeResponse` | `POST /api/v1/events/{event_id}/amend` | [`EventChangeResponse`](meteroid/models/event_change_response.py) |
-| `client.events.void(event_id: str, *, customer_alias=..., customer_id=...) -> EventChangeResponse` | `POST /api/v1/events/{event_id}/void` | [`EventChangeResponse`](meteroid/models/event_change_response.py) |
+| `client.events.ingest(*, events: list[IngestEvent], allow_backfilling=..., allow_partial_failures=..., idempotency_key=...) -> IngestEventsResult` | `POST /api/v2/events/ingest` | [`IngestEventsResult`](meteroid/models/ingest_events_result.py) |
+| `client.events.ingest_segment(body: list[SegmentTrackEvent], *, customer=..., allow_backfilling=..., idempotency_key=...) -> IngestEventsResult` | `POST /api/v2/events/segment` | [`IngestEventsResult`](meteroid/models/ingest_events_result.py) |
+| `client.events.amend(id: str, *, customer: str, properties: dict[str, str \| float \| bool], timestamp: datetime, allow_backfilling=..., idempotency_key=...) -> EventChange` | `POST /api/v2/events/{id}/amend` | [`EventChange`](meteroid/models/event_change.py) |
+| `client.events.void(id: str, *, customer: str, idempotency_key=...) -> EventChange` | `POST /api/v2/events/{id}/void` | [`EventChange`](meteroid/models/event_change.py) |
+
+## Feature requests
+
+[`client.feature_requests`](meteroid/api/feature_requests.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.feature_requests.list(*, status=..., customer=..., feature=..., plan=..., add_on=..., product=..., limit=..., after=..., order=...) -> FeatureRequestsListPage` | `GET /api/v2/feature-requests` | [`FeatureRequestList`](meteroid/models/feature_request_list.py) pages of [`FeatureRequest`](meteroid/models/feature_request.py) |
+| `client.feature_requests.create(*, customer: str, items: list[CreateFeatureRequestItem], message=..., requested_by=..., resource=..., subscription=..., idempotency_key=...) -> FeatureRequest` | `POST /api/v2/feature-requests` | [`FeatureRequest`](meteroid/models/feature_request.py) |
+| `client.feature_requests.retrieve(id: str) -> FeatureRequest` | `GET /api/v2/feature-requests/{id}` | [`FeatureRequest`](meteroid/models/feature_request.py) |
+| `client.feature_requests.accept(id: str, *, grants=..., note=..., notify_customer=..., idempotency_key=...) -> FeatureRequest` | `POST /api/v2/feature-requests/{id}/accept` | [`FeatureRequest`](meteroid/models/feature_request.py) |
+| `client.feature_requests.decline(id: str, *, note=..., notify_customer=..., idempotency_key=...) -> FeatureRequest` | `POST /api/v2/feature-requests/{id}/decline` | [`FeatureRequest`](meteroid/models/feature_request.py) |
 
 ## Features
 
@@ -208,12 +266,14 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.features.list(*, statuses=..., product_id=..., search=..., page=..., per_page=...) -> FeaturesListPage` | `GET /api/v1/features` | [`FeatureListResponse`](meteroid/models/feature_list_response.py) pages of [`Feature`](meteroid/models/feature.py) |
-| `client.features.create(*, code: str, name: str, description=..., entitlement=..., feature_type=..., kind=..., level=..., limit=..., policy=..., product_id=..., unit=..., value=...) -> Feature` | `POST /api/v1/features` | [`Feature`](meteroid/models/feature.py) |
-| `client.features.retrieve(id_or_code: str) -> Feature` | `GET /api/v1/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
-| `client.features.update(id_or_code: str, *, description=..., higher_is_better=..., level=..., name=..., policy=..., select_options=..., select_ordered=..., unit=...) -> Feature` | `PATCH /api/v1/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
-| `client.features.archive(id_or_code: str) -> None` | `POST /api/v1/features/{id_or_code}/archive` | nothing |
-| `client.features.unarchive(id_or_code: str) -> None` | `POST /api/v1/features/{id_or_code}/unarchive` | nothing |
+| `client.features.list(*, product=..., status=..., include_archived=..., applies_per=..., counted_by=..., limit=..., after=..., order=...) -> FeaturesListPage` | `GET /api/v2/features` | [`FeatureList`](meteroid/models/feature_list.py) pages of [`Feature`](meteroid/models/feature.py) |
+| `client.features.create(*, code: str, name: str, type: FeatureType, applies_per=..., custom_properties=..., defaults=..., description=..., group=..., product=..., unit=..., idempotency_key=...) -> Feature` | `POST /api/v2/features` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.retrieve(id_or_code: str) -> Feature` | `GET /api/v2/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.update(id_or_code: str, *, applies_per=..., custom_properties=..., defaults=..., description=..., group=..., name=..., product=..., type=..., unit=...) -> Feature` | `PATCH /api/v2/features/{id_or_code}` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.archive(id_or_code: str, *, idempotency_key=...) -> Feature` | `POST /api/v2/features/{id_or_code}/archive` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.disable(id_or_code: str, *, idempotency_key=...) -> Feature` | `POST /api/v2/features/{id_or_code}/disable` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.enable(id_or_code: str, *, idempotency_key=...) -> Feature` | `POST /api/v2/features/{id_or_code}/enable` | [`Feature`](meteroid/models/feature.py) |
+| `client.features.unarchive(id_or_code: str, *, idempotency_key=...) -> Feature` | `POST /api/v2/features/{id_or_code}/unarchive` | [`Feature`](meteroid/models/feature.py) |
 
 ## Invoices
 
@@ -221,14 +281,18 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.invoices.list(*, customer_id=..., subscription_id=..., statuses=..., einvoicing_status=..., order_by=..., page=..., per_page=...) -> InvoicesListPage` | `GET /api/v1/invoices` | [`InvoiceListResponse`](meteroid/models/invoice_list_response.py) pages of [`Invoice`](meteroid/models/invoice.py) |
-| `client.invoices.retrieve(invoice_id: str) -> Invoice` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](meteroid/models/invoice.py) |
-| `client.invoices.update_custom_properties(invoice_id: str, *, custom_properties: t.Any) -> Invoice` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](meteroid/models/invoice.py) |
-| `client.invoices.download(invoice_id: str) -> BinaryResponse` | `GET /api/v1/invoices/{invoice_id}/download` | bytes, streamed |
-| `client.invoices.mark_paid(invoice_id: str, *, amount: int, idempotency_key: str, paid_at=..., reference=...) -> Transaction` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](meteroid/models/transaction.py) |
-| `client.invoices.mark_uncollectible(invoice_id: str, *, idempotency_key: str) -> None` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
-| `client.invoices.refresh(invoice_id: str) -> Invoice` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](meteroid/models/invoice.py) |
-| `client.invoices.download_xml(invoice_id: str) -> BinaryResponse` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes, streamed |
+| `client.invoices.list(*, customer=..., subscription=..., status=..., payment_status=..., currency=..., issued_after=..., updated_after=..., created_after=..., created_before=..., limit=..., after=..., order=...) -> InvoicesListPage` | `GET /api/v2/invoices` | [`InvoiceList`](meteroid/models/invoice_list.py) pages of [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.create(*, customer: str, lines: list[InvoiceLineInput], idempotency_key: str, currency=..., custom_properties=..., due_date=..., invoice_date=..., memo=..., purchase_order=..., status=...) -> Invoice` | `POST /api/v2/invoices` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.retrieve(id: str) -> Invoice` | `GET /api/v2/invoices/{id}` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.update(id: str, *, custom_properties=..., due_date=..., lines=..., memo=..., purchase_order=...) -> Invoice` | `PATCH /api/v2/invoices/{id}` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.finalize(id: str, *, idempotency_key=...) -> Invoice` | `POST /api/v2/invoices/{id}/finalize` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.mark_paid(id: str, *, paid_at=..., reference=..., idempotency_key=...) -> Invoice` | `POST /api/v2/invoices/{id}/mark-paid` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.mark_uncollectible(id: str, *, idempotency_key=...) -> Invoice` | `POST /api/v2/invoices/{id}/mark-uncollectible` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.create_payment_link(id: str) -> InvoicePaymentLink` | `POST /api/v2/invoices/{id}/payment-link` | [`InvoicePaymentLink`](meteroid/models/invoice_payment_link.py) |
+| `client.invoices.download_pdf(id: str) -> BinaryResponse` | `GET /api/v2/invoices/{id}/pdf` | bytes, streamed |
+| `client.invoices.refresh(id: str, *, idempotency_key=...) -> Invoice` | `POST /api/v2/invoices/{id}/refresh` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.void(id: str, *, idempotency_key=...) -> Invoice` | `POST /api/v2/invoices/{id}/void` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.download_xml(id: str) -> BinaryResponse` | `GET /api/v2/invoices/{id}/xml` | bytes, streamed |
 
 ### Invoices payments
 
@@ -236,8 +300,17 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.invoices.payments.create(invoice_id: str, *, amount: int, idempotency_key: str, paid_at=..., reference=...) -> Transaction` | `POST /api/v1/invoices/{invoice_id}/payments` | [`Transaction`](meteroid/models/transaction.py) |
-| `client.invoices.payments.reverse(invoice_id: str, transaction_id: str, *, kind: ReversalKind, idempotency_key: str, reason=..., reversed_at=...) -> Transaction` | `POST /api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse` | [`Transaction`](meteroid/models/transaction.py) |
+| `client.invoices.payments.create(id: str, *, amount: int, idempotency_key: str, paid_at=..., reference=...) -> Invoice` | `POST /api/v2/invoices/{id}/payments` | [`Invoice`](meteroid/models/invoice.py) |
+| `client.invoices.payments.reverse(id: str, payment_id: str, *, kind: ReversalKind, idempotency_key: str, reason=..., reversed_at=...) -> Invoice` | `POST /api/v2/invoices/{id}/payments/{payment_id}/reverse` | [`Invoice`](meteroid/models/invoice.py) |
+
+## Invoicing entities
+
+[`client.invoicing_entities`](meteroid/api/invoicing_entities.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.invoicing_entities.list(*, limit=..., after=..., order=...) -> InvoicingEntitiesListPage` | `GET /api/v2/invoicing-entities` | [`InvoicingEntityList`](meteroid/models/invoicing_entity_list.py) pages of [`InvoicingEntity`](meteroid/models/invoicing_entity.py) |
+| `client.invoicing_entities.retrieve(id: str) -> InvoicingEntity` | `GET /api/v2/invoicing-entities/{id}` | [`InvoicingEntity`](meteroid/models/invoicing_entity.py) |
 
 ## Licenses
 
@@ -245,13 +318,34 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.licenses.list(*, customer_id=..., subscription_id=..., include_revoked=...) -> LicenseListResponse` | `GET /api/v1/licenses` | [`LicenseListResponse`](meteroid/models/license_list_response.py) |
-| `client.licenses.create(*, customer_id: str, ephemeral_hours=..., instance_id=..., metadata=..., offline=..., subscription_id=..., validity_days=...) -> IssueLicenseResponse` | `POST /api/v1/licenses` | [`IssueLicenseResponse`](meteroid/models/issue_license_response.py) |
-| `client.licenses.retrieve(license_id: str) -> License` | `GET /api/v1/licenses/{license_id}` | [`License`](meteroid/models/license.py) |
-| `client.licenses.retrieve_activation_code(license_id: str) -> LicenseActivationCode` | `GET /api/v1/licenses/{license_id}/activation-code` | [`LicenseActivationCode`](meteroid/models/license_activation_code.py) |
-| `client.licenses.offline(license_id: str, *, valid_days: int, instance_id=...) -> OfflineLicense` | `POST /api/v1/licenses/{license_id}/offline` | [`OfflineLicense`](meteroid/models/offline_license.py) |
-| `client.licenses.revoke(license_id: str, *, immediately=...) -> License` | `POST /api/v1/licenses/{license_id}/revoke` | [`License`](meteroid/models/license.py) |
-| `client.licenses.list_licensing_signing_keys() -> LicenseSigningKeysResponse` | `GET /api/v1/licensing/signing-keys` | [`LicenseSigningKeysResponse`](meteroid/models/license_signing_keys_response.py) |
+| `client.licenses.list(*, customer=..., subscription=..., status=..., limit=..., after=..., order=...) -> LicensesListPage` | `GET /api/v2/licenses` | [`LicenseList`](meteroid/models/license_list.py) pages of [`License`](meteroid/models/license.py) |
+| `client.licenses.create(*, customer=..., delivery=..., ephemeral_hours=..., instance_id=..., metadata=..., subscription=..., validity_days=..., idempotency_key=...) -> IssuedLicenseResponse` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](meteroid/models/issued_license_response.py) |
+| `client.licenses.retrieve(id: str) -> License` | `GET /api/v2/licenses/{id}` | [`License`](meteroid/models/license.py) |
+| `client.licenses.retrieve_activation_code(id: str) -> ActivationCode` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](meteroid/models/activation_code.py) |
+| `client.licenses.sign_offline(id: str, *, instance_id=..., validity_days=..., idempotency_key=...) -> OfflineLicense` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](meteroid/models/offline_license.py) |
+| `client.licenses.revoke(id: str, *, immediately=..., idempotency_key=...) -> License` | `POST /api/v2/licenses/{id}/revoke` | [`License`](meteroid/models/license.py) |
+| `client.licenses.list_signing_keys() -> SigningKeys` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](meteroid/models/signing_keys.py) |
+
+## Managed quantities
+
+[`client.managed_quantities`](meteroid/api/managed_quantities.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.managed_quantities.list(*, include_archived=..., limit=..., after=..., order=...) -> ManagedQuantitiesListPage` | `GET /api/v2/managed-quantities` | [`ManagedQuantityList`](meteroid/models/managed_quantity_list.py) pages of [`ManagedQuantity`](meteroid/models/managed_quantity.py) |
+| `client.managed_quantities.create(*, code: str, name: str, on_decrease=..., on_increase=..., idempotency_key=...) -> ManagedQuantity` | `POST /api/v2/managed-quantities` | [`ManagedQuantity`](meteroid/models/managed_quantity.py) |
+| `client.managed_quantities.retrieve(id_or_code: str) -> ManagedQuantity` | `GET /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](meteroid/models/managed_quantity.py) |
+| `client.managed_quantities.update(id_or_code: str, *, name=..., on_decrease=..., on_increase=...) -> ManagedQuantity` | `PATCH /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](meteroid/models/managed_quantity.py) |
+| `client.managed_quantities.archive(id_or_code: str, *, idempotency_key=...) -> ManagedQuantity` | `POST /api/v2/managed-quantities/{id_or_code}/archive` | [`ManagedQuantity`](meteroid/models/managed_quantity.py) |
+| `client.managed_quantities.unarchive(id_or_code: str, *, idempotency_key=...) -> ManagedQuantity` | `POST /api/v2/managed-quantities/{id_or_code}/unarchive` | [`ManagedQuantity`](meteroid/models/managed_quantity.py) |
+
+## Me
+
+[`client.me`](meteroid/api/me.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.me.retrieve() -> Caller` | `GET /api/v2/me` | [`Caller`](meteroid/models/caller.py) |
 
 ## Metrics
 
@@ -259,22 +353,13 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.metrics.list(*, product_family_id=..., search=..., order_by=..., page=..., per_page=...) -> MetricsListPage` | `GET /api/v1/metrics` | [`MetricListResponse`](meteroid/models/metric_list_response.py) pages of [`MetricSummary`](meteroid/models/metric_summary.py) |
-| `client.metrics.create(*, aggregation_type: BillingMetricAggregateEnum, code: str, name: str, product_family_id: ProductFamilyId, aggregation_key=..., attributed_to=..., description=..., filters=..., product_id=..., segmentation_matrix=..., unit_conversion=..., unit_plural=..., unit_singular=..., usage_breakdown_key=..., usage_group_key=...) -> Metric` | `POST /api/v1/metrics` | [`Metric`](meteroid/models/metric.py) |
-| `client.metrics.retrieve(metric_id: str) -> Metric` | `GET /api/v1/metrics/{metric_id}` | [`Metric`](meteroid/models/metric.py) |
-| `client.metrics.update(metric_id: str, *, attributed_to=..., description=..., filters=..., name=..., segmentation_matrix=..., unit_conversion=..., unit_plural=..., unit_singular=..., usage_breakdown_key=...) -> Metric` | `PATCH /api/v1/metrics/{metric_id}` | [`Metric`](meteroid/models/metric.py) |
-| `client.metrics.archive(metric_id: str) -> None` | `POST /api/v1/metrics/{metric_id}/archive` | nothing |
-| `client.metrics.unarchive(metric_id: str) -> None` | `POST /api/v1/metrics/{metric_id}/unarchive` | nothing |
-
-## Oauth
-
-[`client.oauth`](meteroid/api/oauth.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.oauth.introspect(*, token: str) -> TokenIntrospectionResponse` | `POST /api/v1/oauth/introspect` | [`TokenIntrospectionResponse`](meteroid/models/token_introspection_response.py) |
-| `client.oauth.revoke(*, token: str, token_type_hint=...) -> None` | `POST /api/v1/oauth/revoke` | nothing |
-| `client.oauth.token(*, grant_type: str, client_id=..., client_secret=..., code=..., code_verifier=..., redirect_uri=..., refresh_token=...) -> TokenResponse` | `POST /api/v1/oauth/token` | [`TokenResponse`](meteroid/models/token_response.py) |
+| `client.metrics.list(*, family=..., include_archived=..., limit=..., after=..., order=...) -> MetricsListPage` | `GET /api/v2/metrics` | [`MetricList`](meteroid/models/metric_list.py) pages of [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.create(*, aggregation: Aggregation, name: str, aggregation_key=..., attributed_to=..., breakdown_by=..., code=..., description=..., event_code=..., family=..., filters=..., group_by=..., product=..., unit_conversion=..., unit_plural=..., unit_singular=..., idempotency_key=...) -> Metric` | `POST /api/v2/metrics` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.retrieve(id_or_code: str) -> Metric` | `GET /api/v2/metrics/{id_or_code}` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.update(id_or_code: str, *, attributed_to=..., breakdown_by=..., description=..., filters=..., name=..., unit_conversion=..., unit_plural=..., unit_singular=...) -> Metric` | `PATCH /api/v2/metrics/{id_or_code}` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.archive(id_or_code: str, *, idempotency_key=...) -> Metric` | `POST /api/v2/metrics/{id_or_code}/archive` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.preview_attribution(id_or_code: str, *, attributed_to: AttributedTo) -> AttributionPreview` | `POST /api/v2/metrics/{id_or_code}/attribution/preview` | [`AttributionPreview`](meteroid/models/attribution_preview.py) |
+| `client.metrics.unarchive(id_or_code: str, *, idempotency_key=...) -> Metric` | `POST /api/v2/metrics/{id_or_code}/unarchive` | [`Metric`](meteroid/models/metric.py) |
 
 ## Oauth apps
 
@@ -282,11 +367,24 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.oauth_apps.list() -> OAuthAppsResponse` | `GET /api/v1/oauth-apps` | [`OAuthAppsResponse`](meteroid/models/o_auth_apps_response.py) |
-| `client.oauth_apps.create(*, name: str, redirect_uris: list[str], scopes=...) -> OAuthAppWithSecret` | `POST /api/v1/oauth-apps` | [`OAuthAppWithSecret`](meteroid/models/o_auth_app_with_secret.py) |
-| `client.oauth_apps.retrieve(id: str) -> OAuthApp` | `GET /api/v1/oauth-apps/{id}` | [`OAuthApp`](meteroid/models/o_auth_app.py) |
-| `client.oauth_apps.delete(id: str) -> None` | `DELETE /api/v1/oauth-apps/{id}` | nothing |
-| `client.oauth_apps.rotate(id: str) -> RotatedSecret` | `POST /api/v1/oauth-apps/{id}/rotate` | [`RotatedSecret`](meteroid/models/rotated_secret.py) |
+| `client.oauth_apps.list(*, limit=..., after=..., order=...) -> OauthAppsListPage` | `GET /api/v2/oauth-apps` | [`OAuthAppList`](meteroid/models/o_auth_app_list.py) pages of [`OAuthApp`](meteroid/models/o_auth_app.py) |
+| `client.oauth_apps.create(*, name=..., redirect_uris=..., scopes=..., idempotency_key=...) -> CreatedOAuthApp` | `POST /api/v2/oauth-apps` | [`CreatedOAuthApp`](meteroid/models/created_o_auth_app.py) |
+| `client.oauth_apps.retrieve(id: str) -> OAuthApp` | `GET /api/v2/oauth-apps/{id}` | [`OAuthApp`](meteroid/models/o_auth_app.py) |
+| `client.oauth_apps.delete(id: str) -> None` | `DELETE /api/v2/oauth-apps/{id}` | nothing |
+| `client.oauth_apps.rotate_secret(id: str, *, idempotency_key=...) -> OAuthAppSecret` | `POST /api/v2/oauth-apps/{id}/rotate-secret` | [`OAuthAppSecret`](meteroid/models/o_auth_app_secret.py) |
+
+## Offers
+
+[`client.offers`](meteroid/api/offers.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.offers.list(*, include_archived=..., limit=..., after=..., order=...) -> OffersListPage` | `GET /api/v2/offers` | [`OfferList`](meteroid/models/offer_list.py) pages of [`Offer`](meteroid/models/offer.py) |
+| `client.offers.create(*, name: str, code=..., description=..., eligibility=..., grants=..., trial=..., idempotency_key=...) -> Offer` | `POST /api/v2/offers` | [`Offer`](meteroid/models/offer.py) |
+| `client.offers.retrieve(id_or_code: str) -> Offer` | `GET /api/v2/offers/{id_or_code}` | [`Offer`](meteroid/models/offer.py) |
+| `client.offers.update(id_or_code: str, *, description=..., eligibility=..., grants=..., name=..., trial=...) -> Offer` | `PATCH /api/v2/offers/{id_or_code}` | [`Offer`](meteroid/models/offer.py) |
+| `client.offers.archive(id_or_code: str, *, idempotency_key=...) -> Offer` | `POST /api/v2/offers/{id_or_code}/archive` | [`Offer`](meteroid/models/offer.py) |
+| `client.offers.unarchive(id_or_code: str, *, idempotency_key=...) -> Offer` | `POST /api/v2/offers/{id_or_code}/unarchive` | [`Offer`](meteroid/models/offer.py) |
 
 ## Plans
 
@@ -294,26 +392,34 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.plans.list_plan_version_entitlements(plan_version_id: str) -> ResolvedEntitlementListResponse` | `GET /api/v1/plan-versions/{plan_version_id}/entitlements` | [`ResolvedEntitlementListResponse`](meteroid/models/resolved_entitlement_list_response.py) |
-| `client.plans.create_plan_version_entitlement(plan_version_id: str, *, entitlements: list[EntitlementSpecRequest]) -> EntitlementListResponse` | `POST /api/v1/plan-versions/{plan_version_id}/entitlements` | [`EntitlementListResponse`](meteroid/models/entitlement_list_response.py) |
-| `client.plans.list(*, product_family_id=..., search=..., status=..., plan_type=..., order_by=..., page=..., per_page=...) -> PlansListPage` | `GET /api/v1/plans` | [`PlanListResponse`](meteroid/models/plan_list_response.py) pages of [`Plan`](meteroid/models/plan.py) |
-| `client.plans.create(*, components: list[PriceComponentInput], currency: str, name: str, plan_type: PlanTypeEnum, product_family_id: ProductFamilyId, status: PlanStatusEnum, add_ons=..., billing=..., credit_exhausted_rule=..., description=..., entitlements=..., self_service_rank=..., sold_for_resource_type_id=..., tax_inclusive=..., trial=...) -> Plan` | `POST /api/v1/plans` | [`Plan`](meteroid/models/plan.py) |
-| `client.plans.retrieve(plan_id: str, *, version=...) -> Plan` | `GET /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
-| `client.plans.replace(plan_id: str, *, components: list[PriceComponentInput], currency: str, name: str, add_ons=..., billing=..., credit_exhausted_rule=..., description=..., entitlements=..., minimum_commitment=..., status=..., tax_inclusive=..., trial=...) -> Plan` | `PUT /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
-| `client.plans.update(plan_id: str, *, description=..., name=..., self_service_rank=..., sold_for_resource_type_id=...) -> Plan` | `PATCH /api/v1/plans/{plan_id}` | [`Plan`](meteroid/models/plan.py) |
-| `client.plans.archive(plan_id: str) -> None` | `POST /api/v1/plans/{plan_id}/archive` | nothing |
-| `client.plans.publish(plan_id: str) -> Plan` | `POST /api/v1/plans/{plan_id}/publish` | [`Plan`](meteroid/models/plan.py) |
-| `client.plans.unarchive(plan_id: str) -> None` | `POST /api/v1/plans/{plan_id}/unarchive` | nothing |
+| `client.plans.list(*, family=..., status=..., include_archived=..., limit=..., after=..., order=...) -> PlansListPage` | `GET /api/v2/plans` | [`PlanList`](meteroid/models/plan_list.py) pages of [`Plan`](meteroid/models/plan.py) |
+| `client.plans.create(*, draft: PlanDraft, name: str, code=..., description=..., family=..., sold_for=..., type=..., idempotency_key=...) -> Plan` | `POST /api/v2/plans` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.retrieve(id_or_code: str, *, version=...) -> Plan` | `GET /api/v2/plans/{id_or_code}` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.update(id_or_code: str, *, description=..., listing=..., name=..., offer=..., sold_for=...) -> Plan` | `PATCH /api/v2/plans/{id_or_code}` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.archive(id_or_code: str, *, idempotency_key=...) -> Plan` | `POST /api/v2/plans/{id_or_code}/archive` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.unarchive(id_or_code: str, *, idempotency_key=...) -> Plan` | `POST /api/v2/plans/{id_or_code}/unarchive` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.list_versions(id_or_code: str, *, limit=..., after=..., order=...) -> PlansListVersionsPage` | `GET /api/v2/plans/{id_or_code}/versions` | [`PlanVersionList`](meteroid/models/plan_version_list.py) pages of [`PlanVersionSummary`](meteroid/models/plan_version_summary.py) |
 
-### Plans versions
+### Plans draft
 
-[`client.plans.versions`](meteroid/api/plans_versions.py)
+[`client.plans.draft`](meteroid/api/plans_draft.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.plans.versions.update_minimum(plan_version_id: str, *, amount: str, scope: MinimumCommitmentScope) -> MinimumCommitment` | `PUT /api/v1/plans/versions/{plan_version_id}/minimum` | [`MinimumCommitment`](meteroid/models/minimum_commitment.py) |
-| `client.plans.versions.delete_minimum(plan_version_id: str) -> None` | `DELETE /api/v1/plans/versions/{plan_version_id}/minimum` | nothing |
-| `client.plans.versions.list(plan_id: str, *, page=..., per_page=...) -> PlansVersionsListPage` | `GET /api/v1/plans/{plan_id}/versions` | [`PlanVersionListResponse`](meteroid/models/plan_version_list_response.py) pages of [`PlanVersionSummary`](meteroid/models/plan_version_summary.py) |
+| `client.plans.draft.update(id_or_code: str, *, add_ons=..., billing_cycles=..., charges=..., credit_rules=..., currency=..., entitlements=..., minimum=..., net_terms=..., options=..., phases=..., tax_inclusive=...) -> Plan` | `PUT /api/v2/plans/{id_or_code}/draft` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.draft.delete(id_or_code: str) -> None` | `DELETE /api/v2/plans/{id_or_code}/draft` | nothing |
+| `client.plans.draft.update_phases(id_or_code: str, *, phases: list[CreatePhase]) -> Plan` | `PUT /api/v2/plans/{id_or_code}/draft/phases` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.draft.publish(id_or_code: str, *, idempotency_key=...) -> Plan` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.draft.update_term(id_or_code: str, *, term_months: int, auto_renew=..., cancellation=..., notice_days=..., renewal_months=..., uplift_percent=...) -> Plan` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](meteroid/models/plan.py) |
+| `client.plans.draft.delete_term(id_or_code: str) -> Plan` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](meteroid/models/plan.py) |
+
+## Pricing pages
+
+[`client.pricing_pages`](meteroid/api/pricing_pages.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.pricing_pages.retrieve(family: str, *, currency=..., option=...) -> PricingPage` | `GET /api/v2/pricing-pages/{family}` | [`PricingPage`](meteroid/models/pricing_page.py) |
 
 ## Product families
 
@@ -321,9 +427,12 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.product_families.list(*, order_by=..., page=..., per_page=..., search=...) -> ProductFamiliesListPage` | `GET /api/v1/product_families` | [`ProductFamilyListResponse`](meteroid/models/product_family_list_response.py) pages of [`ProductFamily`](meteroid/models/product_family.py) |
-| `client.product_families.create(*, name: str) -> ProductFamily` | `POST /api/v1/product_families` | [`ProductFamily`](meteroid/models/product_family.py) |
-| `client.product_families.retrieve(id_or_alias: str) -> ProductFamily` | `GET /api/v1/product_families/{id_or_alias}` | [`ProductFamily`](meteroid/models/product_family.py) |
+| `client.product_families.list(*, include_archived=..., limit=..., after=..., order=...) -> ProductFamiliesListPage` | `GET /api/v2/product-families` | [`ProductFamilyList`](meteroid/models/product_family_list.py) pages of [`ProductFamily`](meteroid/models/product_family.py) |
+| `client.product_families.create(*, name: str, code=..., idempotency_key=...) -> ProductFamily` | `POST /api/v2/product-families` | [`ProductFamily`](meteroid/models/product_family.py) |
+| `client.product_families.retrieve(id_or_code: str) -> ProductFamily` | `GET /api/v2/product-families/{id_or_code}` | [`ProductFamily`](meteroid/models/product_family.py) |
+| `client.product_families.update(id_or_code: str, *, name=...) -> ProductFamily` | `PATCH /api/v2/product-families/{id_or_code}` | [`ProductFamily`](meteroid/models/product_family.py) |
+| `client.product_families.archive(id_or_code: str, *, idempotency_key=...) -> ProductFamily` | `POST /api/v2/product-families/{id_or_code}/archive` | [`ProductFamily`](meteroid/models/product_family.py) |
+| `client.product_families.unarchive(id_or_code: str, *, idempotency_key=...) -> ProductFamily` | `POST /api/v2/product-families/{id_or_code}/unarchive` | [`ProductFamily`](meteroid/models/product_family.py) |
 
 ## Products
 
@@ -331,21 +440,96 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.products.list(*, product_family_id=..., search=..., order_by=..., page=..., per_page=...) -> ProductsListPage` | `GET /api/v1/products` | [`ProductListResponse`](meteroid/models/product_list_response.py) pages of [`Product`](meteroid/models/product.py) |
-| `client.products.create(*, name: str, product_family_id: ProductFamilyId, catalog=..., description=..., fee_structure=...) -> Product` | `POST /api/v1/products` | [`Product`](meteroid/models/product.py) |
-| `client.products.retrieve(product_id: str) -> Product` | `GET /api/v1/products/{product_id}` | [`Product`](meteroid/models/product.py) |
-| `client.products.update(product_id: str, *, description=..., fee_structure=..., name=...) -> Product` | `PATCH /api/v1/products/{product_id}` | [`Product`](meteroid/models/product.py) |
-| `client.products.archive(product_id: str) -> None` | `POST /api/v1/products/{product_id}/archive` | nothing |
-| `client.products.unarchive(product_id: str) -> None` | `POST /api/v1/products/{product_id}/unarchive` | nothing |
+| `client.products.list(*, family=..., include_archived=..., limit=..., after=..., order=...) -> ProductsListPage` | `GET /api/v2/products` | [`ProductList`](meteroid/models/product_list.py) pages of [`Product`](meteroid/models/product.py) |
+| `client.products.create(*, name: str, code=..., color=..., description=..., family=..., icon=..., idempotency_key=...) -> Product` | `POST /api/v2/products` | [`Product`](meteroid/models/product.py) |
+| `client.products.retrieve(id_or_code: str) -> Product` | `GET /api/v2/products/{id_or_code}` | [`Product`](meteroid/models/product.py) |
+| `client.products.update(id_or_code: str, *, color=..., description=..., entitlements=..., icon=..., name=...) -> Product` | `PATCH /api/v2/products/{id_or_code}` | [`Product`](meteroid/models/product.py) |
+| `client.products.archive(id_or_code: str, *, idempotency_key=...) -> Product` | `POST /api/v2/products/{id_or_code}/archive` | [`Product`](meteroid/models/product.py) |
+| `client.products.unarchive(id_or_code: str, *, idempotency_key=...) -> Product` | `POST /api/v2/products/{id_or_code}/unarchive` | [`Product`](meteroid/models/product.py) |
 
-### Products entitlements
+## Quotes
 
-[`client.products.entitlements`](meteroid/api/products_entitlements.py)
+[`client.quotes`](meteroid/api/quotes.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.products.entitlements.list(product_id: str) -> ResolvedEntitlementListResponse` | `GET /api/v1/products/{product_id}/entitlements` | [`ResolvedEntitlementListResponse`](meteroid/models/resolved_entitlement_list_response.py) |
-| `client.products.entitlements.create(product_id: str, *, entitlements: list[EntitlementSpecRequest]) -> EntitlementListResponse` | `POST /api/v1/products/{product_id}/entitlements` | [`EntitlementListResponse`](meteroid/models/entitlement_list_response.py) |
+| `client.quotes.list(*, customer=..., status=..., limit=..., after=..., order=...) -> QuotesListPage` | `GET /api/v2/quotes` | [`QuoteList`](meteroid/models/quote_list.py) pages of [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.create(*, customer: str, plan: str, activation=..., add_ons=..., billing_day_anchor=..., charges=..., coupons=..., create_subscription_on_acceptance=..., currency=..., custom_properties=..., customer_actions=..., end_date=..., expires_at=..., hubspot_deal_id=..., internal_notes=..., invoicing=..., levels=..., minimum=..., number=..., offer=..., option=..., overview=..., payment_methods=..., phases=..., quantities=..., sections=..., signers=..., start_date=..., term=..., terms=..., trial=..., version=..., volume_agreement=..., idempotency_key=...) -> Quote` | `POST /api/v2/quotes` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.retrieve(id: str) -> Quote` | `GET /api/v2/quotes/{id}` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.update(id: str, *, customer: str, plan: str, activation=..., add_ons=..., billing_day_anchor=..., charges=..., coupons=..., create_subscription_on_acceptance=..., currency=..., custom_properties=..., customer_actions=..., end_date=..., expires_at=..., hubspot_deal_id=..., internal_notes=..., invoicing=..., levels=..., minimum=..., number=..., offer=..., option=..., overview=..., payment_methods=..., phases=..., quantities=..., sections=..., signers=..., start_date=..., term=..., terms=..., trial=..., version=..., volume_agreement=...) -> Quote` | `PUT /api/v2/quotes/{id}` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.accept(id: str, *, email: str, name: str, note=..., title=..., idempotency_key=...) -> Quote` | `POST /api/v2/quotes/{id}/accept` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.cancel(id: str, *, reason=..., idempotency_key=...) -> Quote` | `POST /api/v2/quotes/{id}/cancel` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.convert(id: str, *, idempotency_key=...) -> Quote` | `POST /api/v2/quotes/{id}/convert` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.duplicate(id: str, *, customer=..., idempotency_key=...) -> Quote` | `POST /api/v2/quotes/{id}/duplicate` | [`Quote`](meteroid/models/quote.py) |
+| `client.quotes.send(id: str, *, message=..., recipient=..., idempotency_key=...) -> SentQuote` | `POST /api/v2/quotes/{id}/send` | [`SentQuote`](meteroid/models/sent_quote.py) |
+
+## Rate cards
+
+[`client.rate_cards`](meteroid/api/rate_cards.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.rate_cards.list(*, metric=..., include_archived=..., limit=..., after=..., order=...) -> RateCardsListPage` (beta) | `GET /api/v2/rate-cards` | [`RateCardList`](meteroid/models/rate_card_list.py) pages of [`RateCardSummary`](meteroid/models/rate_card_summary.py) |
+| `client.rate_cards.create(*, code: str, dimensions: list[str], metric: str, name: str, credit_unit=..., denomination=..., on_unmatched=..., unit_size=..., idempotency_key=...) -> RateCard` (beta) | `POST /api/v2/rate-cards` | [`RateCard`](meteroid/models/rate_card.py) |
+| `client.rate_cards.retrieve(id_or_code: str, *, at=...) -> RateCard` (beta) | `GET /api/v2/rate-cards/{id_or_code}` | [`RateCard`](meteroid/models/rate_card.py) |
+| `client.rate_cards.update(id_or_code: str, *, name=..., on_unmatched=...) -> RateCard` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}` | [`RateCard`](meteroid/models/rate_card.py) |
+| `client.rate_cards.archive(id_or_code: str, *, idempotency_key=...) -> RateCard` (beta) | `POST /api/v2/rate-cards/{id_or_code}/archive` | [`RateCard`](meteroid/models/rate_card.py) |
+| `client.rate_cards.list_changes(id_or_code: str, *, limit=..., after=...) -> RateCardsListChangesPage` (beta) | `GET /api/v2/rate-cards/{id_or_code}/changes` | [`RateCardChangeList`](meteroid/models/rate_card_change_list.py) pages of [`RateCardChange`](meteroid/models/rate_card_change.py) |
+| `client.rate_cards.update_rates(id_or_code: str, *, effective_from=..., rates=..., remove=..., idempotency_key=...) -> RatesSet` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}/rates` | [`RatesSet`](meteroid/models/rates_set.py) |
+| `client.rate_cards.unarchive(id_or_code: str, *, idempotency_key=...) -> RateCard` (beta) | `POST /api/v2/rate-cards/{id_or_code}/unarchive` | [`RateCard`](meteroid/models/rate_card.py) |
+
+## Resource types
+
+[`client.resource_types`](meteroid/api/resource_types.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.resource_types.list(*, include_archived=...) -> ResourceTypeList` | `GET /api/v2/resource-types` | [`ResourceTypeList`](meteroid/models/resource_type_list.py) |
+| `client.resource_types.create(*, code: str, keys: list[str], name: str, plural_name: str, attributes=..., idempotency_key=...) -> ResourceType` | `POST /api/v2/resource-types` | [`ResourceType`](meteroid/models/resource_type.py) |
+| `client.resource_types.retrieve(id_or_code: str) -> ResourceType` | `GET /api/v2/resource-types/{id_or_code}` | [`ResourceType`](meteroid/models/resource_type.py) |
+| `client.resource_types.update(id_or_code: str, *, attributes=..., keys=..., name=..., plural_name=...) -> ResourceType` | `PATCH /api/v2/resource-types/{id_or_code}` | [`ResourceType`](meteroid/models/resource_type.py) |
+| `client.resource_types.archive(id_or_code: str, *, idempotency_key=...) -> ResourceType` | `POST /api/v2/resource-types/{id_or_code}/archive` | [`ResourceType`](meteroid/models/resource_type.py) |
+| `client.resource_types.unarchive(id_or_code: str, *, idempotency_key=...) -> ResourceType` | `POST /api/v2/resource-types/{id_or_code}/unarchive` | [`ResourceType`](meteroid/models/resource_type.py) |
+
+## Resources
+
+[`client.resources`](meteroid/api/resources.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.resources.list(id_or_external_id: str, *, type=..., include_archived=..., limit=..., after=..., order=...) -> ResourcesListPage` | `GET /api/v2/customers/{id_or_external_id}/resources` | [`ResourceList`](meteroid/models/resource_list.py) pages of [`Resource`](meteroid/models/resource.py) |
+| `client.resources.retrieve(id_or_external_id: str, type: str, key: str) -> Resource` | `GET /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](meteroid/models/resource.py) |
+| `client.resources.update(id_or_external_id: str, type: str, key: str, *, attributes=..., name=...) -> Resource` | `PUT /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](meteroid/models/resource.py) |
+| `client.resources.delete(id_or_external_id: str, type: str, key: str) -> None` | `DELETE /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | nothing |
+| `client.resources.archive(id_or_external_id: str, type: str, key: str, *, idempotency_key=...) -> Resource` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/archive` | [`Resource`](meteroid/models/resource.py) |
+| `client.resources.unarchive(id_or_external_id: str, type: str, key: str, *, idempotency_key=...) -> Resource` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/unarchive` | [`Resource`](meteroid/models/resource.py) |
+
+## Rollouts
+
+[`client.rollouts`](meteroid/api/rollouts.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.rollouts.list(*, status=..., limit=..., after=..., order=...) -> RolloutsListPage` | `GET /api/v2/rollouts` | [`RolloutList`](meteroid/models/rollout_list.py) pages of [`Rollout`](meteroid/models/rollout.py) |
+| `client.rollouts.create(*, kind: RolloutKind, name: str, source_plan: str, currencies=..., customers=..., index_percent=..., retire_source=..., settings=..., source_versions=..., target_plan=..., target_version=..., idempotency_key=...) -> Rollout` | `POST /api/v2/rollouts` | [`Rollout`](meteroid/models/rollout.py) |
+| `client.rollouts.retrieve(id: str) -> Rollout` | `GET /api/v2/rollouts/{id}` | [`Rollout`](meteroid/models/rollout.py) |
+| `client.rollouts.cancel(id: str, *, reason=..., idempotency_key=...) -> Rollout` | `POST /api/v2/rollouts/{id}/cancel` | [`Rollout`](meteroid/models/rollout.py) |
+| `client.rollouts.schedule(id: str, *, revision: int, idempotency_key=...) -> Rollout` | `POST /api/v2/rollouts/{id}/schedule` | [`Rollout`](meteroid/models/rollout.py) |
+| `client.rollouts.list_subscriptions(id: str, *, status=..., segment=..., limit=..., after=...) -> RolloutsListSubscriptionsPage` | `GET /api/v2/rollouts/{id}/subscriptions` | [`RolloutSubscriptionList`](meteroid/models/rollout_subscription_list.py) pages of [`RolloutSubscription`](meteroid/models/rollout_subscription.py) |
+| `client.rollouts.list_subscription_price_changes(id_or_external_id: str) -> PriceChangeList` | `GET /api/v2/subscriptions/{id_or_external_id}/price-changes` | [`PriceChangeList`](meteroid/models/price_change_list.py) |
+
+## Spend limits
+
+[`client.spend_limits`](meteroid/api/spend_limits.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.spend_limits.list(id_or_external_id: str, *, include_archived=..., limit=..., after=..., order=...) -> SpendLimitsListPage` | `GET /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimitList`](meteroid/models/spend_limit_list.py) pages of [`SpendLimit`](meteroid/models/spend_limit.py) |
+| `client.spend_limits.create(id_or_external_id: str, *, amount: int, currency: str, action=..., notify_customer=..., set_by=..., threshold_percents=..., idempotency_key=...) -> SpendLimit` | `POST /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimit`](meteroid/models/spend_limit.py) |
+| `client.spend_limits.retrieve(id_or_external_id: str, id: str) -> SpendLimit` | `GET /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](meteroid/models/spend_limit.py) |
+| `client.spend_limits.update(id_or_external_id: str, id: str, *, action=..., amount=..., expected_version=..., notify_customer=..., threshold_percents=...) -> SpendLimit` | `PATCH /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](meteroid/models/spend_limit.py) |
+| `client.spend_limits.archive(id_or_external_id: str, id: str, *, idempotency_key=...) -> SpendLimit` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/archive` | [`SpendLimit`](meteroid/models/spend_limit.py) |
+| `client.spend_limits.unarchive(id_or_external_id: str, id: str, *, idempotency_key=...) -> SpendLimit` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/unarchive` | [`SpendLimit`](meteroid/models/spend_limit.py) |
 
 ## Subscriptions
 
@@ -353,13 +537,91 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.subscriptions.list(*, customer_id=..., plan_id=..., statuses=..., order_by=..., page=..., per_page=...) -> SubscriptionsListPage` | `GET /api/v1/subscriptions` | [`SubscriptionListResponse`](meteroid/models/subscription_list_response.py) pages of [`Subscription`](meteroid/models/subscription.py) |
-| `client.subscriptions.create(*, activation_condition: SubscriptionActivationConditionEnum, customer_id_or_alias: str, plan_id: PlanId, start_date: date, add_ons=..., auto_advance_invoices=..., backdate_invoices=..., billing_day_anchor=..., charge_automatically=..., coupon_codes=..., custom_properties=..., end_date=..., invoice_memo=..., net_terms=..., option=..., payment_methods_config=..., price_components=..., purchase_order=..., resource_id=..., skip_past_invoices=..., trial_days=..., usage_filter=..., version=...) -> SubscriptionDetails` | `POST /api/v1/subscriptions` | [`SubscriptionDetails`](meteroid/models/subscription_details.py) |
-| `client.subscriptions.retrieve(subscription_id: str) -> SubscriptionDetails` | `GET /api/v1/subscriptions/{subscription_id}` | [`SubscriptionDetails`](meteroid/models/subscription_details.py) |
-| `client.subscriptions.update(subscription_id: str, *, auto_advance_invoices=..., charge_automatically=..., custom_properties=..., invoice_memo=..., net_terms=..., payment_methods_config=..., purchase_order=..., resource_id=..., usage_filter=...) -> SubscriptionUpdateResponse` | `PATCH /api/v1/subscriptions/{subscription_id}` | [`SubscriptionUpdateResponse`](meteroid/models/subscription_update_response.py) |
-| `client.subscriptions.cancel(subscription_id: str, *, effective_date=..., reason=...) -> CancelSubscriptionResponse` | `POST /api/v1/subscriptions/{subscription_id}/cancel` | [`CancelSubscriptionResponse`](meteroid/models/cancel_subscription_response.py) |
-| `client.subscriptions.list_entitlements(subscription_id: str) -> EffectiveEntitlementListResponse` | `GET /api/v1/subscriptions/{subscription_id}/entitlements` | [`EffectiveEntitlementListResponse`](meteroid/models/effective_entitlement_list_response.py) |
-| `client.subscriptions.retrieve_summary(subscription_id: str) -> Subscription` | `GET /api/v1/subscriptions/{subscription_id}/summary` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.list(*, customer=..., plan=..., status=..., updated_after=..., created_after=..., created_before=..., trial=..., trial_ends_within_days=..., limit=..., after=..., order=...) -> SubscriptionsListPage` | `GET /api/v2/subscriptions` | [`SubscriptionList`](meteroid/models/subscription_list.py) pages of [`SubscriptionSummary`](meteroid/models/subscription_summary.py) |
+| `client.subscriptions.create(*, customer: str, plan: str, idempotency_key: str, activation=..., add_ons=..., billing_day_anchor=..., charges=..., coupons=..., currency=..., custom_properties=..., end_date=..., entitlement_overrides=..., external_id=..., invoicing=..., levels=..., minimum=..., offer=..., option=..., payment_methods=..., phases=..., portal=..., quantities=..., resource=..., skip_past_invoices=..., start_date=..., term=..., trial=..., version=...) -> Subscription` | `POST /api/v2/subscriptions` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.retrieve(id_or_external_id: str) -> Subscription` | `GET /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.update(id_or_external_id: str, *, custom_properties=..., end_date=..., entitlement_overrides=..., external_id=..., invoicing=..., payment_methods=..., resource=...) -> Subscription` | `PATCH /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.activate(id_or_external_id: str, *, idempotency_key: str) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/activate` | [`ChangeResult`](meteroid/models/change_result.py) |
+| `client.subscriptions.cancel(id_or_external_id: str, *, idempotency_key: str, end_term_early=..., reason=..., when=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel` | [`ChangeResult`](meteroid/models/change_result.py) |
+| `client.subscriptions.preview_cancellation(id_or_external_id: str, *, end_term_early=..., reason=..., when=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
+| `client.subscriptions.revoke_cancellation(id_or_external_id: str, *, idempotency_key=...) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/revoke` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.end_grant(id_or_external_id: str, id: str, *, idempotency_key=...) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/grants/{id}/end` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.apply_offer(id_or_external_id: str, *, offer: str, idempotency_key: str) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/offers` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.retrieve_upcoming_invoice(id_or_external_id: str) -> UpcomingInvoice` | `GET /api/v2/subscriptions/{id_or_external_id}/upcoming-invoice` | [`UpcomingInvoice`](meteroid/models/upcoming_invoice.py) |
+
+### Subscriptions amendments
+
+[`client.subscriptions.amendments`](meteroid/api/subscriptions_amendments.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.amendments.create(id_or_external_id: str, *, idempotency_key: str, add_ons=..., charges=..., when=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments` | [`ChangeResult`](meteroid/models/change_result.py) |
+| `client.subscriptions.amendments.preview(id_or_external_id: str, *, add_ons=..., charges=..., when=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
+
+### Subscriptions coupons
+
+[`client.subscriptions.coupons`](meteroid/api/subscriptions_coupons.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.coupons.redeem(id_or_external_id: str, *, coupon: str, idempotency_key: str) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.coupons.end(id_or_external_id: str, coupon: str, *, idempotency_key=...) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons/{coupon}/end` | [`Subscription`](meteroid/models/subscription.py) |
+
+### Subscriptions levels
+
+[`client.subscriptions.levels`](meteroid/api/subscriptions_levels.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.levels.update(id_or_external_id: str, product: str, *, included: Decimal, idempotency_key: str, when=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](meteroid/models/change_result.py) |
+| `client.subscriptions.levels.preview(id_or_external_id: str, product: str, *, included: Decimal, when=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
+
+### Subscriptions phases
+
+[`client.subscriptions.phases`](meteroid/api/subscriptions_phases.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.phases.retrieve(id_or_external_id: str, *, months=...) -> Timeline` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](meteroid/models/timeline.py) |
+| `client.subscriptions.phases.edit(id_or_external_id: str, *, ops: list[TimelineOp], months=..., idempotency_key=...) -> Timeline` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](meteroid/models/timeline.py) |
+| `client.subscriptions.phases.preview(id_or_external_id: str, *, ops: list[TimelineOp], months=...) -> TimelinePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](meteroid/models/timeline_preview.py) |
+
+### Subscriptions plan change
+
+[`client.subscriptions.plan_change`](meteroid/api/subscriptions_plan_change.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.plan_change.create(id_or_external_id: str, *, plan: str, idempotency_key: str, checkout=..., levels=..., option=..., prices=..., quantities=..., version=..., when=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change` | [`ChangeResult`](meteroid/models/change_result.py) |
+| `client.subscriptions.plan_change.preview(id_or_external_id: str, *, plan: str, checkout=..., levels=..., option=..., prices=..., quantities=..., version=..., when=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
+
+### Subscriptions quantities
+
+[`client.subscriptions.quantities`](meteroid/api/subscriptions_quantities.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.quantities.update(id_or_external_id: str, quantity: str, *, idempotency_key: str, activation=..., delta=..., set=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](meteroid/models/change_result.py) |
+| `client.subscriptions.quantities.preview(id_or_external_id: str, quantity: str, *, activation=..., delta=..., set=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
+
+### Subscriptions schedule
+
+[`client.subscriptions.schedule`](meteroid/api/subscriptions_schedule.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.schedule.retrieve(id_or_external_id: str) -> Schedule` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](meteroid/models/schedule.py) |
+| `client.subscriptions.schedule.revoke(id_or_external_id: str, id: str) -> Subscription` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](meteroid/models/subscription.py) |
+
+### Subscriptions trial
+
+[`client.subscriptions.trial`](meteroid/api/subscriptions_trial.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.trial.end(id_or_external_id: str, *, idempotency_key: str) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.trial.preview_end(id_or_external_id: str) -> TrialEndPreview` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end/preview` | [`TrialEndPreview`](meteroid/models/trial_end_preview.py) |
+| `client.subscriptions.trial.extend(id_or_external_id: str, *, days=..., end_date=..., idempotency_key=...) -> Subscription` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/extend` | [`Subscription`](meteroid/models/subscription.py) |
 
 ## Usage
 
@@ -367,62 +629,67 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage.retrieve_subscription(subscription_id: str, *, start_date=..., end_date=..., metric_id=...) -> UsageResponse` | `GET /api/v1/usage/subscription/{subscription_id}` | [`UsageResponse`](meteroid/models/usage_response.py) |
-| `client.usage.retrieve_summary(*, start_date: date, end_date: date, metric_id=...) -> UsageResponse` | `GET /api/v1/usage/summary` | [`UsageResponse`](meteroid/models/usage_response.py) |
+| `client.usage.retrieve_for_customer(id_or_external_id: str, *, from_: str, to: str, metric=...) -> UsageReport` | `GET /api/v2/customers/{id_or_external_id}/usage` | [`UsageReport`](meteroid/models/usage_report.py) |
+| `client.usage.retrieve_unattributed(id_or_external_id: str, *, from_=..., to=...) -> UnattributedUsage` | `GET /api/v2/customers/{id_or_external_id}/usage/unattributed` | [`UnattributedUsage`](meteroid/models/unattributed_usage.py) |
+| `client.usage.retrieve_for_subscription(id_or_external_id: str, *, from_=..., to=..., metric=...) -> UsageReport` | `GET /api/v2/subscriptions/{id_or_external_id}/usage` | [`UsageReport`](meteroid/models/usage_report.py) |
+| `client.usage.estimate(id_or_external_id: str, *, code: str, properties=..., timestamp=...) -> UsageEstimate` | `POST /api/v2/subscriptions/{id_or_external_id}/usage/estimate` | [`UsageEstimate`](meteroid/models/usage_estimate.py) |
+| `client.usage.retrieve_summary(*, from_: str, to: str, metric=...) -> UsageReport` | `GET /api/v2/usage/summary` | [`UsageReport`](meteroid/models/usage_report.py) |
 
-### Usage customer
+### Usage costs api
 
-[`client.usage.customer`](meteroid/api/usage_customer.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.usage.customer.retrieve(customer_id: str, *, start_date: date, end_date: date, metric_id=...) -> UsageResponse` | `GET /api/v1/usage/customer/{customer_id}` | [`UsageResponse`](meteroid/models/usage_response.py) |
-| `client.usage.customer.retrieve_unattributed(customer_id: str, *, start_date=..., end_date=...) -> UnattributedUsageResponse` | `GET /api/v1/usage/customer/{customer_id}/unattributed` | [`UnattributedUsageResponse`](meteroid/models/unattributed_usage_response.py) |
-
-## Usage costs
-
-[`client.usage_costs`](meteroid/api/usage_costs.py)
+[`client.usage.costs`](meteroid/api/usage_costs_api.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
+| `client.usage.costs.list_for_customer(id_or_external_id: str, *, metric: str, granularity: Granularity, from_: str, to: str, group_by=...) -> UsageCosts` | `GET /api/v2/customers/{id_or_external_id}/usage/costs` | [`UsageCosts`](meteroid/models/usage_costs.py) |
+| `client.usage.costs.list_for_subscription(id_or_external_id: str, *, metric: str, granularity: Granularity, from_: str, to: str, group_by=...) -> UsageCosts` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/costs` | [`UsageCosts`](meteroid/models/usage_costs.py) |
 
-### Usage costs customer
+### Usage events
 
-[`client.usage_costs.customer`](meteroid/api/usage_costs_customer.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.usage_costs.customer.list_costs(customer_id: str, *, metric: str, granularity: ListCustomerUsageCostsGranularity, from_: datetime, to: datetime, group_by=...) -> UsageCostListResponse` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](meteroid/models/usage_cost_list_response.py) |
-| `client.usage_costs.customer.list_events(customer_id: str, *, metric: str, from_: datetime, to: datetime, cursor=..., limit=...) -> UsageCostsCustomerListEventsPage` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](meteroid/models/usage_event_list_response.py) pages of [`UsageEvent`](meteroid/models/usage_event.py) |
-
-### Usage costs subscription
-
-[`client.usage_costs.subscription`](meteroid/api/usage_costs_subscription.py)
+[`client.usage.events`](meteroid/api/usage_events.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage_costs.subscription.list_costs(subscription_id: str, *, metric: str, granularity: ListSubscriptionUsageCostsGranularity, from_: datetime, to: datetime, group_by=...) -> UsageCostListResponse` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](meteroid/models/usage_cost_list_response.py) |
-| `client.usage_costs.subscription.list_events(subscription_id: str, *, metric: str, from_: datetime, to: datetime, cursor=..., limit=...) -> UsageCostsSubscriptionListEventsPage` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](meteroid/models/usage_event_list_response.py) pages of [`UsageEvent`](meteroid/models/usage_event.py) |
+| `client.usage.events.list_for_customer(id_or_external_id: str, *, metric: str, from_: str, to: str, limit=..., after=...) -> UsageEventsListForCustomerPage` | `GET /api/v2/customers/{id_or_external_id}/usage/events` | [`UsageEventList`](meteroid/models/usage_event_list.py) pages of [`UsageEvent`](meteroid/models/usage_event.py) |
+| `client.usage.events.list_for_subscription(id_or_external_id: str, *, metric: str, from_: str, to: str, limit=..., after=...) -> UsageEventsListForSubscriptionPage` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/events` | [`UsageEventList`](meteroid/models/usage_event_list.py) pages of [`UsageEvent`](meteroid/models/usage_event.py) |
 
-## Webhook endpoints
+## Webhooks
 
-[`client.webhook_endpoints`](meteroid/api/webhook_endpoints.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.webhook_endpoints.resend_webhook_delivery(delivery_id: str) -> WebhookDelivery` | `POST /api/v1/webhooks/deliveries/{delivery_id}/resend` | [`WebhookDelivery`](meteroid/models/webhook_delivery.py) |
-
-### Webhook endpoints endpoints
-
-[`client.webhook_endpoints.endpoints`](meteroid/api/webhook_endpoints_endpoints.py)
+[`client.webhooks`](meteroid/api/webhooks.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.webhook_endpoints.endpoints.list() -> WebhookEndpointListResponse` | `GET /api/v1/webhooks/endpoints` | [`WebhookEndpointListResponse`](meteroid/models/webhook_endpoint_list_response.py) |
-| `client.webhook_endpoints.endpoints.create(*, url: str, description=..., event_types=..., headers=..., rate_limit_per_sec=...) -> CreatedWebhookEndpoint` | `POST /api/v1/webhooks/endpoints` | [`CreatedWebhookEndpoint`](meteroid/models/created_webhook_endpoint.py) |
-| `client.webhook_endpoints.endpoints.retrieve(endpoint_id: str) -> WebhookEndpoint` | `GET /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](meteroid/models/webhook_endpoint.py) |
-| `client.webhook_endpoints.endpoints.delete(endpoint_id: str) -> None` | `DELETE /api/v1/webhooks/endpoints/{endpoint_id}` | nothing |
-| `client.webhook_endpoints.endpoints.update(endpoint_id: str, *, description=..., disabled=..., event_types=..., headers=..., rate_limit_per_sec=..., url=...) -> WebhookEndpoint` | `PATCH /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](meteroid/models/webhook_endpoint.py) |
-| `client.webhook_endpoints.endpoints.list_deliveries(endpoint_id: str, *, status=..., page=..., per_page=...) -> WebhookEndpointsEndpointsListDeliveriesPage` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/deliveries` | [`WebhookDeliveryListResponse`](meteroid/models/webhook_delivery_list_response.py) pages of [`WebhookDelivery`](meteroid/models/webhook_delivery.py) |
-| `client.webhook_endpoints.endpoints.rotate_secret(endpoint_id: str) -> WebhookEndpointSecret` | `POST /api/v1/webhooks/endpoints/{endpoint_id}/rotate-secret` | [`WebhookEndpointSecret`](meteroid/models/webhook_endpoint_secret.py) |
-| `client.webhook_endpoints.endpoints.retrieve_secret(endpoint_id: str) -> WebhookEndpointSecret` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/secret` | [`WebhookEndpointSecret`](meteroid/models/webhook_endpoint_secret.py) |
+
+### Webhooks deliveries
+
+[`client.webhooks.deliveries`](meteroid/api/webhooks_deliveries.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks.deliveries.retrieve(id: str) -> WebhookDelivery` | `GET /api/v2/webhooks/deliveries/{id}` | [`WebhookDelivery`](meteroid/models/webhook_delivery.py) |
+| `client.webhooks.deliveries.resend(id: str, *, idempotency_key=...) -> WebhookDelivery` | `POST /api/v2/webhooks/deliveries/{id}/resend` | [`WebhookDelivery`](meteroid/models/webhook_delivery.py) |
+
+### Webhooks endpoints
+
+[`client.webhooks.endpoints`](meteroid/api/webhooks_endpoints.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks.endpoints.list(*, limit=..., after=..., order=...) -> WebhooksEndpointsListPage` | `GET /api/v2/webhooks/endpoints` | [`WebhookEndpointList`](meteroid/models/webhook_endpoint_list.py) pages of [`WebhookEndpoint`](meteroid/models/webhook_endpoint.py) |
+| `client.webhooks.endpoints.create(*, url: str, description=..., event_types=..., headers=..., rate_limit_per_sec=..., idempotency_key=...) -> CreatedWebhookEndpoint` | `POST /api/v2/webhooks/endpoints` | [`CreatedWebhookEndpoint`](meteroid/models/created_webhook_endpoint.py) |
+| `client.webhooks.endpoints.retrieve(id: str) -> WebhookEndpoint` | `GET /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](meteroid/models/webhook_endpoint.py) |
+| `client.webhooks.endpoints.update(id: str, *, api_version=..., description=..., disabled=..., event_types=..., headers=..., rate_limit_per_sec=..., url=...) -> WebhookEndpoint` | `PATCH /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](meteroid/models/webhook_endpoint.py) |
+| `client.webhooks.endpoints.archive(id: str, *, idempotency_key=...) -> WebhookEndpoint` | `POST /api/v2/webhooks/endpoints/{id}/archive` | [`WebhookEndpoint`](meteroid/models/webhook_endpoint.py) |
+| `client.webhooks.endpoints.list_deliveries(id: str, *, limit=..., after=..., status=...) -> WebhooksEndpointsListDeliveriesPage` | `GET /api/v2/webhooks/endpoints/{id}/deliveries` | [`WebhookDeliveryList`](meteroid/models/webhook_delivery_list.py) pages of [`WebhookDelivery`](meteroid/models/webhook_delivery.py) |
+| `client.webhooks.endpoints.rotate_secret(id: str, *, idempotency_key=...) -> WebhookSecret` | `POST /api/v2/webhooks/endpoints/{id}/rotate-secret` | [`WebhookSecret`](meteroid/models/webhook_secret.py) |
+| `client.webhooks.endpoints.retrieve_secret(id: str) -> WebhookSecret` | `GET /api/v2/webhooks/endpoints/{id}/secret` | [`WebhookSecret`](meteroid/models/webhook_secret.py) |
+| `client.webhooks.endpoints.test(id: str, *, idempotency_key=...) -> WebhookDelivery` | `POST /api/v2/webhooks/endpoints/{id}/test` | [`WebhookDelivery`](meteroid/models/webhook_delivery.py) |
+
+### Webhooks events
+
+[`client.webhooks.events`](meteroid/api/webhooks_events.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks.events.list(*, limit=..., after=..., type=...) -> WebhooksEventsListPage` | `GET /api/v2/webhooks/events` | [`WebhookEventList`](meteroid/models/webhook_event_list.py) pages of [`WebhookEvent`](meteroid/models/webhook_event.py) |
+| `client.webhooks.events.retrieve(id: str) -> WebhookEvent` | `GET /api/v2/webhooks/events/{id}` | [`WebhookEvent`](meteroid/models/webhook_event.py) |
