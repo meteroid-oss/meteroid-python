@@ -29,6 +29,12 @@ if t.TYPE_CHECKING:
         AsyncAdoption,
         AsyncAdoptionWithRawResponse,
     )
+    from .ai import (
+        Ai,
+        AiWithRawResponse,
+        AsyncAi,
+        AsyncAiWithRawResponse,
+    )
     from .cancellation_flow import (
         AsyncCancellationFlow,
         AsyncCancellationFlowWithRawResponse,
@@ -395,6 +401,13 @@ class Meteroid:
         return Adoption(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def ai(self) -> Ai:
+        """The ai API."""
+        from .ai import Ai
+
+        return Ai(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def cancellation_flow(self) -> CancellationFlow:
         """The cancellation flow API."""
         from .cancellation_flow import CancellationFlow
@@ -652,6 +665,13 @@ class MeteroidWithRawResponse:
         from .adoption import AdoptionWithRawResponse
 
         return AdoptionWithRawResponse(self._client.adoption)
+
+    @property
+    def ai(self) -> AiWithRawResponse:
+        """The ai API."""
+        from .ai import AiWithRawResponse
+
+        return AiWithRawResponse(self._client.ai)
 
     @property
     def cancellation_flow(self) -> CancellationFlowWithRawResponse:
@@ -1017,6 +1037,13 @@ class AsyncMeteroid:
         return AsyncAdoption(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def ai(self) -> AsyncAi:
+        """The ai API."""
+        from .ai import AsyncAi
+
+        return AsyncAi(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def cancellation_flow(self) -> AsyncCancellationFlow:
         """The cancellation flow API."""
         from .cancellation_flow import AsyncCancellationFlow
@@ -1274,6 +1301,13 @@ class AsyncMeteroidWithRawResponse:
         from .adoption import AsyncAdoptionWithRawResponse
 
         return AsyncAdoptionWithRawResponse(self._client.adoption)
+
+    @property
+    def ai(self) -> AsyncAiWithRawResponse:
+        """The ai API."""
+        from .ai import AsyncAiWithRawResponse
+
+        return AsyncAiWithRawResponse(self._client.ai)
 
     @property
     def cancellation_flow(self) -> AsyncCancellationFlowWithRawResponse:

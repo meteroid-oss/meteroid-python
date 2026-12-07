@@ -50,6 +50,7 @@ from ..models import (
     PaymentMethod,
     PaymentMethodList,
     Plan,
+    PlanEntitlementList,
     PlanList,
     PlanVersionList,
     PlanVersionSummary,
@@ -135,6 +136,8 @@ __all__ = [
     "PlansListPage",
     "AsyncPlansListVersionsPage",
     "PlansListVersionsPage",
+    "AsyncPlansEntitlementsListPage",
+    "PlansEntitlementsListPage",
     "AsyncProductFamiliesListPage",
     "ProductFamiliesListPage",
     "AsyncProductsListPage",
@@ -418,6 +421,18 @@ class AsyncPlansListVersionsPage(
     AsyncPage[PlanVersionSummary, PlanVersionList], PlanVersionList
 ):
     """A page of :class:`PlanVersionSummary`, and the :class:`PlanVersionList` response of its request."""
+
+
+class PlansEntitlementsListPage(
+    SyncPage[Entitlement, PlanEntitlementList], PlanEntitlementList
+):
+    """A page of :class:`Entitlement`, and the :class:`PlanEntitlementList` response of its request."""
+
+
+class AsyncPlansEntitlementsListPage(
+    AsyncPage[Entitlement, PlanEntitlementList], PlanEntitlementList
+):
+    """A page of :class:`Entitlement`, and the :class:`PlanEntitlementList` response of its request."""
 
 
 class ProductFamiliesListPage(

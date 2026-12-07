@@ -53,7 +53,8 @@ class EntitlementInput(BaseModel):
 
     level: LevelKind | LevelKindLiteral | str | None | Unset = UNSET
     """Left out, the feature's level: per resource of its `applies_per` type, else the customer.
-    Set it for a value at another level, e.g. a cap across all sites on a feature per site."""
+    Set it for a value at another level, e.g. a cap across all sites on a feature per site;
+    an on/off feature takes none."""
 
     owner: EntitlementOwner | EntitlementOwnerParam | None | Unset = UNSET
     """Read-only: ignored."""
@@ -108,7 +109,8 @@ class EntitlementInputParam(_EntitlementInputParamRequired, total=False):
 
     level: LevelKind | LevelKindLiteral | str | None
     """Left out, the feature's level: per resource of its `applies_per` type, else the customer.
-    Set it for a value at another level, e.g. a cap across all sites on a feature per site."""
+    Set it for a value at another level, e.g. a cap across all sites on a feature per site;
+    an on/off feature takes none."""
 
     policy: Policy | PolicyParam | None
     """A limit's `set` row only."""
