@@ -23,11 +23,17 @@ if t.TYPE_CHECKING:
         AsyncAddOns,
         AsyncAddOnsWithRawResponse,
     )
-    from .batch_jobs import (
-        AsyncBatchJobs,
-        AsyncBatchJobsWithRawResponse,
-        BatchJobs,
-        BatchJobsWithRawResponse,
+    from .adoption import (
+        Adoption,
+        AdoptionWithRawResponse,
+        AsyncAdoption,
+        AsyncAdoptionWithRawResponse,
+    )
+    from .cancellation_flow import (
+        AsyncCancellationFlow,
+        AsyncCancellationFlowWithRawResponse,
+        CancellationFlow,
+        CancellationFlowWithRawResponse,
     )
     from .checkout_sessions import (
         AsyncCheckoutSessions,
@@ -35,17 +41,11 @@ if t.TYPE_CHECKING:
         CheckoutSessions,
         CheckoutSessionsWithRawResponse,
     )
-    from .checks import (
-        AsyncChecks,
-        AsyncChecksWithRawResponse,
-        Checks,
-        ChecksWithRawResponse,
-    )
-    from .connect import (
-        AsyncConnect,
-        AsyncConnectWithRawResponse,
-        Connect,
-        ConnectWithRawResponse,
+    from .connected_accounts import (
+        AsyncConnectedAccounts,
+        AsyncConnectedAccountsWithRawResponse,
+        ConnectedAccounts,
+        ConnectedAccountsWithRawResponse,
     )
     from .coupons import (
         AsyncCoupons,
@@ -71,11 +71,11 @@ if t.TYPE_CHECKING:
         Credits,
         CreditsWithRawResponse,
     )
-    from .custom_properties import (
-        AsyncCustomProperties,
-        AsyncCustomPropertiesWithRawResponse,
-        CustomProperties,
-        CustomPropertiesWithRawResponse,
+    from .custom_property_definitions import (
+        AsyncCustomPropertyDefinitions,
+        AsyncCustomPropertyDefinitionsWithRawResponse,
+        CustomPropertyDefinitions,
+        CustomPropertyDefinitionsWithRawResponse,
     )
     from .customers import (
         AsyncCustomers,
@@ -95,6 +95,12 @@ if t.TYPE_CHECKING:
         Events,
         EventsWithRawResponse,
     )
+    from .feature_requests import (
+        AsyncFeatureRequests,
+        AsyncFeatureRequestsWithRawResponse,
+        FeatureRequests,
+        FeatureRequestsWithRawResponse,
+    )
     from .features import (
         AsyncFeatures,
         AsyncFeaturesWithRawResponse,
@@ -107,11 +113,29 @@ if t.TYPE_CHECKING:
         Invoices,
         InvoicesWithRawResponse,
     )
+    from .invoicing_entities import (
+        AsyncInvoicingEntities,
+        AsyncInvoicingEntitiesWithRawResponse,
+        InvoicingEntities,
+        InvoicingEntitiesWithRawResponse,
+    )
     from .licenses import (
         AsyncLicenses,
         AsyncLicensesWithRawResponse,
         Licenses,
         LicensesWithRawResponse,
+    )
+    from .managed_quantities import (
+        AsyncManagedQuantities,
+        AsyncManagedQuantitiesWithRawResponse,
+        ManagedQuantities,
+        ManagedQuantitiesWithRawResponse,
+    )
+    from .me import (
+        AsyncMe,
+        AsyncMeWithRawResponse,
+        Me,
+        MeWithRawResponse,
     )
     from .metrics import (
         AsyncMetrics,
@@ -119,23 +143,29 @@ if t.TYPE_CHECKING:
         Metrics,
         MetricsWithRawResponse,
     )
-    from .oauth import (
-        AsyncOauth,
-        AsyncOauthWithRawResponse,
-        Oauth,
-        OauthWithRawResponse,
-    )
     from .oauth_apps import (
         AsyncOauthApps,
         AsyncOauthAppsWithRawResponse,
         OauthApps,
         OauthAppsWithRawResponse,
     )
+    from .offers import (
+        AsyncOffers,
+        AsyncOffersWithRawResponse,
+        Offers,
+        OffersWithRawResponse,
+    )
     from .plans import (
         AsyncPlans,
         AsyncPlansWithRawResponse,
         Plans,
         PlansWithRawResponse,
+    )
+    from .pricing_pages import (
+        AsyncPricingPages,
+        AsyncPricingPagesWithRawResponse,
+        PricingPages,
+        PricingPagesWithRawResponse,
     )
     from .product_families import (
         AsyncProductFamilies,
@@ -149,6 +179,42 @@ if t.TYPE_CHECKING:
         Products,
         ProductsWithRawResponse,
     )
+    from .quotes import (
+        AsyncQuotes,
+        AsyncQuotesWithRawResponse,
+        Quotes,
+        QuotesWithRawResponse,
+    )
+    from .rate_cards import (
+        AsyncRateCards,
+        AsyncRateCardsWithRawResponse,
+        RateCards,
+        RateCardsWithRawResponse,
+    )
+    from .resource_types import (
+        AsyncResourceTypes,
+        AsyncResourceTypesWithRawResponse,
+        ResourceTypes,
+        ResourceTypesWithRawResponse,
+    )
+    from .resources import (
+        AsyncResources,
+        AsyncResourcesWithRawResponse,
+        Resources,
+        ResourcesWithRawResponse,
+    )
+    from .rollouts import (
+        AsyncRollouts,
+        AsyncRolloutsWithRawResponse,
+        Rollouts,
+        RolloutsWithRawResponse,
+    )
+    from .spend_limits import (
+        AsyncSpendLimits,
+        AsyncSpendLimitsWithRawResponse,
+        SpendLimits,
+        SpendLimitsWithRawResponse,
+    )
     from .subscriptions import (
         AsyncSubscriptions,
         AsyncSubscriptionsWithRawResponse,
@@ -161,17 +227,11 @@ if t.TYPE_CHECKING:
         Usage,
         UsageWithRawResponse,
     )
-    from .usage_costs import (
-        AsyncUsageCosts,
-        AsyncUsageCostsWithRawResponse,
-        UsageCosts,
-        UsageCostsWithRawResponse,
-    )
-    from .webhook_endpoints import (
-        AsyncWebhookEndpoints,
-        AsyncWebhookEndpointsWithRawResponse,
-        WebhookEndpoints,
-        WebhookEndpointsWithRawResponse,
+    from .webhooks import (
+        AsyncWebhooks,
+        AsyncWebhooksWithRawResponse,
+        Webhooks,
+        WebhooksWithRawResponse,
     )
 
 __all__ = [
@@ -328,11 +388,18 @@ class Meteroid:
         return AddOns(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def batch_jobs(self) -> BatchJobs:
-        """The batch jobs API."""
-        from .batch_jobs import BatchJobs
+    def adoption(self) -> Adoption:
+        """The adoption API."""
+        from .adoption import Adoption
 
-        return BatchJobs(self._cfg, self._httpx_client)
+        return Adoption(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def cancellation_flow(self) -> CancellationFlow:
+        """The cancellation flow API."""
+        from .cancellation_flow import CancellationFlow
+
+        return CancellationFlow(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def checkout_sessions(self) -> CheckoutSessions:
@@ -342,18 +409,11 @@ class Meteroid:
         return CheckoutSessions(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def checks(self) -> Checks:
-        """The checks API."""
-        from .checks import Checks
+    def connected_accounts(self) -> ConnectedAccounts:
+        """The connected accounts API."""
+        from .connected_accounts import ConnectedAccounts
 
-        return Checks(self._cfg, self._httpx_client)
-
-    @functools.cached_property
-    def connect(self) -> Connect:
-        """The connect API."""
-        from .connect import Connect
-
-        return Connect(self._cfg, self._httpx_client)
+        return ConnectedAccounts(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def coupons(self) -> Coupons:
@@ -384,11 +444,11 @@ class Meteroid:
         return Credits(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def custom_properties(self) -> CustomProperties:
-        """The custom properties API."""
-        from .custom_properties import CustomProperties
+    def custom_property_definitions(self) -> CustomPropertyDefinitions:
+        """The custom property definitions API."""
+        from .custom_property_definitions import CustomPropertyDefinitions
 
-        return CustomProperties(self._cfg, self._httpx_client)
+        return CustomPropertyDefinitions(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def customers(self) -> Customers:
@@ -412,6 +472,13 @@ class Meteroid:
         return Events(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def feature_requests(self) -> FeatureRequests:
+        """The feature requests API."""
+        from .feature_requests import FeatureRequests
+
+        return FeatureRequests(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def features(self) -> Features:
         """The features API."""
         from .features import Features
@@ -426,11 +493,32 @@ class Meteroid:
         return Invoices(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def invoicing_entities(self) -> InvoicingEntities:
+        """The invoicing entities API."""
+        from .invoicing_entities import InvoicingEntities
+
+        return InvoicingEntities(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def licenses(self) -> Licenses:
         """The licenses API."""
         from .licenses import Licenses
 
         return Licenses(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def managed_quantities(self) -> ManagedQuantities:
+        """The managed quantities API."""
+        from .managed_quantities import ManagedQuantities
+
+        return ManagedQuantities(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def me(self) -> Me:
+        """The me API."""
+        from .me import Me
+
+        return Me(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def metrics(self) -> Metrics:
@@ -440,13 +528,6 @@ class Meteroid:
         return Metrics(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def oauth(self) -> Oauth:
-        """The oauth API."""
-        from .oauth import Oauth
-
-        return Oauth(self._cfg, self._httpx_client)
-
-    @functools.cached_property
     def oauth_apps(self) -> OauthApps:
         """The oauth apps API."""
         from .oauth_apps import OauthApps
@@ -454,11 +535,25 @@ class Meteroid:
         return OauthApps(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def offers(self) -> Offers:
+        """The offers API."""
+        from .offers import Offers
+
+        return Offers(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def plans(self) -> Plans:
         """The plans API."""
         from .plans import Plans
 
         return Plans(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def pricing_pages(self) -> PricingPages:
+        """The pricing pages API."""
+        from .pricing_pages import PricingPages
+
+        return PricingPages(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def product_families(self) -> ProductFamilies:
@@ -475,6 +570,48 @@ class Meteroid:
         return Products(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def quotes(self) -> Quotes:
+        """The quotes API."""
+        from .quotes import Quotes
+
+        return Quotes(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def rate_cards(self) -> RateCards:
+        """The rate cards API."""
+        from .rate_cards import RateCards
+
+        return RateCards(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def resource_types(self) -> ResourceTypes:
+        """The resource types API."""
+        from .resource_types import ResourceTypes
+
+        return ResourceTypes(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def resources(self) -> Resources:
+        """The resources API."""
+        from .resources import Resources
+
+        return Resources(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def rollouts(self) -> Rollouts:
+        """The rollouts API."""
+        from .rollouts import Rollouts
+
+        return Rollouts(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def spend_limits(self) -> SpendLimits:
+        """The spend limits API."""
+        from .spend_limits import SpendLimits
+
+        return SpendLimits(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def subscriptions(self) -> Subscriptions:
         """The subscriptions API."""
         from .subscriptions import Subscriptions
@@ -489,18 +626,11 @@ class Meteroid:
         return Usage(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def usage_costs(self) -> UsageCosts:
-        """The usage costs API."""
-        from .usage_costs import UsageCosts
+    def webhooks(self) -> Webhooks:
+        """The webhooks API."""
+        from .webhooks import Webhooks
 
-        return UsageCosts(self._cfg, self._httpx_client)
-
-    @functools.cached_property
-    def webhook_endpoints(self) -> WebhookEndpoints:
-        """The webhook endpoints API."""
-        from .webhook_endpoints import WebhookEndpoints
-
-        return WebhookEndpoints(self._cfg, self._httpx_client)
+        return Webhooks(self._cfg, self._httpx_client)
 
 
 class MeteroidWithRawResponse:
@@ -517,11 +647,18 @@ class MeteroidWithRawResponse:
         return AddOnsWithRawResponse(self._client.add_ons)
 
     @property
-    def batch_jobs(self) -> BatchJobsWithRawResponse:
-        """The batch jobs API."""
-        from .batch_jobs import BatchJobsWithRawResponse
+    def adoption(self) -> AdoptionWithRawResponse:
+        """The adoption API."""
+        from .adoption import AdoptionWithRawResponse
 
-        return BatchJobsWithRawResponse(self._client.batch_jobs)
+        return AdoptionWithRawResponse(self._client.adoption)
+
+    @property
+    def cancellation_flow(self) -> CancellationFlowWithRawResponse:
+        """The cancellation flow API."""
+        from .cancellation_flow import CancellationFlowWithRawResponse
+
+        return CancellationFlowWithRawResponse(self._client.cancellation_flow)
 
     @property
     def checkout_sessions(self) -> CheckoutSessionsWithRawResponse:
@@ -531,18 +668,11 @@ class MeteroidWithRawResponse:
         return CheckoutSessionsWithRawResponse(self._client.checkout_sessions)
 
     @property
-    def checks(self) -> ChecksWithRawResponse:
-        """The checks API."""
-        from .checks import ChecksWithRawResponse
+    def connected_accounts(self) -> ConnectedAccountsWithRawResponse:
+        """The connected accounts API."""
+        from .connected_accounts import ConnectedAccountsWithRawResponse
 
-        return ChecksWithRawResponse(self._client.checks)
-
-    @property
-    def connect(self) -> ConnectWithRawResponse:
-        """The connect API."""
-        from .connect import ConnectWithRawResponse
-
-        return ConnectWithRawResponse(self._client.connect)
+        return ConnectedAccountsWithRawResponse(self._client.connected_accounts)
 
     @property
     def coupons(self) -> CouponsWithRawResponse:
@@ -573,11 +703,15 @@ class MeteroidWithRawResponse:
         return CreditsWithRawResponse(self._client.credits)
 
     @property
-    def custom_properties(self) -> CustomPropertiesWithRawResponse:
-        """The custom properties API."""
-        from .custom_properties import CustomPropertiesWithRawResponse
+    def custom_property_definitions(self) -> CustomPropertyDefinitionsWithRawResponse:
+        """The custom property definitions API."""
+        from .custom_property_definitions import (
+            CustomPropertyDefinitionsWithRawResponse,
+        )
 
-        return CustomPropertiesWithRawResponse(self._client.custom_properties)
+        return CustomPropertyDefinitionsWithRawResponse(
+            self._client.custom_property_definitions
+        )
 
     @property
     def customers(self) -> CustomersWithRawResponse:
@@ -601,6 +735,13 @@ class MeteroidWithRawResponse:
         return EventsWithRawResponse(self._client.events)
 
     @property
+    def feature_requests(self) -> FeatureRequestsWithRawResponse:
+        """The feature requests API."""
+        from .feature_requests import FeatureRequestsWithRawResponse
+
+        return FeatureRequestsWithRawResponse(self._client.feature_requests)
+
+    @property
     def features(self) -> FeaturesWithRawResponse:
         """The features API."""
         from .features import FeaturesWithRawResponse
@@ -615,11 +756,32 @@ class MeteroidWithRawResponse:
         return InvoicesWithRawResponse(self._client.invoices)
 
     @property
+    def invoicing_entities(self) -> InvoicingEntitiesWithRawResponse:
+        """The invoicing entities API."""
+        from .invoicing_entities import InvoicingEntitiesWithRawResponse
+
+        return InvoicingEntitiesWithRawResponse(self._client.invoicing_entities)
+
+    @property
     def licenses(self) -> LicensesWithRawResponse:
         """The licenses API."""
         from .licenses import LicensesWithRawResponse
 
         return LicensesWithRawResponse(self._client.licenses)
+
+    @property
+    def managed_quantities(self) -> ManagedQuantitiesWithRawResponse:
+        """The managed quantities API."""
+        from .managed_quantities import ManagedQuantitiesWithRawResponse
+
+        return ManagedQuantitiesWithRawResponse(self._client.managed_quantities)
+
+    @property
+    def me(self) -> MeWithRawResponse:
+        """The me API."""
+        from .me import MeWithRawResponse
+
+        return MeWithRawResponse(self._client.me)
 
     @property
     def metrics(self) -> MetricsWithRawResponse:
@@ -629,13 +791,6 @@ class MeteroidWithRawResponse:
         return MetricsWithRawResponse(self._client.metrics)
 
     @property
-    def oauth(self) -> OauthWithRawResponse:
-        """The oauth API."""
-        from .oauth import OauthWithRawResponse
-
-        return OauthWithRawResponse(self._client.oauth)
-
-    @property
     def oauth_apps(self) -> OauthAppsWithRawResponse:
         """The oauth apps API."""
         from .oauth_apps import OauthAppsWithRawResponse
@@ -643,11 +798,25 @@ class MeteroidWithRawResponse:
         return OauthAppsWithRawResponse(self._client.oauth_apps)
 
     @property
+    def offers(self) -> OffersWithRawResponse:
+        """The offers API."""
+        from .offers import OffersWithRawResponse
+
+        return OffersWithRawResponse(self._client.offers)
+
+    @property
     def plans(self) -> PlansWithRawResponse:
         """The plans API."""
         from .plans import PlansWithRawResponse
 
         return PlansWithRawResponse(self._client.plans)
+
+    @property
+    def pricing_pages(self) -> PricingPagesWithRawResponse:
+        """The pricing pages API."""
+        from .pricing_pages import PricingPagesWithRawResponse
+
+        return PricingPagesWithRawResponse(self._client.pricing_pages)
 
     @property
     def product_families(self) -> ProductFamiliesWithRawResponse:
@@ -664,6 +833,48 @@ class MeteroidWithRawResponse:
         return ProductsWithRawResponse(self._client.products)
 
     @property
+    def quotes(self) -> QuotesWithRawResponse:
+        """The quotes API."""
+        from .quotes import QuotesWithRawResponse
+
+        return QuotesWithRawResponse(self._client.quotes)
+
+    @property
+    def rate_cards(self) -> RateCardsWithRawResponse:
+        """The rate cards API."""
+        from .rate_cards import RateCardsWithRawResponse
+
+        return RateCardsWithRawResponse(self._client.rate_cards)
+
+    @property
+    def resource_types(self) -> ResourceTypesWithRawResponse:
+        """The resource types API."""
+        from .resource_types import ResourceTypesWithRawResponse
+
+        return ResourceTypesWithRawResponse(self._client.resource_types)
+
+    @property
+    def resources(self) -> ResourcesWithRawResponse:
+        """The resources API."""
+        from .resources import ResourcesWithRawResponse
+
+        return ResourcesWithRawResponse(self._client.resources)
+
+    @property
+    def rollouts(self) -> RolloutsWithRawResponse:
+        """The rollouts API."""
+        from .rollouts import RolloutsWithRawResponse
+
+        return RolloutsWithRawResponse(self._client.rollouts)
+
+    @property
+    def spend_limits(self) -> SpendLimitsWithRawResponse:
+        """The spend limits API."""
+        from .spend_limits import SpendLimitsWithRawResponse
+
+        return SpendLimitsWithRawResponse(self._client.spend_limits)
+
+    @property
     def subscriptions(self) -> SubscriptionsWithRawResponse:
         """The subscriptions API."""
         from .subscriptions import SubscriptionsWithRawResponse
@@ -678,18 +889,11 @@ class MeteroidWithRawResponse:
         return UsageWithRawResponse(self._client.usage)
 
     @property
-    def usage_costs(self) -> UsageCostsWithRawResponse:
-        """The usage costs API."""
-        from .usage_costs import UsageCostsWithRawResponse
+    def webhooks(self) -> WebhooksWithRawResponse:
+        """The webhooks API."""
+        from .webhooks import WebhooksWithRawResponse
 
-        return UsageCostsWithRawResponse(self._client.usage_costs)
-
-    @property
-    def webhook_endpoints(self) -> WebhookEndpointsWithRawResponse:
-        """The webhook endpoints API."""
-        from .webhook_endpoints import WebhookEndpointsWithRawResponse
-
-        return WebhookEndpointsWithRawResponse(self._client.webhook_endpoints)
+        return WebhooksWithRawResponse(self._client.webhooks)
 
 
 class AsyncMeteroid:
@@ -806,11 +1010,18 @@ class AsyncMeteroid:
         return AsyncAddOns(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def batch_jobs(self) -> AsyncBatchJobs:
-        """The batch jobs API."""
-        from .batch_jobs import AsyncBatchJobs
+    def adoption(self) -> AsyncAdoption:
+        """The adoption API."""
+        from .adoption import AsyncAdoption
 
-        return AsyncBatchJobs(self._cfg, self._httpx_client)
+        return AsyncAdoption(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def cancellation_flow(self) -> AsyncCancellationFlow:
+        """The cancellation flow API."""
+        from .cancellation_flow import AsyncCancellationFlow
+
+        return AsyncCancellationFlow(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def checkout_sessions(self) -> AsyncCheckoutSessions:
@@ -820,18 +1031,11 @@ class AsyncMeteroid:
         return AsyncCheckoutSessions(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def checks(self) -> AsyncChecks:
-        """The checks API."""
-        from .checks import AsyncChecks
+    def connected_accounts(self) -> AsyncConnectedAccounts:
+        """The connected accounts API."""
+        from .connected_accounts import AsyncConnectedAccounts
 
-        return AsyncChecks(self._cfg, self._httpx_client)
-
-    @functools.cached_property
-    def connect(self) -> AsyncConnect:
-        """The connect API."""
-        from .connect import AsyncConnect
-
-        return AsyncConnect(self._cfg, self._httpx_client)
+        return AsyncConnectedAccounts(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def coupons(self) -> AsyncCoupons:
@@ -862,11 +1066,11 @@ class AsyncMeteroid:
         return AsyncCredits(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def custom_properties(self) -> AsyncCustomProperties:
-        """The custom properties API."""
-        from .custom_properties import AsyncCustomProperties
+    def custom_property_definitions(self) -> AsyncCustomPropertyDefinitions:
+        """The custom property definitions API."""
+        from .custom_property_definitions import AsyncCustomPropertyDefinitions
 
-        return AsyncCustomProperties(self._cfg, self._httpx_client)
+        return AsyncCustomPropertyDefinitions(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def customers(self) -> AsyncCustomers:
@@ -890,6 +1094,13 @@ class AsyncMeteroid:
         return AsyncEvents(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def feature_requests(self) -> AsyncFeatureRequests:
+        """The feature requests API."""
+        from .feature_requests import AsyncFeatureRequests
+
+        return AsyncFeatureRequests(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def features(self) -> AsyncFeatures:
         """The features API."""
         from .features import AsyncFeatures
@@ -904,11 +1115,32 @@ class AsyncMeteroid:
         return AsyncInvoices(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def invoicing_entities(self) -> AsyncInvoicingEntities:
+        """The invoicing entities API."""
+        from .invoicing_entities import AsyncInvoicingEntities
+
+        return AsyncInvoicingEntities(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def licenses(self) -> AsyncLicenses:
         """The licenses API."""
         from .licenses import AsyncLicenses
 
         return AsyncLicenses(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def managed_quantities(self) -> AsyncManagedQuantities:
+        """The managed quantities API."""
+        from .managed_quantities import AsyncManagedQuantities
+
+        return AsyncManagedQuantities(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def me(self) -> AsyncMe:
+        """The me API."""
+        from .me import AsyncMe
+
+        return AsyncMe(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def metrics(self) -> AsyncMetrics:
@@ -918,13 +1150,6 @@ class AsyncMeteroid:
         return AsyncMetrics(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def oauth(self) -> AsyncOauth:
-        """The oauth API."""
-        from .oauth import AsyncOauth
-
-        return AsyncOauth(self._cfg, self._httpx_client)
-
-    @functools.cached_property
     def oauth_apps(self) -> AsyncOauthApps:
         """The oauth apps API."""
         from .oauth_apps import AsyncOauthApps
@@ -932,11 +1157,25 @@ class AsyncMeteroid:
         return AsyncOauthApps(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def offers(self) -> AsyncOffers:
+        """The offers API."""
+        from .offers import AsyncOffers
+
+        return AsyncOffers(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def plans(self) -> AsyncPlans:
         """The plans API."""
         from .plans import AsyncPlans
 
         return AsyncPlans(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def pricing_pages(self) -> AsyncPricingPages:
+        """The pricing pages API."""
+        from .pricing_pages import AsyncPricingPages
+
+        return AsyncPricingPages(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def product_families(self) -> AsyncProductFamilies:
@@ -953,6 +1192,48 @@ class AsyncMeteroid:
         return AsyncProducts(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def quotes(self) -> AsyncQuotes:
+        """The quotes API."""
+        from .quotes import AsyncQuotes
+
+        return AsyncQuotes(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def rate_cards(self) -> AsyncRateCards:
+        """The rate cards API."""
+        from .rate_cards import AsyncRateCards
+
+        return AsyncRateCards(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def resource_types(self) -> AsyncResourceTypes:
+        """The resource types API."""
+        from .resource_types import AsyncResourceTypes
+
+        return AsyncResourceTypes(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def resources(self) -> AsyncResources:
+        """The resources API."""
+        from .resources import AsyncResources
+
+        return AsyncResources(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def rollouts(self) -> AsyncRollouts:
+        """The rollouts API."""
+        from .rollouts import AsyncRollouts
+
+        return AsyncRollouts(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def spend_limits(self) -> AsyncSpendLimits:
+        """The spend limits API."""
+        from .spend_limits import AsyncSpendLimits
+
+        return AsyncSpendLimits(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def subscriptions(self) -> AsyncSubscriptions:
         """The subscriptions API."""
         from .subscriptions import AsyncSubscriptions
@@ -967,18 +1248,11 @@ class AsyncMeteroid:
         return AsyncUsage(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def usage_costs(self) -> AsyncUsageCosts:
-        """The usage costs API."""
-        from .usage_costs import AsyncUsageCosts
+    def webhooks(self) -> AsyncWebhooks:
+        """The webhooks API."""
+        from .webhooks import AsyncWebhooks
 
-        return AsyncUsageCosts(self._cfg, self._httpx_client)
-
-    @functools.cached_property
-    def webhook_endpoints(self) -> AsyncWebhookEndpoints:
-        """The webhook endpoints API."""
-        from .webhook_endpoints import AsyncWebhookEndpoints
-
-        return AsyncWebhookEndpoints(self._cfg, self._httpx_client)
+        return AsyncWebhooks(self._cfg, self._httpx_client)
 
 
 class AsyncMeteroidWithRawResponse:
@@ -995,11 +1269,18 @@ class AsyncMeteroidWithRawResponse:
         return AsyncAddOnsWithRawResponse(self._client.add_ons)
 
     @property
-    def batch_jobs(self) -> AsyncBatchJobsWithRawResponse:
-        """The batch jobs API."""
-        from .batch_jobs import AsyncBatchJobsWithRawResponse
+    def adoption(self) -> AsyncAdoptionWithRawResponse:
+        """The adoption API."""
+        from .adoption import AsyncAdoptionWithRawResponse
 
-        return AsyncBatchJobsWithRawResponse(self._client.batch_jobs)
+        return AsyncAdoptionWithRawResponse(self._client.adoption)
+
+    @property
+    def cancellation_flow(self) -> AsyncCancellationFlowWithRawResponse:
+        """The cancellation flow API."""
+        from .cancellation_flow import AsyncCancellationFlowWithRawResponse
+
+        return AsyncCancellationFlowWithRawResponse(self._client.cancellation_flow)
 
     @property
     def checkout_sessions(self) -> AsyncCheckoutSessionsWithRawResponse:
@@ -1009,18 +1290,11 @@ class AsyncMeteroidWithRawResponse:
         return AsyncCheckoutSessionsWithRawResponse(self._client.checkout_sessions)
 
     @property
-    def checks(self) -> AsyncChecksWithRawResponse:
-        """The checks API."""
-        from .checks import AsyncChecksWithRawResponse
+    def connected_accounts(self) -> AsyncConnectedAccountsWithRawResponse:
+        """The connected accounts API."""
+        from .connected_accounts import AsyncConnectedAccountsWithRawResponse
 
-        return AsyncChecksWithRawResponse(self._client.checks)
-
-    @property
-    def connect(self) -> AsyncConnectWithRawResponse:
-        """The connect API."""
-        from .connect import AsyncConnectWithRawResponse
-
-        return AsyncConnectWithRawResponse(self._client.connect)
+        return AsyncConnectedAccountsWithRawResponse(self._client.connected_accounts)
 
     @property
     def coupons(self) -> AsyncCouponsWithRawResponse:
@@ -1051,11 +1325,17 @@ class AsyncMeteroidWithRawResponse:
         return AsyncCreditsWithRawResponse(self._client.credits)
 
     @property
-    def custom_properties(self) -> AsyncCustomPropertiesWithRawResponse:
-        """The custom properties API."""
-        from .custom_properties import AsyncCustomPropertiesWithRawResponse
+    def custom_property_definitions(
+        self,
+    ) -> AsyncCustomPropertyDefinitionsWithRawResponse:
+        """The custom property definitions API."""
+        from .custom_property_definitions import (
+            AsyncCustomPropertyDefinitionsWithRawResponse,
+        )
 
-        return AsyncCustomPropertiesWithRawResponse(self._client.custom_properties)
+        return AsyncCustomPropertyDefinitionsWithRawResponse(
+            self._client.custom_property_definitions
+        )
 
     @property
     def customers(self) -> AsyncCustomersWithRawResponse:
@@ -1079,6 +1359,13 @@ class AsyncMeteroidWithRawResponse:
         return AsyncEventsWithRawResponse(self._client.events)
 
     @property
+    def feature_requests(self) -> AsyncFeatureRequestsWithRawResponse:
+        """The feature requests API."""
+        from .feature_requests import AsyncFeatureRequestsWithRawResponse
+
+        return AsyncFeatureRequestsWithRawResponse(self._client.feature_requests)
+
+    @property
     def features(self) -> AsyncFeaturesWithRawResponse:
         """The features API."""
         from .features import AsyncFeaturesWithRawResponse
@@ -1093,11 +1380,32 @@ class AsyncMeteroidWithRawResponse:
         return AsyncInvoicesWithRawResponse(self._client.invoices)
 
     @property
+    def invoicing_entities(self) -> AsyncInvoicingEntitiesWithRawResponse:
+        """The invoicing entities API."""
+        from .invoicing_entities import AsyncInvoicingEntitiesWithRawResponse
+
+        return AsyncInvoicingEntitiesWithRawResponse(self._client.invoicing_entities)
+
+    @property
     def licenses(self) -> AsyncLicensesWithRawResponse:
         """The licenses API."""
         from .licenses import AsyncLicensesWithRawResponse
 
         return AsyncLicensesWithRawResponse(self._client.licenses)
+
+    @property
+    def managed_quantities(self) -> AsyncManagedQuantitiesWithRawResponse:
+        """The managed quantities API."""
+        from .managed_quantities import AsyncManagedQuantitiesWithRawResponse
+
+        return AsyncManagedQuantitiesWithRawResponse(self._client.managed_quantities)
+
+    @property
+    def me(self) -> AsyncMeWithRawResponse:
+        """The me API."""
+        from .me import AsyncMeWithRawResponse
+
+        return AsyncMeWithRawResponse(self._client.me)
 
     @property
     def metrics(self) -> AsyncMetricsWithRawResponse:
@@ -1107,13 +1415,6 @@ class AsyncMeteroidWithRawResponse:
         return AsyncMetricsWithRawResponse(self._client.metrics)
 
     @property
-    def oauth(self) -> AsyncOauthWithRawResponse:
-        """The oauth API."""
-        from .oauth import AsyncOauthWithRawResponse
-
-        return AsyncOauthWithRawResponse(self._client.oauth)
-
-    @property
     def oauth_apps(self) -> AsyncOauthAppsWithRawResponse:
         """The oauth apps API."""
         from .oauth_apps import AsyncOauthAppsWithRawResponse
@@ -1121,11 +1422,25 @@ class AsyncMeteroidWithRawResponse:
         return AsyncOauthAppsWithRawResponse(self._client.oauth_apps)
 
     @property
+    def offers(self) -> AsyncOffersWithRawResponse:
+        """The offers API."""
+        from .offers import AsyncOffersWithRawResponse
+
+        return AsyncOffersWithRawResponse(self._client.offers)
+
+    @property
     def plans(self) -> AsyncPlansWithRawResponse:
         """The plans API."""
         from .plans import AsyncPlansWithRawResponse
 
         return AsyncPlansWithRawResponse(self._client.plans)
+
+    @property
+    def pricing_pages(self) -> AsyncPricingPagesWithRawResponse:
+        """The pricing pages API."""
+        from .pricing_pages import AsyncPricingPagesWithRawResponse
+
+        return AsyncPricingPagesWithRawResponse(self._client.pricing_pages)
 
     @property
     def product_families(self) -> AsyncProductFamiliesWithRawResponse:
@@ -1142,6 +1457,48 @@ class AsyncMeteroidWithRawResponse:
         return AsyncProductsWithRawResponse(self._client.products)
 
     @property
+    def quotes(self) -> AsyncQuotesWithRawResponse:
+        """The quotes API."""
+        from .quotes import AsyncQuotesWithRawResponse
+
+        return AsyncQuotesWithRawResponse(self._client.quotes)
+
+    @property
+    def rate_cards(self) -> AsyncRateCardsWithRawResponse:
+        """The rate cards API."""
+        from .rate_cards import AsyncRateCardsWithRawResponse
+
+        return AsyncRateCardsWithRawResponse(self._client.rate_cards)
+
+    @property
+    def resource_types(self) -> AsyncResourceTypesWithRawResponse:
+        """The resource types API."""
+        from .resource_types import AsyncResourceTypesWithRawResponse
+
+        return AsyncResourceTypesWithRawResponse(self._client.resource_types)
+
+    @property
+    def resources(self) -> AsyncResourcesWithRawResponse:
+        """The resources API."""
+        from .resources import AsyncResourcesWithRawResponse
+
+        return AsyncResourcesWithRawResponse(self._client.resources)
+
+    @property
+    def rollouts(self) -> AsyncRolloutsWithRawResponse:
+        """The rollouts API."""
+        from .rollouts import AsyncRolloutsWithRawResponse
+
+        return AsyncRolloutsWithRawResponse(self._client.rollouts)
+
+    @property
+    def spend_limits(self) -> AsyncSpendLimitsWithRawResponse:
+        """The spend limits API."""
+        from .spend_limits import AsyncSpendLimitsWithRawResponse
+
+        return AsyncSpendLimitsWithRawResponse(self._client.spend_limits)
+
+    @property
     def subscriptions(self) -> AsyncSubscriptionsWithRawResponse:
         """The subscriptions API."""
         from .subscriptions import AsyncSubscriptionsWithRawResponse
@@ -1156,15 +1513,8 @@ class AsyncMeteroidWithRawResponse:
         return AsyncUsageWithRawResponse(self._client.usage)
 
     @property
-    def usage_costs(self) -> AsyncUsageCostsWithRawResponse:
-        """The usage costs API."""
-        from .usage_costs import AsyncUsageCostsWithRawResponse
+    def webhooks(self) -> AsyncWebhooksWithRawResponse:
+        """The webhooks API."""
+        from .webhooks import AsyncWebhooksWithRawResponse
 
-        return AsyncUsageCostsWithRawResponse(self._client.usage_costs)
-
-    @property
-    def webhook_endpoints(self) -> AsyncWebhookEndpointsWithRawResponse:
-        """The webhook endpoints API."""
-        from .webhook_endpoints import AsyncWebhookEndpointsWithRawResponse
-
-        return AsyncWebhookEndpointsWithRawResponse(self._client.webhook_endpoints)
+        return AsyncWebhooksWithRawResponse(self._client.webhooks)

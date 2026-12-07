@@ -8,29 +8,30 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
     from .offer_grant_end_reason import OfferGrantEndReason
-    from .offer_grant_id import OfferGrantId
-    from .offer_grant_type import OfferGrantType
-    from .offer_id import OfferId
-    from .subscription_id import SubscriptionId
+    from .offer_ref import OfferRef
+    from .subscription import Subscription
+    from .subscription_grant import SubscriptionGrant
 
 
 @dataclasses.dataclass(kw_only=True)
 class OfferGrantEndedEventData(BaseModel):
-    """A grant of an offer applied to a subscription ended: its window over, or before it."""
+    """A grant of an offer applied to a subscription ended: its window over, its subscription
+    ended or never started, or ended early on request."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
     ended_at: datetime
+    """When it ended."""
 
-    grant_id: OfferGrantId
+    grant: SubscriptionGrant
+    """The grant, as the subscription's `grants` read it."""
 
-    offer_id: OfferId
+    offer: OfferRef
+    """The offer that gave it."""
 
     reason: OfferGrantEndReason
 
-    subscription_id: SubscriptionId
-
-    kind: OfferGrantType | None = None
-    """What it gave; absent for a kind this version does not know."""
+    subscription: Subscription
+    """The subscription, as `GET /subscriptions/{id}` reads it."""

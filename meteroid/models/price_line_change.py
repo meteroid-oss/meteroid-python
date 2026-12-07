@@ -7,11 +7,11 @@ from ..serialization import StrEnum
 class PriceLineChange(StrEnum):
     """What a rollout does to one of a subscription's prices."""
 
-    REPRICED = "REPRICED"
-    KEPT = "KEPT"
-    ADDED = "ADDED"
-    REMOVED = "REMOVED"
+    REPRICED = "repriced"
+    KEPT = "kept"
+    ADDED = "added"
+    REMOVED = "removed"
 
 
-PriceLineChangeLiteral: t.TypeAlias = t.Literal["REPRICED", "KEPT", "ADDED", "REMOVED"]
+PriceLineChangeLiteral: t.TypeAlias = t.Literal["repriced", "kept", "added", "removed"]
 """The values of :class:`PriceLineChange`, which arguments take as plain strings too."""

@@ -9,37 +9,33 @@ import typing as t
 
 from .. import models as _models
 from ..models import (
-    BillingConfig,
-    CreateEntitlementsRequest,
-    CreatePlanRequest,
-    CreditExhaustedRule,
-    EntitlementListResponse,
-    EntitlementSpecRequest,
-    MinimumCommitmentInput,
-    PatchPlanRequest,
+    CreatePlan,
+    GetPlanVersion,
+    GetPlanVersionLiteral,
+    ListingPatch,
+    Order,
+    OrderLiteral,
     Plan,
-    PlanAddOnInput,
-    PlanListResponse,
-    PlanStatusEnum,
-    PlanStatusEnumLiteral,
-    PlanTypeEnum,
-    PlanTypeEnumLiteral,
-    PriceComponentInput,
-    ProductFamilyId,
-    ReplacePlanRequest,
-    ResolvedEntitlementListResponse,
-    ResourceTypeId,
-    TrialConfig,
+    PlanDraft,
+    PlanList,
+    PlanOfferInput,
+    PlanStatus,
+    PlanType,
+    PlanTypeLiteral,
+    PlanVersionList,
+    PlanVersionSummary,
+    UpdatePlan,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
     AsyncPlansListPage,
+    AsyncPlansListVersionsPage,
     PlansListPage,
+    PlansListVersionsPage,
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -48,24 +44,21 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
-from .plans_versions import (
-    AsyncPlansVersions,
-    AsyncPlansVersionsWithRawResponse,
-    PlansVersions,
-    PlansVersionsWithRawResponse,
+from .plans_draft import (
+    AsyncPlansDraft,
+    AsyncPlansDraftWithRawResponse,
+    PlansDraft,
+    PlansDraftWithRawResponse,
 )
 
 if t.TYPE_CHECKING:
     from ..models import (
-        BillingConfigParam,
-        CreditExhaustedRuleParam,
-        EntitlementSpecRequestParam,
-        MinimumCommitmentInputParam,
-        PlanAddOnInputParam,
-        PriceComponentInputParam,
-        TrialConfigParam,
+        ListingPatchParam,
+        PlanDraftParam,
+        PlanOfferInputParam,
     )
 
 
@@ -78,89 +71,19 @@ class AsyncPlans(ApiBaseAsync):
         return AsyncPlansWithRawResponse(self)
 
     @functools.cached_property
-    def versions(self) -> AsyncPlansVersions:
-        """The versions API."""
-        return AsyncPlansVersions(self._cfg, self._httpx_client)
-
-    async def list_plan_version_entitlements(
-        self,
-        plan_version_id: str,
-        *,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> ResolvedEntitlementListResponse:
-        """List plan version entitlements"""
-        response = await self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/plan-versions/{plan_version_id}/entitlements",
-                path_params={
-                    "plan_version_id": plan_version_id,
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, ResolvedEntitlementListResponse)
-
-    async def create_plan_version_entitlement(
-        self,
-        plan_version_id: str,
-        *,
-        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam],
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> EntitlementListResponse:
-        """Create plan version entitlements
-
-        Entitlements already present on this plan version are skipped."""
-        response = await self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/plan-versions/{plan_version_id}/entitlements",
-                path_params={
-                    "plan_version_id": plan_version_id,
-                },
-                json_body=to_json_value(
-                    CreateEntitlementsRequest(
-                        entitlements=entitlements,
-                    ),
-                    CreateEntitlementsRequest,
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, EntitlementListResponse)
+    def draft(self) -> AsyncPlansDraft:
+        """The draft API."""
+        return AsyncPlansDraft(self._cfg, self._httpx_client)
 
     def list(
         self,
         *,
-        product_family_id: ProductFamilyId | None = None,
-        search: str | None = None,
-        status: builtins.list[PlanStatusEnum] | None = None,
-        plan_type: builtins.list[PlanTypeEnum] | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        family: str | None = None,
+        status: builtins.list[PlanStatus] | None = None,
+        include_archived: bool | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -169,31 +92,33 @@ class AsyncPlans(ApiBaseAsync):
     ) -> AsyncPaginator[Plan, AsyncPlansListPage]:
         """List plans
 
-        :param search: Search by plan name
-        :param status: Filter by plan status (can be repeated)
-        :param plan_type: Filter by plan type (can be repeated)
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `status`, `plan_type`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's plans newest first unless `order=asc`, paged by cursor, each without its versions
+        (read one with `GET /plans/{id_or_code}`). Archived plans are left out unless `status=archived`.
 
-        async def fetch(page_param: int | None) -> PlanListResponse:
+        :param family: Only the plans of this family, by code or id.
+        :param status: Only the plans in one of these statuses (repeat the parameter for several); left out, every plan but the archived ones.
+        :param include_archived: The archived plans too; refused with `status`, which lists `archived` itself.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> PlanList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/plans",
+                    path="/api/v2/plans",
                     query_params=serialize_query_params(
                         {
-                            "product_family_id": product_family_id,
-                            "search": search,
+                            "family": family,
                             "status": status,
-                            "plan_type": plan_type,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "include_archived": include_archived,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -202,39 +127,26 @@ class AsyncPlans(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, PlanListResponse)
+            return decode_response(response, PlanList)
 
-        paging = PagePaging[PlanListResponse, Plan](
+        paging = CursorPaging[PlanList, Plan](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return AsyncPaginator(lambda: AsyncPlansListPage._first(fetch, page, paging))
+        return AsyncPaginator(lambda: AsyncPlansListPage._first(fetch, after, paging))
 
     async def create(
         self,
         *,
-        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
-        currency: str,
+        draft: PlanDraft | PlanDraftParam,
         name: str,
-        plan_type: PlanTypeEnum | PlanTypeEnumLiteral,
-        product_family_id: ProductFamilyId,
-        status: PlanStatusEnum | PlanStatusEnumLiteral,
-        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
-        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule
-        | CreditExhaustedRuleParam
-        | None
-        | Unset = UNSET,
+        code: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
-        | None = None,
-        self_service_rank: int | None | Unset = UNSET,
-        sold_for_resource_type_id: ResourceTypeId | None | Unset = UNSET,
-        tax_inclusive: bool | None = None,
-        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
+        family: str | None | Unset = UNSET,
+        sold_for: str | None | Unset = UNSET,
+        type: PlanType | PlanTypeLiteral | str | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -243,39 +155,38 @@ class AsyncPlans(ApiBaseAsync):
     ) -> Plan:
         """Create a plan
 
-        Create a new plan with components and pricing. Set `status` to `ACTIVE` to
-        publish immediately, or `DRAFT` to stage for review.
+        The plan with its first version, a draft, in one transaction. Publish it with
+        `POST /api/v2/plans/{id_or_code}/draft/publish`.
 
-        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
-        :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
-        :param sold_for_resource_type_id: The resource type its subscriptions are for; omit for the customer.
-        :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
+        :param code: Unique per tenant, immutable; the name's slug when left out.
+        :param description: 4,096 characters at most.
+        :param draft: The first version, a draft.
+        :param family: The product family, by code or id; the default family when left out.
+        :param name: 1 to 255 characters.
+        :param sold_for: The resource type its subscriptions are for, by code or id; none: the customer.
+        :param type: `standard` when left out.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/plans",
+                path="/api/v2/plans",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreatePlanRequest(
-                        add_ons=add_ons,
-                        billing=billing,
-                        components=components,
-                        credit_exhausted_rule=credit_exhausted_rule,
-                        currency=currency,
+                    CreatePlan(
+                        code=code,
                         description=description,
-                        entitlements=entitlements,
+                        draft=draft,
+                        family=family,
                         name=name,
-                        plan_type=plan_type,
-                        product_family_id=product_family_id,
-                        self_service_rank=self_service_rank,
-                        sold_for_resource_type_id=sold_for_resource_type_id,
-                        status=status,
-                        tax_inclusive=tax_inclusive,
-                        trial=trial,
+                        sold_for=sold_for,
+                        type=type,
                     ),
-                    CreatePlanRequest,
+                    CreatePlan,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -288,27 +199,25 @@ class AsyncPlans(ApiBaseAsync):
 
     async def retrieve(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
-        version: str | None = None,
+        version: GetPlanVersion | GetPlanVersionLiteral | str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Plan:
-        """Get plan details
+        """Get a plan
 
-        Retrieve a specific plan. Use `?version=draft` for the draft version,
-        `?version=2` for a specific version number, or omit for the active version.
-
-        :param version: Filter by version: "draft", a version number, or omitted for active"""
+        The plan's live fields with one of its versions: the active one by default (the draft of a
+        plan never published), `?version=draft`, or `?version=<number>`."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/plans/{plan_id}",
+                path="/api/v2/plans/{id_or_code}",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
                 },
                 query_params=serialize_query_params(
                     {
@@ -316,84 +225,7 @@ class AsyncPlans(ApiBaseAsync):
                     },
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, Plan)
-
-    async def replace(
-        self,
-        plan_id: str,
-        *,
-        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
-        currency: str,
-        name: str,
-        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
-        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule
-        | CreditExhaustedRuleParam
-        | None
-        | Unset = UNSET,
-        description: str | None | Unset = UNSET,
-        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
-        | None = None,
-        minimum_commitment: MinimumCommitmentInput
-        | MinimumCommitmentInputParam
-        | None
-        | Unset = UNSET,
-        status: PlanStatusEnum | PlanStatusEnumLiteral | None | Unset = UNSET,
-        tax_inclusive: bool | None = None,
-        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> Plan:
-        """Replace a plan
-
-        Full replacement of a plan's version. On a draft plan, updates in-place.
-        On a published plan, creates a new version. Set `status` to `DRAFT` to
-        stage as a new draft without publishing. A usage or capacity component priced in a credit
-        unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
-        its credits as money.
-
-        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
-        :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
-        :param minimum_commitment: Optional plan-level period minimum commitment. Component scope must reference names that exist in `components` (matched by name, not by ID, since component IDs are assigned by the server). Use `MinimumCommitmentInput` so the client can express scope by component name.
-        :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
-        response = await self._request(
-            ApiRequest(
-                method="put",
-                path="/api/v1/plans/{plan_id}",
-                path_params={
-                    "plan_id": plan_id,
-                },
-                json_body=to_json_value(
-                    ReplacePlanRequest(
-                        add_ons=add_ons,
-                        billing=billing,
-                        components=components,
-                        credit_exhausted_rule=credit_exhausted_rule,
-                        currency=currency,
-                        description=description,
-                        entitlements=entitlements,
-                        minimum_commitment=minimum_commitment,
-                        name=name,
-                        status=status,
-                        tax_inclusive=tax_inclusive,
-                        trial=trial,
-                    ),
-                    ReplacePlanRequest,
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -406,42 +238,48 @@ class AsyncPlans(ApiBaseAsync):
 
     async def update(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
         description: str | None | Unset = UNSET,
+        listing: ListingPatch | ListingPatchParam | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        self_service_rank: int | None | Unset = UNSET,
-        sold_for_resource_type_id: str | None | Unset = UNSET,
+        offer: PlanOfferInput | PlanOfferInputParam | None | Unset = UNSET,
+        sold_for: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Plan:
-        """Update plan metadata
+        """Update a plan
 
-        Partially update plan-level fields (name, description, self_service_rank, sold for).
-        Does not modify version-level configuration or components.
+        A JSON merge patch of its live fields: name, description, what it is sold for, listing and
+        start offer, written together or not at all. Versions are written through the draft, the status by `…/archive` and `…/unarchive`.
 
-        :param sold_for_resource_type_id: "Sold for": the resource type its subscriptions are for, `null` for the customer."""
+        :param description: 4,096 characters at most; `null` clears it.
+        :param listing: Merged field by field into the plan's listing.
+        :param name: 1 to 255 characters; it cannot be cleared.
+        :param offer: Its start offer, on every version at once: its own (`own`, what is left out kept), a catalog offer (`catalog`); `null` removes it.
+        :param sold_for: The resource type its subscriptions are for, by code or id; `null`: the customer. A plan sold for a type carries no rows across all resources."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/plans/{plan_id}",
+                path="/api/v2/plans/{id_or_code}",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    PatchPlanRequest(
+                    UpdatePlan(
                         description=description,
+                        listing=listing,
                         name=name,
-                        self_service_rank=self_service_rank,
-                        sold_for_resource_type_id=sold_for_resource_type_id,
+                        offer=offer,
+                        sold_for=sold_for,
                     ),
-                    PatchPlanRequest,
+                    UpdatePlan,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -454,55 +292,32 @@ class AsyncPlans(ApiBaseAsync):
 
     async def archive(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> None:
-        """Archive a plan"""
-        await self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/plans/{plan_id}/archive",
-                path_params={
-                    "plan_id": plan_id,
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-
-    async def publish(
-        self,
-        plan_id: str,
-        *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Plan:
-        """Publish a draft plan version
+        """Archive a plan
 
-        Publishes the current draft version, making it the active version."""
+        No longer sold, and off the self-serve ladder; its subscriptions keep it.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/plans/{plan_id}/publish",
+                path="/api/v2/plans/{id_or_code}/archive",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -515,24 +330,32 @@ class AsyncPlans(ApiBaseAsync):
 
     async def unarchive(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Unarchive a plan"""
-        await self._request(
+    ) -> Plan:
+        """Unarchive a plan
+
+        Sold again; it does not return to the self-serve ladder by itself.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/plans/{plan_id}/unarchive",
+                path="/api/v2/plans/{id_or_code}/unarchive",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -541,6 +364,65 @@ class AsyncPlans(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Plan)
+
+    def list_versions(
+        self,
+        id_or_code: str,
+        *,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> AsyncPaginator[PlanVersionSummary, AsyncPlansListVersionsPage]:
+        """List a plan's versions
+
+        Every version of the plan, newest first unless `order=asc`, paged by cursor: the published
+        ones and the draft, each without its charges.
+
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first. Send the same one with each page's cursor."""
+
+        async def fetch(page_param: str | None) -> PlanVersionList:
+            response = await self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v2/plans/{id_or_code}/versions",
+                    path_params={
+                        "id_or_code": id_or_code,
+                    },
+                    query_params=serialize_query_params(
+                        {
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.Problem,
+                    },
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
+            )
+            return decode_response(response, PlanVersionList)
+
+        paging = CursorPaging[PlanVersionList, PlanVersionSummary](
+            items=lambda body: body.data,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
+        )
+        return AsyncPaginator(
+            lambda: AsyncPlansListVersionsPage._first(fetch, after, paging)
+        )
 
 
 class AsyncPlansWithRawResponse:
@@ -548,25 +430,18 @@ class AsyncPlansWithRawResponse:
 
     def __init__(self, resource: AsyncPlans) -> None:
         self._resource = resource
-        self.list_plan_version_entitlements = async_to_raw_response_wrapper(
-            resource.list_plan_version_entitlements
-        )
-        self.create_plan_version_entitlement = async_to_raw_response_wrapper(
-            resource.create_plan_version_entitlement
-        )
         self.list = async_to_raw_response_wrapper(resource.list)
         self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
-        self.replace = async_to_raw_response_wrapper(resource.replace)
         self.update = async_to_raw_response_wrapper(resource.update)
         self.archive = async_to_raw_response_wrapper(resource.archive)
-        self.publish = async_to_raw_response_wrapper(resource.publish)
         self.unarchive = async_to_raw_response_wrapper(resource.unarchive)
+        self.list_versions = async_to_raw_response_wrapper(resource.list_versions)
 
     @property
-    def versions(self) -> AsyncPlansVersionsWithRawResponse:
-        """The versions API."""
-        return AsyncPlansVersionsWithRawResponse(self._resource.versions)
+    def draft(self) -> AsyncPlansDraftWithRawResponse:
+        """The draft API."""
+        return AsyncPlansDraftWithRawResponse(self._resource.draft)
 
 
 class Plans(ApiBaseSync):
@@ -578,89 +453,19 @@ class Plans(ApiBaseSync):
         return PlansWithRawResponse(self)
 
     @functools.cached_property
-    def versions(self) -> PlansVersions:
-        """The versions API."""
-        return PlansVersions(self._cfg, self._httpx_client)
-
-    def list_plan_version_entitlements(
-        self,
-        plan_version_id: str,
-        *,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> ResolvedEntitlementListResponse:
-        """List plan version entitlements"""
-        response = self._request(
-            ApiRequest(
-                method="get",
-                path="/api/v1/plan-versions/{plan_version_id}/entitlements",
-                path_params={
-                    "plan_version_id": plan_version_id,
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, ResolvedEntitlementListResponse)
-
-    def create_plan_version_entitlement(
-        self,
-        plan_version_id: str,
-        *,
-        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam],
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> EntitlementListResponse:
-        """Create plan version entitlements
-
-        Entitlements already present on this plan version are skipped."""
-        response = self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/plan-versions/{plan_version_id}/entitlements",
-                path_params={
-                    "plan_version_id": plan_version_id,
-                },
-                json_body=to_json_value(
-                    CreateEntitlementsRequest(
-                        entitlements=entitlements,
-                    ),
-                    CreateEntitlementsRequest,
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, EntitlementListResponse)
+    def draft(self) -> PlansDraft:
+        """The draft API."""
+        return PlansDraft(self._cfg, self._httpx_client)
 
     def list(
         self,
         *,
-        product_family_id: ProductFamilyId | None = None,
-        search: str | None = None,
-        status: builtins.list[PlanStatusEnum] | None = None,
-        plan_type: builtins.list[PlanTypeEnum] | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        family: str | None = None,
+        status: builtins.list[PlanStatus] | None = None,
+        include_archived: bool | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -669,31 +474,33 @@ class Plans(ApiBaseSync):
     ) -> PlansListPage:
         """List plans
 
-        :param search: Search by plan name
-        :param status: Filter by plan status (can be repeated)
-        :param plan_type: Filter by plan type (can be repeated)
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `status`, `plan_type`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's plans newest first unless `order=asc`, paged by cursor, each without its versions
+        (read one with `GET /plans/{id_or_code}`). Archived plans are left out unless `status=archived`.
 
-        def fetch(page_param: int | None) -> PlanListResponse:
+        :param family: Only the plans of this family, by code or id.
+        :param status: Only the plans in one of these statuses (repeat the parameter for several); left out, every plan but the archived ones.
+        :param include_archived: The archived plans too; refused with `status`, which lists `archived` itself.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> PlanList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/plans",
+                    path="/api/v2/plans",
                     query_params=serialize_query_params(
                         {
-                            "product_family_id": product_family_id,
-                            "search": search,
+                            "family": family,
                             "status": status,
-                            "plan_type": plan_type,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "include_archived": include_archived,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -702,39 +509,26 @@ class Plans(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, PlanListResponse)
+            return decode_response(response, PlanList)
 
-        paging = PagePaging[PlanListResponse, Plan](
+        paging = CursorPaging[PlanList, Plan](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return PlansListPage._first(fetch, page, paging)
+        return PlansListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
-        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
-        currency: str,
+        draft: PlanDraft | PlanDraftParam,
         name: str,
-        plan_type: PlanTypeEnum | PlanTypeEnumLiteral,
-        product_family_id: ProductFamilyId,
-        status: PlanStatusEnum | PlanStatusEnumLiteral,
-        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
-        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule
-        | CreditExhaustedRuleParam
-        | None
-        | Unset = UNSET,
+        code: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
-        | None = None,
-        self_service_rank: int | None | Unset = UNSET,
-        sold_for_resource_type_id: ResourceTypeId | None | Unset = UNSET,
-        tax_inclusive: bool | None = None,
-        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
+        family: str | None | Unset = UNSET,
+        sold_for: str | None | Unset = UNSET,
+        type: PlanType | PlanTypeLiteral | str | None = None,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
@@ -743,39 +537,38 @@ class Plans(ApiBaseSync):
     ) -> Plan:
         """Create a plan
 
-        Create a new plan with components and pricing. Set `status` to `ACTIVE` to
-        publish immediately, or `DRAFT` to stage for review.
+        The plan with its first version, a draft, in one transaction. Publish it with
+        `POST /api/v2/plans/{id_or_code}/draft/publish`.
 
-        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
-        :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
-        :param sold_for_resource_type_id: The resource type its subscriptions are for; omit for the customer.
-        :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
+        :param code: Unique per tenant, immutable; the name's slug when left out.
+        :param description: 4,096 characters at most.
+        :param draft: The first version, a draft.
+        :param family: The product family, by code or id; the default family when left out.
+        :param name: 1 to 255 characters.
+        :param sold_for: The resource type its subscriptions are for, by code or id; none: the customer.
+        :param type: `standard` when left out.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/plans",
+                path="/api/v2/plans",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreatePlanRequest(
-                        add_ons=add_ons,
-                        billing=billing,
-                        components=components,
-                        credit_exhausted_rule=credit_exhausted_rule,
-                        currency=currency,
+                    CreatePlan(
+                        code=code,
                         description=description,
-                        entitlements=entitlements,
+                        draft=draft,
+                        family=family,
                         name=name,
-                        plan_type=plan_type,
-                        product_family_id=product_family_id,
-                        self_service_rank=self_service_rank,
-                        sold_for_resource_type_id=sold_for_resource_type_id,
-                        status=status,
-                        tax_inclusive=tax_inclusive,
-                        trial=trial,
+                        sold_for=sold_for,
+                        type=type,
                     ),
-                    CreatePlanRequest,
+                    CreatePlan,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -788,27 +581,25 @@ class Plans(ApiBaseSync):
 
     def retrieve(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
-        version: str | None = None,
+        version: GetPlanVersion | GetPlanVersionLiteral | str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Plan:
-        """Get plan details
+        """Get a plan
 
-        Retrieve a specific plan. Use `?version=draft` for the draft version,
-        `?version=2` for a specific version number, or omit for the active version.
-
-        :param version: Filter by version: "draft", a version number, or omitted for active"""
+        The plan's live fields with one of its versions: the active one by default (the draft of a
+        plan never published), `?version=draft`, or `?version=<number>`."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/plans/{plan_id}",
+                path="/api/v2/plans/{id_or_code}",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
                 },
                 query_params=serialize_query_params(
                     {
@@ -816,84 +607,7 @@ class Plans(ApiBaseSync):
                     },
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, Plan)
-
-    def replace(
-        self,
-        plan_id: str,
-        *,
-        components: t.Sequence[PriceComponentInput | PriceComponentInputParam],
-        currency: str,
-        name: str,
-        add_ons: t.Sequence[PlanAddOnInput | PlanAddOnInputParam] | None = None,
-        billing: BillingConfig | BillingConfigParam | None | Unset = UNSET,
-        credit_exhausted_rule: CreditExhaustedRule
-        | CreditExhaustedRuleParam
-        | None
-        | Unset = UNSET,
-        description: str | None | Unset = UNSET,
-        entitlements: t.Sequence[EntitlementSpecRequest | EntitlementSpecRequestParam]
-        | None = None,
-        minimum_commitment: MinimumCommitmentInput
-        | MinimumCommitmentInputParam
-        | None
-        | Unset = UNSET,
-        status: PlanStatusEnum | PlanStatusEnumLiteral | None | Unset = UNSET,
-        tax_inclusive: bool | None = None,
-        trial: TrialConfig | TrialConfigParam | None | Unset = UNSET,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> Plan:
-        """Replace a plan
-
-        Full replacement of a plan's version. On a draft plan, updates in-place.
-        On a published plan, creates a new version. Set `status` to `DRAFT` to
-        stage as a new draft without publishing. A usage or capacity component priced in a credit
-        unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
-        its credits as money.
-
-        :param credit_exhausted_rule: What usage does once the credit it draws on runs out. Omitted, the version takes the default when it is published: `pause` when it grants credit or prices usage in a credit unit, `invoice` otherwise.
-        :param entitlements: Entitlements to attach to this plan's version. Replacing a published plan creates a new version, and entitlements belong to a version, so passing them here keeps them attached to whichever version the call produces.
-        :param minimum_commitment: Optional plan-level period minimum commitment. Component scope must reference names that exist in `components` (matched by name, not by ID, since component IDs are assigned by the server). Use `MinimumCommitmentInput` so the client can express scope by component name.
-        :param tax_inclusive: The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of them at invoice time instead of being added on top, so the customer pays the quoted price whatever rate applies. A customer who bears no tax (reverse charge, exempt, export) still pays it in full. Defaults to `false`."""
-        response = self._request(
-            ApiRequest(
-                method="put",
-                path="/api/v1/plans/{plan_id}",
-                path_params={
-                    "plan_id": plan_id,
-                },
-                json_body=to_json_value(
-                    ReplacePlanRequest(
-                        add_ons=add_ons,
-                        billing=billing,
-                        components=components,
-                        credit_exhausted_rule=credit_exhausted_rule,
-                        currency=currency,
-                        description=description,
-                        entitlements=entitlements,
-                        minimum_commitment=minimum_commitment,
-                        name=name,
-                        status=status,
-                        tax_inclusive=tax_inclusive,
-                        trial=trial,
-                    ),
-                    ReplacePlanRequest,
-                ),
-                error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -906,42 +620,48 @@ class Plans(ApiBaseSync):
 
     def update(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
         description: str | None | Unset = UNSET,
+        listing: ListingPatch | ListingPatchParam | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        self_service_rank: int | None | Unset = UNSET,
-        sold_for_resource_type_id: str | None | Unset = UNSET,
+        offer: PlanOfferInput | PlanOfferInputParam | None | Unset = UNSET,
+        sold_for: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Plan:
-        """Update plan metadata
+        """Update a plan
 
-        Partially update plan-level fields (name, description, self_service_rank, sold for).
-        Does not modify version-level configuration or components.
+        A JSON merge patch of its live fields: name, description, what it is sold for, listing and
+        start offer, written together or not at all. Versions are written through the draft, the status by `…/archive` and `…/unarchive`.
 
-        :param sold_for_resource_type_id: "Sold for": the resource type its subscriptions are for, `null` for the customer."""
+        :param description: 4,096 characters at most; `null` clears it.
+        :param listing: Merged field by field into the plan's listing.
+        :param name: 1 to 255 characters; it cannot be cleared.
+        :param offer: Its start offer, on every version at once: its own (`own`, what is left out kept), a catalog offer (`catalog`); `null` removes it.
+        :param sold_for: The resource type its subscriptions are for, by code or id; `null`: the customer. A plan sold for a type carries no rows across all resources."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/plans/{plan_id}",
+                path="/api/v2/plans/{id_or_code}",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    PatchPlanRequest(
+                    UpdatePlan(
                         description=description,
+                        listing=listing,
                         name=name,
-                        self_service_rank=self_service_rank,
-                        sold_for_resource_type_id=sold_for_resource_type_id,
+                        offer=offer,
+                        sold_for=sold_for,
                     ),
-                    PatchPlanRequest,
+                    UpdatePlan,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -954,55 +674,32 @@ class Plans(ApiBaseSync):
 
     def archive(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> None:
-        """Archive a plan"""
-        self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v1/plans/{plan_id}/archive",
-                path_params={
-                    "plan_id": plan_id,
-                },
-                error_types={
-                    "default": _models.RestErrorResponse,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-
-    def publish(
-        self,
-        plan_id: str,
-        *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Plan:
-        """Publish a draft plan version
+        """Archive a plan
 
-        Publishes the current draft version, making it the active version."""
+        No longer sold, and off the self-serve ladder; its subscriptions keep it.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/plans/{plan_id}/publish",
+                path="/api/v2/plans/{id_or_code}/archive",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -1015,24 +712,32 @@ class Plans(ApiBaseSync):
 
     def unarchive(
         self,
-        plan_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Unarchive a plan"""
-        self._request(
+    ) -> Plan:
+        """Unarchive a plan
+
+        Sold again; it does not return to the self-serve ladder by itself.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/plans/{plan_id}/unarchive",
+                path="/api/v2/plans/{id_or_code}/unarchive",
                 path_params={
-                    "plan_id": plan_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -1041,6 +746,63 @@ class Plans(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Plan)
+
+    def list_versions(
+        self,
+        id_or_code: str,
+        *,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> PlansListVersionsPage:
+        """List a plan's versions
+
+        Every version of the plan, newest first unless `order=asc`, paged by cursor: the published
+        ones and the draft, each without its charges.
+
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first. Send the same one with each page's cursor."""
+
+        def fetch(page_param: str | None) -> PlanVersionList:
+            response = self._request(
+                ApiRequest(
+                    method="get",
+                    path="/api/v2/plans/{id_or_code}/versions",
+                    path_params={
+                        "id_or_code": id_or_code,
+                    },
+                    query_params=serialize_query_params(
+                        {
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
+                        },
+                    ),
+                    error_types={
+                        "default": _models.Problem,
+                    },
+                    extra_headers=extra_headers,
+                    extra_query=extra_query,
+                    extra_body=extra_body,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                )
+            )
+            return decode_response(response, PlanVersionList)
+
+        paging = CursorPaging[PlanVersionList, PlanVersionSummary](
+            items=lambda body: body.data,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
+        )
+        return PlansListVersionsPage._first(fetch, after, paging)
 
 
 class PlansWithRawResponse:
@@ -1048,22 +810,15 @@ class PlansWithRawResponse:
 
     def __init__(self, resource: Plans) -> None:
         self._resource = resource
-        self.list_plan_version_entitlements = to_raw_response_wrapper(
-            resource.list_plan_version_entitlements
-        )
-        self.create_plan_version_entitlement = to_raw_response_wrapper(
-            resource.create_plan_version_entitlement
-        )
         self.list = to_raw_response_wrapper(resource.list)
         self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
-        self.replace = to_raw_response_wrapper(resource.replace)
         self.update = to_raw_response_wrapper(resource.update)
         self.archive = to_raw_response_wrapper(resource.archive)
-        self.publish = to_raw_response_wrapper(resource.publish)
         self.unarchive = to_raw_response_wrapper(resource.unarchive)
+        self.list_versions = to_raw_response_wrapper(resource.list_versions)
 
     @property
-    def versions(self) -> PlansVersionsWithRawResponse:
-        """The versions API."""
-        return PlansVersionsWithRawResponse(self._resource.versions)
+    def draft(self) -> PlansDraftWithRawResponse:
+        """The draft API."""
+        return PlansDraftWithRawResponse(self._resource.draft)

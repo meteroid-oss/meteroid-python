@@ -5,12 +5,13 @@ from ..serialization import StrEnum
 
 
 class LicenseStatus(StrEnum):
-    """The values of `LicenseStatus`; others are kept as received."""
+    """Where a license is: `pending`, issued and waiting for an installation to activate it with its
+    activation code; `active`, in force; `revoked`, no longer renewed."""
 
-    PENDING = "PENDING"
-    ACTIVE = "ACTIVE"
-    REVOKED = "REVOKED"
+    PENDING = "pending"
+    ACTIVE = "active"
+    REVOKED = "revoked"
 
 
-LicenseStatusLiteral: t.TypeAlias = t.Literal["PENDING", "ACTIVE", "REVOKED"]
+LicenseStatusLiteral: t.TypeAlias = t.Literal["pending", "active", "revoked"]
 """The values of :class:`LicenseStatus`, which arguments take as plain strings too."""

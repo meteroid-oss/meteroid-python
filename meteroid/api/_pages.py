@@ -5,307 +5,572 @@ from __future__ import annotations
 
 from ..models import (
     AddOn,
-    AddOnListResponse,
-    BatchJobFailuresResponse,
-    BatchJobItemFailureResponse,
-    BatchJobListResponse,
-    BatchJobResponse,
+    AddOnList,
+    AdoptionAccount,
+    AdoptionAccountList,
+    CheckoutSession,
+    CheckoutSessionList,
+    ConnectedAccount,
+    ConnectedAccountList,
     Coupon,
-    CouponListResponse,
-    CreditGrant,
-    CreditGrantListResponse,
+    CouponList,
     CreditNote,
-    CreditNoteListResponse,
+    CreditNoteList,
+    CreditUnit,
+    CreditUnitList,
     Customer,
-    CustomerListResponse,
+    CustomerCreditGrant,
+    CustomerCreditGrantList,
+    CustomerList,
     CustomPropertyDefinition,
-    CustomPropertyDefinitionListResponse,
+    CustomPropertyDefinitionList,
+    Entitlement,
+    EntitlementHistory,
+    EntitlementOverrideList,
     Feature,
-    FeatureListResponse,
+    FeatureList,
+    FeatureRequest,
+    FeatureRequestList,
     Invoice,
-    InvoiceListResponse,
+    InvoiceList,
+    InvoicingEntity,
+    InvoicingEntityList,
     LedgerEntry,
-    LedgerListResponse,
-    MetricListResponse,
-    MetricSummary,
+    LedgerEntryList,
+    License,
+    LicenseList,
+    ManagedQuantity,
+    ManagedQuantityList,
+    Metric,
+    MetricList,
+    OAuthApp,
+    OAuthAppList,
+    Offer,
+    OfferList,
+    PaymentMethod,
+    PaymentMethodList,
     Plan,
-    PlanListResponse,
-    PlanVersionListResponse,
+    PlanList,
+    PlanVersionList,
     PlanVersionSummary,
     Product,
     ProductFamily,
-    ProductFamilyListResponse,
-    ProductListResponse,
-    Subscription,
-    SubscriptionListResponse,
+    ProductFamilyList,
+    ProductList,
+    Quote,
+    QuoteList,
+    RateCardChange,
+    RateCardChangeList,
+    RateCardList,
+    RateCardSummary,
+    Resource,
+    ResourceList,
+    Rollout,
+    RolloutList,
+    RolloutSubscription,
+    RolloutSubscriptionList,
+    SpendLimit,
+    SpendLimitList,
+    SubscriptionList,
+    SubscriptionSummary,
     UsageEvent,
-    UsageEventListResponse,
+    UsageEventList,
     WebhookDelivery,
-    WebhookDeliveryListResponse,
+    WebhookDeliveryList,
+    WebhookEndpoint,
+    WebhookEndpointList,
+    WebhookEvent,
+    WebhookEventList,
 )
 from ._pagination import AsyncPage, SyncPage
 
 __all__ = [
     "AsyncAddOnsListPage",
     "AddOnsListPage",
-    "AsyncBatchJobsListPage",
-    "BatchJobsListPage",
-    "AsyncBatchJobsListFailuresPage",
-    "BatchJobsListFailuresPage",
+    "AsyncAdoptionListAccountsPage",
+    "AdoptionListAccountsPage",
+    "AsyncCheckoutSessionsListPage",
+    "CheckoutSessionsListPage",
+    "AsyncConnectedAccountsListPage",
+    "ConnectedAccountsListPage",
     "AsyncCouponsListPage",
     "CouponsListPage",
     "AsyncCreditNotesListPage",
     "CreditNotesListPage",
-    "AsyncCreditsListCustomerCreditLedgerPage",
-    "CreditsListCustomerCreditLedgerPage",
+    "AsyncCreditUnitsListPage",
+    "CreditUnitsListPage",
+    "AsyncCreditsListLedgerPage",
+    "CreditsListLedgerPage",
     "AsyncCreditsGrantsListPage",
     "CreditsGrantsListPage",
-    "AsyncCustomPropertiesListCustomPropertyDefinitionsPage",
-    "CustomPropertiesListCustomPropertyDefinitionsPage",
+    "AsyncCustomPropertyDefinitionsListPage",
+    "CustomPropertyDefinitionsListPage",
     "AsyncCustomersListPage",
     "CustomersListPage",
+    "AsyncCustomersPaymentMethodsListPage",
+    "CustomersPaymentMethodsListPage",
+    "AsyncEntitlementsListHistoryPage",
+    "EntitlementsListHistoryPage",
+    "AsyncEntitlementsOverridesListPage",
+    "EntitlementsOverridesListPage",
+    "AsyncFeatureRequestsListPage",
+    "FeatureRequestsListPage",
     "AsyncFeaturesListPage",
     "FeaturesListPage",
     "AsyncInvoicesListPage",
     "InvoicesListPage",
+    "AsyncInvoicingEntitiesListPage",
+    "InvoicingEntitiesListPage",
+    "AsyncLicensesListPage",
+    "LicensesListPage",
+    "AsyncManagedQuantitiesListPage",
+    "ManagedQuantitiesListPage",
     "AsyncMetricsListPage",
     "MetricsListPage",
+    "AsyncOauthAppsListPage",
+    "OauthAppsListPage",
+    "AsyncOffersListPage",
+    "OffersListPage",
     "AsyncPlansListPage",
     "PlansListPage",
-    "AsyncPlansVersionsListPage",
-    "PlansVersionsListPage",
+    "AsyncPlansListVersionsPage",
+    "PlansListVersionsPage",
     "AsyncProductFamiliesListPage",
     "ProductFamiliesListPage",
     "AsyncProductsListPage",
     "ProductsListPage",
+    "AsyncQuotesListPage",
+    "QuotesListPage",
+    "AsyncRateCardsListPage",
+    "RateCardsListPage",
+    "AsyncRateCardsListChangesPage",
+    "RateCardsListChangesPage",
+    "AsyncResourcesListPage",
+    "ResourcesListPage",
+    "AsyncRolloutsListPage",
+    "RolloutsListPage",
+    "AsyncRolloutsListSubscriptionsPage",
+    "RolloutsListSubscriptionsPage",
+    "AsyncSpendLimitsListPage",
+    "SpendLimitsListPage",
     "AsyncSubscriptionsListPage",
     "SubscriptionsListPage",
-    "AsyncUsageCostsCustomerListEventsPage",
-    "UsageCostsCustomerListEventsPage",
-    "AsyncUsageCostsSubscriptionListEventsPage",
-    "UsageCostsSubscriptionListEventsPage",
-    "AsyncWebhookEndpointsEndpointsListDeliveriesPage",
-    "WebhookEndpointsEndpointsListDeliveriesPage",
+    "AsyncUsageEventsListForCustomerPage",
+    "UsageEventsListForCustomerPage",
+    "AsyncUsageEventsListForSubscriptionPage",
+    "UsageEventsListForSubscriptionPage",
+    "AsyncWebhooksEndpointsListPage",
+    "WebhooksEndpointsListPage",
+    "AsyncWebhooksEndpointsListDeliveriesPage",
+    "WebhooksEndpointsListDeliveriesPage",
+    "AsyncWebhooksEventsListPage",
+    "WebhooksEventsListPage",
 ]
 
 
-class AddOnsListPage(SyncPage[AddOn, AddOnListResponse], AddOnListResponse):
-    """A page of :class:`AddOn`, and the :class:`AddOnListResponse` response of its request."""
+class AddOnsListPage(SyncPage[AddOn, AddOnList], AddOnList):
+    """A page of :class:`AddOn`, and the :class:`AddOnList` response of its request."""
 
 
-class AsyncAddOnsListPage(AsyncPage[AddOn, AddOnListResponse], AddOnListResponse):
-    """A page of :class:`AddOn`, and the :class:`AddOnListResponse` response of its request."""
+class AsyncAddOnsListPage(AsyncPage[AddOn, AddOnList], AddOnList):
+    """A page of :class:`AddOn`, and the :class:`AddOnList` response of its request."""
 
 
-class BatchJobsListPage(
-    SyncPage[BatchJobResponse, BatchJobListResponse], BatchJobListResponse
+class AdoptionListAccountsPage(
+    SyncPage[AdoptionAccount, AdoptionAccountList], AdoptionAccountList
 ):
-    """A page of :class:`BatchJobResponse`, and the :class:`BatchJobListResponse` response of its request."""
+    """A page of :class:`AdoptionAccount`, and the :class:`AdoptionAccountList` response of its request."""
 
 
-class AsyncBatchJobsListPage(
-    AsyncPage[BatchJobResponse, BatchJobListResponse], BatchJobListResponse
+class AsyncAdoptionListAccountsPage(
+    AsyncPage[AdoptionAccount, AdoptionAccountList], AdoptionAccountList
 ):
-    """A page of :class:`BatchJobResponse`, and the :class:`BatchJobListResponse` response of its request."""
+    """A page of :class:`AdoptionAccount`, and the :class:`AdoptionAccountList` response of its request."""
 
 
-class BatchJobsListFailuresPage(
-    SyncPage[BatchJobItemFailureResponse, BatchJobFailuresResponse],
-    BatchJobFailuresResponse,
+class CheckoutSessionsListPage(
+    SyncPage[CheckoutSession, CheckoutSessionList], CheckoutSessionList
 ):
-    """A page of :class:`BatchJobItemFailureResponse`, and the :class:`BatchJobFailuresResponse` response of its request."""
+    """A page of :class:`CheckoutSession`, and the :class:`CheckoutSessionList` response of its request."""
 
 
-class AsyncBatchJobsListFailuresPage(
-    AsyncPage[BatchJobItemFailureResponse, BatchJobFailuresResponse],
-    BatchJobFailuresResponse,
+class AsyncCheckoutSessionsListPage(
+    AsyncPage[CheckoutSession, CheckoutSessionList], CheckoutSessionList
 ):
-    """A page of :class:`BatchJobItemFailureResponse`, and the :class:`BatchJobFailuresResponse` response of its request."""
+    """A page of :class:`CheckoutSession`, and the :class:`CheckoutSessionList` response of its request."""
 
 
-class CouponsListPage(SyncPage[Coupon, CouponListResponse], CouponListResponse):
-    """A page of :class:`Coupon`, and the :class:`CouponListResponse` response of its request."""
-
-
-class AsyncCouponsListPage(AsyncPage[Coupon, CouponListResponse], CouponListResponse):
-    """A page of :class:`Coupon`, and the :class:`CouponListResponse` response of its request."""
-
-
-class CreditNotesListPage(
-    SyncPage[CreditNote, CreditNoteListResponse], CreditNoteListResponse
+class ConnectedAccountsListPage(
+    SyncPage[ConnectedAccount, ConnectedAccountList], ConnectedAccountList
 ):
-    """A page of :class:`CreditNote`, and the :class:`CreditNoteListResponse` response of its request."""
+    """A page of :class:`ConnectedAccount`, and the :class:`ConnectedAccountList` response of its request."""
 
 
-class AsyncCreditNotesListPage(
-    AsyncPage[CreditNote, CreditNoteListResponse], CreditNoteListResponse
+class AsyncConnectedAccountsListPage(
+    AsyncPage[ConnectedAccount, ConnectedAccountList], ConnectedAccountList
 ):
-    """A page of :class:`CreditNote`, and the :class:`CreditNoteListResponse` response of its request."""
+    """A page of :class:`ConnectedAccount`, and the :class:`ConnectedAccountList` response of its request."""
 
 
-class CreditsListCustomerCreditLedgerPage(
-    SyncPage[LedgerEntry, LedgerListResponse], LedgerListResponse
+class CouponsListPage(SyncPage[Coupon, CouponList], CouponList):
+    """A page of :class:`Coupon`, and the :class:`CouponList` response of its request."""
+
+
+class AsyncCouponsListPage(AsyncPage[Coupon, CouponList], CouponList):
+    """A page of :class:`Coupon`, and the :class:`CouponList` response of its request."""
+
+
+class CreditNotesListPage(SyncPage[CreditNote, CreditNoteList], CreditNoteList):
+    """A page of :class:`CreditNote`, and the :class:`CreditNoteList` response of its request."""
+
+
+class AsyncCreditNotesListPage(AsyncPage[CreditNote, CreditNoteList], CreditNoteList):
+    """A page of :class:`CreditNote`, and the :class:`CreditNoteList` response of its request."""
+
+
+class CreditUnitsListPage(SyncPage[CreditUnit, CreditUnitList], CreditUnitList):
+    """A page of :class:`CreditUnit`, and the :class:`CreditUnitList` response of its request."""
+
+
+class AsyncCreditUnitsListPage(AsyncPage[CreditUnit, CreditUnitList], CreditUnitList):
+    """A page of :class:`CreditUnit`, and the :class:`CreditUnitList` response of its request."""
+
+
+class CreditsListLedgerPage(SyncPage[LedgerEntry, LedgerEntryList], LedgerEntryList):
+    """A page of :class:`LedgerEntry`, and the :class:`LedgerEntryList` response of its request."""
+
+
+class AsyncCreditsListLedgerPage(
+    AsyncPage[LedgerEntry, LedgerEntryList], LedgerEntryList
 ):
-    """A page of :class:`LedgerEntry`, and the :class:`LedgerListResponse` response of its request."""
-
-
-class AsyncCreditsListCustomerCreditLedgerPage(
-    AsyncPage[LedgerEntry, LedgerListResponse], LedgerListResponse
-):
-    """A page of :class:`LedgerEntry`, and the :class:`LedgerListResponse` response of its request."""
+    """A page of :class:`LedgerEntry`, and the :class:`LedgerEntryList` response of its request."""
 
 
 class CreditsGrantsListPage(
-    SyncPage[CreditGrant, CreditGrantListResponse], CreditGrantListResponse
+    SyncPage[CustomerCreditGrant, CustomerCreditGrantList], CustomerCreditGrantList
 ):
-    """A page of :class:`CreditGrant`, and the :class:`CreditGrantListResponse` response of its request."""
+    """A page of :class:`CustomerCreditGrant`, and the :class:`CustomerCreditGrantList` response of its request."""
 
 
 class AsyncCreditsGrantsListPage(
-    AsyncPage[CreditGrant, CreditGrantListResponse], CreditGrantListResponse
+    AsyncPage[CustomerCreditGrant, CustomerCreditGrantList], CustomerCreditGrantList
 ):
-    """A page of :class:`CreditGrant`, and the :class:`CreditGrantListResponse` response of its request."""
+    """A page of :class:`CustomerCreditGrant`, and the :class:`CustomerCreditGrantList` response of its request."""
 
 
-class CustomPropertiesListCustomPropertyDefinitionsPage(
-    SyncPage[CustomPropertyDefinition, CustomPropertyDefinitionListResponse],
-    CustomPropertyDefinitionListResponse,
+class CustomPropertyDefinitionsListPage(
+    SyncPage[CustomPropertyDefinition, CustomPropertyDefinitionList],
+    CustomPropertyDefinitionList,
 ):
-    """A page of :class:`CustomPropertyDefinition`, and the :class:`CustomPropertyDefinitionListResponse` response of its request."""
+    """A page of :class:`CustomPropertyDefinition`, and the :class:`CustomPropertyDefinitionList` response of its request."""
 
 
-class AsyncCustomPropertiesListCustomPropertyDefinitionsPage(
-    AsyncPage[CustomPropertyDefinition, CustomPropertyDefinitionListResponse],
-    CustomPropertyDefinitionListResponse,
+class AsyncCustomPropertyDefinitionsListPage(
+    AsyncPage[CustomPropertyDefinition, CustomPropertyDefinitionList],
+    CustomPropertyDefinitionList,
 ):
-    """A page of :class:`CustomPropertyDefinition`, and the :class:`CustomPropertyDefinitionListResponse` response of its request."""
+    """A page of :class:`CustomPropertyDefinition`, and the :class:`CustomPropertyDefinitionList` response of its request."""
 
 
-class CustomersListPage(SyncPage[Customer, CustomerListResponse], CustomerListResponse):
-    """A page of :class:`Customer`, and the :class:`CustomerListResponse` response of its request."""
+class CustomersListPage(SyncPage[Customer, CustomerList], CustomerList):
+    """A page of :class:`Customer`, and the :class:`CustomerList` response of its request."""
 
 
-class AsyncCustomersListPage(
-    AsyncPage[Customer, CustomerListResponse], CustomerListResponse
+class AsyncCustomersListPage(AsyncPage[Customer, CustomerList], CustomerList):
+    """A page of :class:`Customer`, and the :class:`CustomerList` response of its request."""
+
+
+class CustomersPaymentMethodsListPage(
+    SyncPage[PaymentMethod, PaymentMethodList], PaymentMethodList
 ):
-    """A page of :class:`Customer`, and the :class:`CustomerListResponse` response of its request."""
+    """A page of :class:`PaymentMethod`, and the :class:`PaymentMethodList` response of its request."""
 
 
-class FeaturesListPage(SyncPage[Feature, FeatureListResponse], FeatureListResponse):
-    """A page of :class:`Feature`, and the :class:`FeatureListResponse` response of its request."""
-
-
-class AsyncFeaturesListPage(
-    AsyncPage[Feature, FeatureListResponse], FeatureListResponse
+class AsyncCustomersPaymentMethodsListPage(
+    AsyncPage[PaymentMethod, PaymentMethodList], PaymentMethodList
 ):
-    """A page of :class:`Feature`, and the :class:`FeatureListResponse` response of its request."""
+    """A page of :class:`PaymentMethod`, and the :class:`PaymentMethodList` response of its request."""
 
 
-class InvoicesListPage(SyncPage[Invoice, InvoiceListResponse], InvoiceListResponse):
-    """A page of :class:`Invoice`, and the :class:`InvoiceListResponse` response of its request."""
-
-
-class AsyncInvoicesListPage(
-    AsyncPage[Invoice, InvoiceListResponse], InvoiceListResponse
+class EntitlementsListHistoryPage(
+    SyncPage[Entitlement, EntitlementHistory], EntitlementHistory
 ):
-    """A page of :class:`Invoice`, and the :class:`InvoiceListResponse` response of its request."""
+    """A page of :class:`Entitlement`, and the :class:`EntitlementHistory` response of its request."""
 
 
-class MetricsListPage(SyncPage[MetricSummary, MetricListResponse], MetricListResponse):
-    """A page of :class:`MetricSummary`, and the :class:`MetricListResponse` response of its request."""
-
-
-class AsyncMetricsListPage(
-    AsyncPage[MetricSummary, MetricListResponse], MetricListResponse
+class AsyncEntitlementsListHistoryPage(
+    AsyncPage[Entitlement, EntitlementHistory], EntitlementHistory
 ):
-    """A page of :class:`MetricSummary`, and the :class:`MetricListResponse` response of its request."""
+    """A page of :class:`Entitlement`, and the :class:`EntitlementHistory` response of its request."""
 
 
-class PlansListPage(SyncPage[Plan, PlanListResponse], PlanListResponse):
-    """A page of :class:`Plan`, and the :class:`PlanListResponse` response of its request."""
-
-
-class AsyncPlansListPage(AsyncPage[Plan, PlanListResponse], PlanListResponse):
-    """A page of :class:`Plan`, and the :class:`PlanListResponse` response of its request."""
-
-
-class PlansVersionsListPage(
-    SyncPage[PlanVersionSummary, PlanVersionListResponse], PlanVersionListResponse
+class EntitlementsOverridesListPage(
+    SyncPage[Entitlement, EntitlementOverrideList], EntitlementOverrideList
 ):
-    """A page of :class:`PlanVersionSummary`, and the :class:`PlanVersionListResponse` response of its request."""
+    """A page of :class:`Entitlement`, and the :class:`EntitlementOverrideList` response of its request."""
 
 
-class AsyncPlansVersionsListPage(
-    AsyncPage[PlanVersionSummary, PlanVersionListResponse], PlanVersionListResponse
+class AsyncEntitlementsOverridesListPage(
+    AsyncPage[Entitlement, EntitlementOverrideList], EntitlementOverrideList
 ):
-    """A page of :class:`PlanVersionSummary`, and the :class:`PlanVersionListResponse` response of its request."""
+    """A page of :class:`Entitlement`, and the :class:`EntitlementOverrideList` response of its request."""
+
+
+class FeatureRequestsListPage(
+    SyncPage[FeatureRequest, FeatureRequestList], FeatureRequestList
+):
+    """A page of :class:`FeatureRequest`, and the :class:`FeatureRequestList` response of its request."""
+
+
+class AsyncFeatureRequestsListPage(
+    AsyncPage[FeatureRequest, FeatureRequestList], FeatureRequestList
+):
+    """A page of :class:`FeatureRequest`, and the :class:`FeatureRequestList` response of its request."""
+
+
+class FeaturesListPage(SyncPage[Feature, FeatureList], FeatureList):
+    """A page of :class:`Feature`, and the :class:`FeatureList` response of its request."""
+
+
+class AsyncFeaturesListPage(AsyncPage[Feature, FeatureList], FeatureList):
+    """A page of :class:`Feature`, and the :class:`FeatureList` response of its request."""
+
+
+class InvoicesListPage(SyncPage[Invoice, InvoiceList], InvoiceList):
+    """A page of :class:`Invoice`, and the :class:`InvoiceList` response of its request."""
+
+
+class AsyncInvoicesListPage(AsyncPage[Invoice, InvoiceList], InvoiceList):
+    """A page of :class:`Invoice`, and the :class:`InvoiceList` response of its request."""
+
+
+class InvoicingEntitiesListPage(
+    SyncPage[InvoicingEntity, InvoicingEntityList], InvoicingEntityList
+):
+    """A page of :class:`InvoicingEntity`, and the :class:`InvoicingEntityList` response of its request."""
+
+
+class AsyncInvoicingEntitiesListPage(
+    AsyncPage[InvoicingEntity, InvoicingEntityList], InvoicingEntityList
+):
+    """A page of :class:`InvoicingEntity`, and the :class:`InvoicingEntityList` response of its request."""
+
+
+class LicensesListPage(SyncPage[License, LicenseList], LicenseList):
+    """A page of :class:`License`, and the :class:`LicenseList` response of its request."""
+
+
+class AsyncLicensesListPage(AsyncPage[License, LicenseList], LicenseList):
+    """A page of :class:`License`, and the :class:`LicenseList` response of its request."""
+
+
+class ManagedQuantitiesListPage(
+    SyncPage[ManagedQuantity, ManagedQuantityList], ManagedQuantityList
+):
+    """A page of :class:`ManagedQuantity`, and the :class:`ManagedQuantityList` response of its request."""
+
+
+class AsyncManagedQuantitiesListPage(
+    AsyncPage[ManagedQuantity, ManagedQuantityList], ManagedQuantityList
+):
+    """A page of :class:`ManagedQuantity`, and the :class:`ManagedQuantityList` response of its request."""
+
+
+class MetricsListPage(SyncPage[Metric, MetricList], MetricList):
+    """A page of :class:`Metric`, and the :class:`MetricList` response of its request."""
+
+
+class AsyncMetricsListPage(AsyncPage[Metric, MetricList], MetricList):
+    """A page of :class:`Metric`, and the :class:`MetricList` response of its request."""
+
+
+class OauthAppsListPage(SyncPage[OAuthApp, OAuthAppList], OAuthAppList):
+    """A page of :class:`OAuthApp`, and the :class:`OAuthAppList` response of its request."""
+
+
+class AsyncOauthAppsListPage(AsyncPage[OAuthApp, OAuthAppList], OAuthAppList):
+    """A page of :class:`OAuthApp`, and the :class:`OAuthAppList` response of its request."""
+
+
+class OffersListPage(SyncPage[Offer, OfferList], OfferList):
+    """A page of :class:`Offer`, and the :class:`OfferList` response of its request."""
+
+
+class AsyncOffersListPage(AsyncPage[Offer, OfferList], OfferList):
+    """A page of :class:`Offer`, and the :class:`OfferList` response of its request."""
+
+
+class PlansListPage(SyncPage[Plan, PlanList], PlanList):
+    """A page of :class:`Plan`, and the :class:`PlanList` response of its request."""
+
+
+class AsyncPlansListPage(AsyncPage[Plan, PlanList], PlanList):
+    """A page of :class:`Plan`, and the :class:`PlanList` response of its request."""
+
+
+class PlansListVersionsPage(
+    SyncPage[PlanVersionSummary, PlanVersionList], PlanVersionList
+):
+    """A page of :class:`PlanVersionSummary`, and the :class:`PlanVersionList` response of its request."""
+
+
+class AsyncPlansListVersionsPage(
+    AsyncPage[PlanVersionSummary, PlanVersionList], PlanVersionList
+):
+    """A page of :class:`PlanVersionSummary`, and the :class:`PlanVersionList` response of its request."""
 
 
 class ProductFamiliesListPage(
-    SyncPage[ProductFamily, ProductFamilyListResponse], ProductFamilyListResponse
+    SyncPage[ProductFamily, ProductFamilyList], ProductFamilyList
 ):
-    """A page of :class:`ProductFamily`, and the :class:`ProductFamilyListResponse` response of its request."""
+    """A page of :class:`ProductFamily`, and the :class:`ProductFamilyList` response of its request."""
 
 
 class AsyncProductFamiliesListPage(
-    AsyncPage[ProductFamily, ProductFamilyListResponse], ProductFamilyListResponse
+    AsyncPage[ProductFamily, ProductFamilyList], ProductFamilyList
 ):
-    """A page of :class:`ProductFamily`, and the :class:`ProductFamilyListResponse` response of its request."""
+    """A page of :class:`ProductFamily`, and the :class:`ProductFamilyList` response of its request."""
 
 
-class ProductsListPage(SyncPage[Product, ProductListResponse], ProductListResponse):
-    """A page of :class:`Product`, and the :class:`ProductListResponse` response of its request."""
+class ProductsListPage(SyncPage[Product, ProductList], ProductList):
+    """A page of :class:`Product`, and the :class:`ProductList` response of its request."""
 
 
-class AsyncProductsListPage(
-    AsyncPage[Product, ProductListResponse], ProductListResponse
+class AsyncProductsListPage(AsyncPage[Product, ProductList], ProductList):
+    """A page of :class:`Product`, and the :class:`ProductList` response of its request."""
+
+
+class QuotesListPage(SyncPage[Quote, QuoteList], QuoteList):
+    """A page of :class:`Quote`, and the :class:`QuoteList` response of its request."""
+
+
+class AsyncQuotesListPage(AsyncPage[Quote, QuoteList], QuoteList):
+    """A page of :class:`Quote`, and the :class:`QuoteList` response of its request."""
+
+
+class RateCardsListPage(SyncPage[RateCardSummary, RateCardList], RateCardList):
+    """A page of :class:`RateCardSummary`, and the :class:`RateCardList` response of its request."""
+
+
+class AsyncRateCardsListPage(AsyncPage[RateCardSummary, RateCardList], RateCardList):
+    """A page of :class:`RateCardSummary`, and the :class:`RateCardList` response of its request."""
+
+
+class RateCardsListChangesPage(
+    SyncPage[RateCardChange, RateCardChangeList], RateCardChangeList
 ):
-    """A page of :class:`Product`, and the :class:`ProductListResponse` response of its request."""
+    """A page of :class:`RateCardChange`, and the :class:`RateCardChangeList` response of its request."""
+
+
+class AsyncRateCardsListChangesPage(
+    AsyncPage[RateCardChange, RateCardChangeList], RateCardChangeList
+):
+    """A page of :class:`RateCardChange`, and the :class:`RateCardChangeList` response of its request."""
+
+
+class ResourcesListPage(SyncPage[Resource, ResourceList], ResourceList):
+    """A page of :class:`Resource`, and the :class:`ResourceList` response of its request."""
+
+
+class AsyncResourcesListPage(AsyncPage[Resource, ResourceList], ResourceList):
+    """A page of :class:`Resource`, and the :class:`ResourceList` response of its request."""
+
+
+class RolloutsListPage(SyncPage[Rollout, RolloutList], RolloutList):
+    """A page of :class:`Rollout`, and the :class:`RolloutList` response of its request."""
+
+
+class AsyncRolloutsListPage(AsyncPage[Rollout, RolloutList], RolloutList):
+    """A page of :class:`Rollout`, and the :class:`RolloutList` response of its request."""
+
+
+class RolloutsListSubscriptionsPage(
+    SyncPage[RolloutSubscription, RolloutSubscriptionList], RolloutSubscriptionList
+):
+    """A page of :class:`RolloutSubscription`, and the :class:`RolloutSubscriptionList` response of its request."""
+
+
+class AsyncRolloutsListSubscriptionsPage(
+    AsyncPage[RolloutSubscription, RolloutSubscriptionList], RolloutSubscriptionList
+):
+    """A page of :class:`RolloutSubscription`, and the :class:`RolloutSubscriptionList` response of its request."""
+
+
+class SpendLimitsListPage(SyncPage[SpendLimit, SpendLimitList], SpendLimitList):
+    """A page of :class:`SpendLimit`, and the :class:`SpendLimitList` response of its request."""
+
+
+class AsyncSpendLimitsListPage(AsyncPage[SpendLimit, SpendLimitList], SpendLimitList):
+    """A page of :class:`SpendLimit`, and the :class:`SpendLimitList` response of its request."""
 
 
 class SubscriptionsListPage(
-    SyncPage[Subscription, SubscriptionListResponse], SubscriptionListResponse
+    SyncPage[SubscriptionSummary, SubscriptionList], SubscriptionList
 ):
-    """A page of :class:`Subscription`, and the :class:`SubscriptionListResponse` response of its request."""
+    """A page of :class:`SubscriptionSummary`, and the :class:`SubscriptionList` response of its request."""
 
 
 class AsyncSubscriptionsListPage(
-    AsyncPage[Subscription, SubscriptionListResponse], SubscriptionListResponse
+    AsyncPage[SubscriptionSummary, SubscriptionList], SubscriptionList
 ):
-    """A page of :class:`Subscription`, and the :class:`SubscriptionListResponse` response of its request."""
+    """A page of :class:`SubscriptionSummary`, and the :class:`SubscriptionList` response of its request."""
 
 
-class UsageCostsCustomerListEventsPage(
-    SyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+class UsageEventsListForCustomerPage(
+    SyncPage[UsageEvent, UsageEventList], UsageEventList
 ):
-    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventList` response of its request."""
 
 
-class AsyncUsageCostsCustomerListEventsPage(
-    AsyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+class AsyncUsageEventsListForCustomerPage(
+    AsyncPage[UsageEvent, UsageEventList], UsageEventList
 ):
-    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventList` response of its request."""
 
 
-class UsageCostsSubscriptionListEventsPage(
-    SyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+class UsageEventsListForSubscriptionPage(
+    SyncPage[UsageEvent, UsageEventList], UsageEventList
 ):
-    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventList` response of its request."""
 
 
-class AsyncUsageCostsSubscriptionListEventsPage(
-    AsyncPage[UsageEvent, UsageEventListResponse], UsageEventListResponse
+class AsyncUsageEventsListForSubscriptionPage(
+    AsyncPage[UsageEvent, UsageEventList], UsageEventList
 ):
-    """A page of :class:`UsageEvent`, and the :class:`UsageEventListResponse` response of its request."""
+    """A page of :class:`UsageEvent`, and the :class:`UsageEventList` response of its request."""
 
 
-class WebhookEndpointsEndpointsListDeliveriesPage(
-    SyncPage[WebhookDelivery, WebhookDeliveryListResponse], WebhookDeliveryListResponse
+class WebhooksEndpointsListPage(
+    SyncPage[WebhookEndpoint, WebhookEndpointList], WebhookEndpointList
 ):
-    """A page of :class:`WebhookDelivery`, and the :class:`WebhookDeliveryListResponse` response of its request."""
+    """A page of :class:`WebhookEndpoint`, and the :class:`WebhookEndpointList` response of its request."""
 
 
-class AsyncWebhookEndpointsEndpointsListDeliveriesPage(
-    AsyncPage[WebhookDelivery, WebhookDeliveryListResponse], WebhookDeliveryListResponse
+class AsyncWebhooksEndpointsListPage(
+    AsyncPage[WebhookEndpoint, WebhookEndpointList], WebhookEndpointList
 ):
-    """A page of :class:`WebhookDelivery`, and the :class:`WebhookDeliveryListResponse` response of its request."""
+    """A page of :class:`WebhookEndpoint`, and the :class:`WebhookEndpointList` response of its request."""
+
+
+class WebhooksEndpointsListDeliveriesPage(
+    SyncPage[WebhookDelivery, WebhookDeliveryList], WebhookDeliveryList
+):
+    """A page of :class:`WebhookDelivery`, and the :class:`WebhookDeliveryList` response of its request."""
+
+
+class AsyncWebhooksEndpointsListDeliveriesPage(
+    AsyncPage[WebhookDelivery, WebhookDeliveryList], WebhookDeliveryList
+):
+    """A page of :class:`WebhookDelivery`, and the :class:`WebhookDeliveryList` response of its request."""
+
+
+class WebhooksEventsListPage(
+    SyncPage[WebhookEvent, WebhookEventList], WebhookEventList
+):
+    """A page of :class:`WebhookEvent`, and the :class:`WebhookEventList` response of its request."""
+
+
+class AsyncWebhooksEventsListPage(
+    AsyncPage[WebhookEvent, WebhookEventList], WebhookEventList
+):
+    """A page of :class:`WebhookEvent`, and the :class:`WebhookEventList` response of its request."""

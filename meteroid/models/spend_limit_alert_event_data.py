@@ -4,48 +4,43 @@ from __future__ import annotations
 import dataclasses
 import typing as t
 from datetime import date, datetime
+from decimal import Decimal
 
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
     from .spend_limit_id import SpendLimitId
-    from .webhook_out_spend_limit_action import WebhookOutSpendLimitAction
-    from .webhook_out_spend_limit_set_by import WebhookOutSpendLimitSetBy
 
 
 @dataclasses.dataclass(kw_only=True)
 class SpendLimitAlertEventData(BaseModel):
-    """The `SpendLimitAlertEventData` object."""
+    """A customer's usage charges reached a percentage of a spend limit
+    (`spend_limit.threshold_reached`), the limit itself (`spend_limit.reached`), or fell back under
+    it (`spend_limit.cleared`). Amounts in minor units of `currency`. Meteroid never stops usage:
+    `action` says what the limit's owner wants your product to do."""
 
-    action: WebhookOutSpendLimitAction
+    action: str
 
     amount: int
-    """The limit, in minor units of its currency."""
 
     as_of: datetime
 
     currency: str
-    """ISO 4217 code of the limit's currency."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
     exact: bool
-    """Always false: spend is computed from usage aggregated asynchronously."""
 
-    set_by: WebhookOutSpendLimitSetBy
+    set_by: str
 
-    spend_limit_id: SpendLimitId
+    spend: int
+    """Usage charges of the current billing periods, usage not invoiced yet included."""
 
-    threshold_pct: int
-    """Percentage of the limit the notification is for; 100 is the limit itself, and on
-    `spend_limit.cleared` the limit the spend fell back under."""
+    spend_limit: SpendLimitId
 
-    used: int
-    """Usage charges of the current billing periods, in minor units, including usage not
-    invoiced yet."""
-
-    customer_alias: str | None = None
+    threshold_percent: Decimal
+    """The percent of the limit reached, `"100"` the limit itself."""
 
     resets_at: date | None = None
-    """When the earliest current billing period ends, resetting part or all of the spend."""
+    """When the earliest current billing period ends; absent without an active subscription."""

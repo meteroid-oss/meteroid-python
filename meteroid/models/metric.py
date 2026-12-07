@@ -8,58 +8,64 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
+    from .aggregation import Aggregation
     from .attributed_to import AttributedTo
     from .billable_metric_id import BillableMetricId
-    from .billing_metric_aggregate_enum import BillingMetricAggregateEnum
-    from .metric_filter import MetricFilter
-    from .metric_segmentation_matrix import MetricSegmentationMatrix
-    from .product_family_id import ProductFamilyId
-    from .product_id import ProductId
+    from .filter import Filter
+    from .product_family_ref import ProductFamilyRef
+    from .product_ref import ProductRef
     from .unit_conversion import UnitConversion
 
 
 @dataclasses.dataclass(kw_only=True)
 class Metric(BaseModel):
-    """The `Metric` object."""
+    """What usage is measured by: the usage events carrying `event_code`, filtered, then aggregated
+    per period."""
 
-    aggregation_type: BillingMetricAggregateEnum
+    aggregation: Aggregation
+
+    archived: bool
+    """Archived: off the catalog for new uses; what already names it keeps billing."""
 
     attributed_to: AttributedTo
+    """Whose subscriptions bill its events."""
 
     code: str
+    """Unique per tenant, immutable: what paths and references name the metric by."""
 
     created_at: datetime
+
+    event_code: str
+    """The code the usage events it reads carry; several metrics may read one."""
+
+    family: ProductFamilyRef
+
+    filters: list[Filter]
+    """Only the events matching every one count; empty counts them all."""
 
     id: BillableMetricId
 
     name: str
 
-    product_family_id: ProductFamilyId
-
     aggregation_key: str | None = None
+    """The event property aggregated, for all but a count."""
 
-    archived_at: datetime | None = None
+    breakdown_by: str | None = None
+    """The event property each invoice line is broken down by, still priced on its total."""
 
     description: str | None = None
 
-    filters: list[MetricFilter] | None = None
+    group_by: str | None = None
+    """The event property whose values are billed as lines of their own, each priced alone."""
 
-    product_id: ProductId | None = None
-
-    segmentation_matrix: MetricSegmentationMatrix | None = None
+    product: ProductRef | None = None
+    """The product it measures."""
 
     unit_conversion: UnitConversion | None = None
+    """How usage is scaled before it is priced; absent when it is priced as aggregated."""
 
     unit_plural: str | None = None
-    """What several units of the metric are called, e.g. `tokens`."""
+    """What several units are called (`tokens`); absent without a unit."""
 
     unit_singular: str | None = None
-    """What one unit of the metric is called, e.g. `token`. Set together with `unit_plural`."""
-
-    usage_breakdown_key: str | None = None
-    """Event property, e.g. `project_id`, that breaks each invoice line down by value. The line is
-    still priced on its total usage, and each value shows its quantity and share of the amount."""
-
-    usage_group_key: str | None = None
-    """Event property, e.g. `cluster_id`, whose values are billed as separate invoice lines, each
-    priced on its own usage."""
+    """What one unit is called (`token`); absent without a unit."""

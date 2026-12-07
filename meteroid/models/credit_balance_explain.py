@@ -10,8 +10,8 @@ from ..serialization import BaseModel
 
 @dataclasses.dataclass(kw_only=True)
 class CreditBalanceExplain(BaseModel):
-    """A limit counted from a credit balance: the credit in its unit the deciding subscription can
-    spend, as the check read it."""
+    """A limit counted from credits: the credit in its unit the deciding subscription can spend, as
+    the check read it."""
 
     as_of: datetime
 
@@ -22,5 +22,5 @@ class CreditBalanceExplain(BaseModel):
     live: bool
     """The usage not invoiced yet is taken out (Enterprise); else the balance as invoiced."""
 
-    wallet_id: str | None = None
+    wallet: str | None = None
     """Absent without a wallet in the unit, which reads 0."""

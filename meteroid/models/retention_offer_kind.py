@@ -7,13 +7,13 @@ from ..serialization import StrEnum
 class RetentionOfferKind(StrEnum):
     """The values of `RetentionOfferKind`; others are kept as received."""
 
-    COUPON = "COUPON"
-    PLAN_CHANGE = "PLAN_CHANGE"
-    CONTACT = "CONTACT"
-    CATALOG_OFFER = "CATALOG_OFFER"
+    COUPON = "coupon"
+    PLAN_CHANGE = "plan_change"
+    CONTACT = "contact"
+    CATALOG_OFFER = "catalog_offer"
 
 
 RetentionOfferKindLiteral: t.TypeAlias = t.Literal[
-    "COUPON", "PLAN_CHANGE", "CONTACT", "CATALOG_OFFER"
+    "coupon", "plan_change", "contact", "catalog_offer"
 ]
 """The values of :class:`RetentionOfferKind`, which arguments take as plain strings too."""

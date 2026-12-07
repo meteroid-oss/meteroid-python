@@ -11,8 +11,8 @@ if t.TYPE_CHECKING:
     from .connected_account_id import ConnectedAccountId
     from .connection_status import ConnectionStatus
     from .connection_type import ConnectionType
-    from .country_code import CountryCode
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
+    from .invitation import Invitation
     from .onboarding_mode import OnboardingMode
     from .organization_id import OrganizationId
     from .tenant_id import TenantId
@@ -20,39 +20,43 @@ if t.TYPE_CHECKING:
 
 @dataclasses.dataclass(kw_only=True)
 class ConnectedAccount(BaseModel):
-    """A connected account (relationship between platform and connected org)"""
+    """An organization connected to the platform: one it created and onboarded (`express`), or one
+    that authorized it through OAuth (`standard`)."""
 
-    connected_organization_id: OrganizationId | None
-    """For express accounts in pending status, this may be None until onboarding completes"""
+    connected_organization: OrganizationId | None
+    """The organization the account is, once onboarded."""
 
-    connected_tenant_id: TenantId | None
-    """Tenant ID for express accounts (single-tenant). None for standard accounts (use tenant header)."""
-
-    connection_type: ConnectionType
+    connected_tenant: TenantId | None
+    """An express account's tenant. A standard account's tenant is named per request
+    (`x-meteroid-tenant`), its first one by default."""
 
     created_at: datetime
 
     id: ConnectedAccountId
 
+    invitation: Invitation | None
+    """An express account's invitation; none for a standard account."""
+
+    metadata: dict[str, t.Any] | None
+    """The platform's own JSON object."""
+
+    onboarding_completed_at: datetime | None
+    """Null until the account is onboarded."""
+
     onboarding_mode: OnboardingMode
+    """`express`: the platform's API key acts for it, no user signs in; `full`: its owner also
+    signs in."""
 
-    platform_customer_id: CustomerId | None
+    platform_customer: CustomerRef | None
+    """The customer the platform bills the account as, in the platform's own tenant."""
 
-    platform_organization_id: OrganizationId
+    revoked_at: datetime | None
+    """When it was disconnected; none while connected."""
 
     status: ConnectionStatus
+    """`pending` until onboarded, `active` while the platform may act for it, `revoked` once
+    disconnected, `suspended` while access is suspended."""
 
-    metadata: t.Any = None
-
-    onboarding_completed_at: datetime | None = None
-
-    pending_country: CountryCode | None = None
-    """Country code for the organization to be created (express flow only)"""
-
-    pending_email: str | None = None
-    """Email of the user being invited (express flow only)"""
-
-    pending_organization_name: str | None = None
-    """Name of the organization to be created (express flow only)"""
-
-    revoked_at: datetime | None = None
+    type: ConnectionType
+    """`express`: created and onboarded by the platform; `standard`: an organization that
+    authorized the platform through OAuth."""

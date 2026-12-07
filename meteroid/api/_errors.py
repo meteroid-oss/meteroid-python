@@ -28,7 +28,7 @@ __all__ = [
 
 _MAX_DETAIL = 500
 
-ErrorBody: t.TypeAlias = _models.OAuthErrorResponse | _models.RestErrorResponse
+ErrorBody: t.TypeAlias = _models.Problem
 """The error responses the API declares."""
 
 

@@ -3,42 +3,48 @@ from __future__ import annotations
 
 import dataclasses
 import typing as t
+from datetime import datetime
+from decimal import Decimal
 
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .credit_unit_price import CreditUnitPrice
+    from .credit_unit_id import CreditUnitId
+    from .product_ref import ProductRef
 
 
 @dataclasses.dataclass(kw_only=True)
 class CreditUnit(BaseModel):
-    """A tenant-defined denomination usage can be priced or credit granted in, instead of money.
-    `code` and `precision` are immutable once created."""
+    """A denomination usage is priced and credit granted in instead of money, with its selling price
+    per currency."""
 
     archived: bool
-    """Archived units take no new prices, packs or grants; existing ones keep working."""
+    """No new price, pack or grant may use it; what uses it keeps working."""
 
     code: str
-    """Upper-case code naming the unit in wallets, grants and webhooks, e.g. `CREDITS`."""
+    """4 to 64 characters A-Z, 0-9 or `_`, starting with a letter; immutable."""
 
-    id: str
-    """The unit's id (`cun_…`)."""
+    created_at: datetime
+
+    id: CreditUnitId
 
     name: str
-    """Singular display name, e.g. "Credit"."""
+    """"Credit"."""
 
     plural_name: str
-    """Plural display name, e.g. "Credits"."""
+    """"Credits"."""
 
     precision: int
-    """Minor-unit exponent: amounts of this unit are integers of 10^-precision credit."""
+    """Decimal places of an amount in the unit, 0 to 6; immutable."""
 
-    prices: list[CreditUnitPrice]
-    """The active selling prices, one per currency."""
+    prices: dict[str, Decimal]
+    """The price of one unit per currency, in its major unit."""
 
-    product_id: str | None
-    """The product sales of this unit are booked under: their tax category and accounting code.
-    The unit can be sold (top-ups) only once it is set."""
+    updated_at: datetime
+
+    product: ProductRef | None = None
+    """The product its sales are booked under (tax category, accounting code); none: the unit is
+    not sold."""
 
     symbol: str | None = None
-    """Short display symbol, e.g. "cr"."""
+    """Printed beside amounts in the unit, at most 8 characters."""

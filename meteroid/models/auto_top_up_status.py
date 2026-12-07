@@ -5,12 +5,15 @@ from ..serialization import StrEnum
 
 
 class AutoTopUpStatus(StrEnum):
-    """The values of `AutoTopUpStatus`; others are kept as received."""
+    """Whether automatic top-up charges: `active` charges at the threshold; `disabled` is turned
+    off, its terms kept; `suspended` stopped after failed or reversed payments, a price increase
+    or a change of the customer's currency, or until the customer confirms terms an operator
+    changed."""
 
-    ACTIVE = "ACTIVE"
-    DISABLED = "DISABLED"
-    SUSPENDED = "SUSPENDED"
+    ACTIVE = "active"
+    DISABLED = "disabled"
+    SUSPENDED = "suspended"
 
 
-AutoTopUpStatusLiteral: t.TypeAlias = t.Literal["ACTIVE", "DISABLED", "SUSPENDED"]
+AutoTopUpStatusLiteral: t.TypeAlias = t.Literal["active", "disabled", "suspended"]
 """The values of :class:`AutoTopUpStatus`, which arguments take as plain strings too."""

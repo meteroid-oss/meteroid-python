@@ -5,9 +5,9 @@ from ..serialization import StrEnum
 
 
 class UsageSource(StrEnum):
-    """Where the usage came from: `read` when checking, else `live`, kept up to date as usage arrives.
-    A credit balance read is the balance as invoiced, before the usage not invoiced yet; a live one
-    takes that usage out."""
+    """Where the usage came from: `read` when checking, or `live`: kept up to date as usage events
+    arrive (a plan feature). A credit balance read is the balance as invoiced, before the usage
+    not invoiced yet; a live one takes that usage out."""
 
     READ = "read"
     LIVE = "live"

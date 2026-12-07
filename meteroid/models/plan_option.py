@@ -2,24 +2,22 @@
 from __future__ import annotations
 
 import dataclasses
-import typing as t
 
 from ..serialization import BaseModel
-
-if t.TYPE_CHECKING:
-    from .plan_option_id import PlanOptionId
 
 
 @dataclasses.dataclass(kw_only=True)
 class PlanOption(BaseModel):
-    """The `PlanOption` object."""
+    """What a buyer picks when buying the version ("Monthly", "Annual", "Startup")."""
 
     alias: str
-    """The option's handle in the API, kept across plan versions (e.g. `annual`)."""
+    """The handle prices and subscriptions name it by, kept across versions."""
+
+    default: bool
+    """Sold when no option is named; always the first, never hidden."""
 
     hidden: bool
-    """Not on the pricing page or in the portal; still sold when named."""
-
-    id: PlanOptionId
+    """Sold when named, never advertised (off the pricing page and the portal)."""
 
     name: str
+    """What a buyer reads, on the pricing page, the portal and invoices."""

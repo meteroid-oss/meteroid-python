@@ -5,30 +5,32 @@ from ..serialization import StrEnum
 
 
 class CustomPropertyType(StrEnum):
-    """The values of `CustomPropertyType`; others are kept as received."""
+    """What a property's value is: `text`, `number`, `boolean`, `date` (`YYYY-MM-DD`), `datetime`
+    (RFC 3339), `single_select` (one of `config.options`), `multi_select` (some of them), `json`
+    (any JSON value), `url` or `email`."""
 
-    TEXT = "TEXT"
-    NUMBER = "NUMBER"
-    BOOLEAN = "BOOLEAN"
-    DATE = "DATE"
-    DATETIME = "DATETIME"
-    SINGLE_SELECT = "SINGLE_SELECT"
-    MULTI_SELECT = "MULTI_SELECT"
-    JSON = "JSON"
-    URL = "URL"
-    EMAIL = "EMAIL"
+    TEXT = "text"
+    NUMBER = "number"
+    BOOLEAN = "boolean"
+    DATE = "date"
+    DATETIME = "datetime"
+    SINGLE_SELECT = "single_select"
+    MULTI_SELECT = "multi_select"
+    JSON = "json"
+    URL = "url"
+    EMAIL = "email"
 
 
 CustomPropertyTypeLiteral: t.TypeAlias = t.Literal[
-    "TEXT",
-    "NUMBER",
-    "BOOLEAN",
-    "DATE",
-    "DATETIME",
-    "SINGLE_SELECT",
-    "MULTI_SELECT",
-    "JSON",
-    "URL",
-    "EMAIL",
+    "text",
+    "number",
+    "boolean",
+    "date",
+    "datetime",
+    "single_select",
+    "multi_select",
+    "json",
+    "url",
+    "email",
 ]
 """The values of :class:`CustomPropertyType`, which arguments take as plain strings too."""

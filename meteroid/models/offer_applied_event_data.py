@@ -8,31 +8,35 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .coupon_id import CouponId
-    from .customer_id import CustomerId
-    from .offer_application_source import OfferApplicationSource
-    from .offer_grant_id import OfferGrantId
-    from .offer_id import OfferId
-    from .subscription_id import SubscriptionId
+    from .coupon_ref import CouponRef
+    from .customer_ref import CustomerRef
+    from .offer_grant_source_type import OfferGrantSourceType
+    from .offer_ref import OfferRef
+    from .subscription import Subscription
+    from .subscription_grant import SubscriptionGrant
 
 
 @dataclasses.dataclass(kw_only=True)
 class OfferAppliedEventData(BaseModel):
-    """An offer was applied to a subscription: at its creation, from a coupon, or later."""
+    """An offer was applied to a subscription: its plan's start offer or a catalog offer at its
+    creation, one a coupon's code, the cancel flow or a signed quote gives, or one applied to the
+    running subscription. Sent once per application."""
 
     applied_at: datetime
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
-    grant_ids: list[OfferGrantId]
-    """The grants it gives."""
+    grants: list[SubscriptionGrant]
+    """The grants it gives, as the subscription's `grants` read them."""
 
-    offer_id: OfferId
+    offer: OfferRef
+    """The offer applied."""
 
-    subscription_id: SubscriptionId
+    source: OfferGrantSourceType
+    """How it came to the subscription."""
 
-    coupon_id: CouponId | None = None
+    subscription: Subscription
+    """The subscription, as `GET /subscriptions/{id}` reads it."""
+
+    coupon: CouponRef | None = None
     """The coupon whose code gave it."""
-
-    source: OfferApplicationSource | None = None
-    """Absent for a source this version does not know."""

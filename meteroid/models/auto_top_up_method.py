@@ -5,11 +5,12 @@ from ..serialization import StrEnum
 
 
 class AutoTopUpMethod(StrEnum):
-    """The values of `AutoTopUpMethod`; others are kept as received."""
+    """`fixed` buys `amount` each time the balance falls to the threshold; `to_target` buys back up
+    to `target`."""
 
-    FIXED = "FIXED"
-    TO_TARGET = "TO_TARGET"
+    FIXED = "fixed"
+    TO_TARGET = "to_target"
 
 
-AutoTopUpMethodLiteral: t.TypeAlias = t.Literal["FIXED", "TO_TARGET"]
+AutoTopUpMethodLiteral: t.TypeAlias = t.Literal["fixed", "to_target"]
 """The values of :class:`AutoTopUpMethod`, which arguments take as plain strings too."""

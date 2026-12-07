@@ -6,27 +6,25 @@ from __future__ import annotations
 import functools
 import typing as t
 from datetime import datetime
+from decimal import Decimal
 
 from .. import models as _models
 from ..models import (
-    CreateTopUpRequest,
-    Currency,
-    CurrencyLiteral,
+    CreateTopUp,
     LedgerEntry,
-    LedgerListResponse,
+    LedgerEntryList,
+    TopUp,
     TopUpCollection,
     TopUpCollectionLiteral,
-    TopUpResponse,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
-    AsyncCreditsListCustomerCreditLedgerPage,
-    CreditsListCustomerCreditLedgerPage,
+    AsyncCreditsListLedgerPage,
+    CreditsListLedgerPage,
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -73,49 +71,50 @@ class AsyncCredits(ApiBaseAsync):
         """The wallets API."""
         return AsyncCreditsWallets(self._cfg, self._httpx_client)
 
-    def list_customer_credit_ledger(
+    def list_ledger(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        currency: Currency | CurrencyLiteral | None = None,
+        currency: str | None = None,
         credit_unit: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        limit: int | None = None,
+        after: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> AsyncPaginator[LedgerEntry, AsyncCreditsListCustomerCreditLedgerPage]:
-        """List credit ledger entries
+    ) -> AsyncPaginator[LedgerEntry, AsyncCreditsListLedgerPage]:
+        """List a customer's credit ledger
 
-        Every movement of a customer's credit in one currency or credit unit, newest first, with the
-        credit on account after it: credit granted, applied to invoices, given back, expired or
-        rolled over.
+        Every movement of the customer's credit in one currency or credit unit, newest first (by when
+        it took effect, then when it was recorded), with the credit on account after it. Paged by
+        cursor: a movement recorded meanwhile with an earlier date shows on the page its date puts it
+        on, and no page skips or repeats one.
 
-        :param currency: Defaults to the customer's currency.
-        :param credit_unit: The ledger of this credit unit (its code) instead of a currency; excludes `currency`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param currency: The ledger of this currency (ISO 4217); the customer's by default.
+        :param credit_unit: The ledger of this credit unit (its code) instead; excludes `currency`.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`)."""
 
-        async def fetch(page_param: int | None) -> LedgerListResponse:
+        async def fetch(page_param: str | None) -> LedgerEntryList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/customers/{id_or_alias}/credit-ledger",
+                    path="/api/v2/customers/{id_or_external_id}/credit-ledger",
                     path_params={
-                        "id_or_alias": id_or_alias,
+                        "id_or_external_id": id_or_external_id,
                     },
                     query_params=serialize_query_params(
                         {
                             "currency": currency,
                             "credit_unit": credit_unit,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "limit": limit,
+                            "after": page_param,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -124,78 +123,75 @@ class AsyncCredits(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, LedgerListResponse)
+            return decode_response(response, LedgerEntryList)
 
-        paging = PagePaging[LedgerListResponse, LedgerEntry](
+        paging = CursorPaging[LedgerEntryList, LedgerEntry](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
         return AsyncPaginator(
-            lambda: AsyncCreditsListCustomerCreditLedgerPage._first(fetch, page, paging)
+            lambda: AsyncCreditsListLedgerPage._first(fetch, after, paging)
         )
 
-    async def create_customer_top_up(
+    async def create_top_up(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
         amount: int,
         idempotency_key: str,
         collection: TopUpCollection | TopUpCollectionLiteral | None = None,
         credit_unit: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
+        currency: str | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
-        payment_method_id: str | None | Unset = UNSET,
-        unit_price: str | None | Unset = UNSET,
+        payment_method: str | None | Unset = UNSET,
+        unit_price: Decimal | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> TopUpResponse:
-        """Create a top-up
+    ) -> TopUp:
+        """Top up a wallet
 
-        Sells credit: CHARGE bills a saved payment method now, SEND_INVOICE grants it once paid. The
-        credit is PAID and applies to ALL charges. Currency credit is sold one for one, untaxed, as
-        its usage is taxed when invoiced. With `credit_unit`, sells credits of that unit at its
-        selling price in the customer's currency, taxed at purchase under the unit's product; refused
-        when the unit has no price in that currency or no product. Without a saved payment method,
-        CHARGE returns a hosted `checkout_url` where the customer pays.
+        Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
+        one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
+        effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
+        fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
+        (`PATCH /api/v2/credit-units/{id_or_code}`).
 
-        :param amount: Credit to buy, positive, applying to ALL charges. In minor units of `currency`, charged one for one without tax: the usage it pays is taxed on the invoice that bills it. With `credit_unit`, in minor units of that unit (e.g. 500000 is 5,000.00 credits of a unit with precision 2), charged at the unit's price per credit in the customer's currency, plus tax under the unit's product.
-        :param collection: CHARGE (default) charges a saved payment method now; SEND_INVOICE issues an invoice and grants the credit once it is paid.
-        :param credit_unit: Buy credits of this credit unit (its code) instead of money; excludes `currency`. They are charged in the customer's currency at the customer's agreed price for the unit (the wallet's `unit_price`), else its list price, plus tax, under the unit's product.
-        :param currency: Defaults to the customer's currency. SEND_INVOICE sells only in the customer's currency.
-        :param expires_at: Absolute expiry of the purchased credit; unset never expires.
-        :param payment_method_id: CHARGE only; defaults to the customer's default payment method.
-        :param unit_price: With `credit_unit`: the negotiated price of one credit for this purchase, in major units of the customer's currency, as a decimal string (e.g. "0.0008"). Defaults to the wallet's `unit_price` when set, else the list price; the unit must still have a list price in that currency.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param amount: Credit bought, positive: minor units of the currency, sold one for one untaxed (the usage it pays is taxed when invoiced); or minor units of `credit_unit`, sold at its price per credit in the customer's currency, taxed under the unit's product.
+        :param collection: How it is paid; `charge` by default.
+        :param credit_unit: A credit unit (its code) to buy credit of, instead of a currency.
+        :param currency: The customer's currency when left out; `send_invoice` sells only in it.
+        :param expires_at: The credit bought lapses then; never when left out.
+        :param payment_method: `charge` only, a payment method id; the customer's default when left out. Without one, the answer carries a `checkout_url` where the customer pays.
+        :param unit_price: With `credit_unit`: this purchase's price of one credit, a decimal string in major units of the customer's currency; the customer's agreed price, else the list price, by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/top-ups",
+                path="/api/v2/customers/{id_or_external_id}/top-ups",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    CreateTopUpRequest(
+                    CreateTopUp(
                         amount=amount,
                         collection=collection,
                         credit_unit=credit_unit,
                         currency=currency,
                         expires_at=expires_at,
-                        payment_method_id=payment_method_id,
+                        payment_method=payment_method,
                         unit_price=unit_price,
                     ),
-                    CreateTopUpRequest,
+                    CreateTopUp,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -204,7 +200,7 @@ class AsyncCredits(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, TopUpResponse)
+        return decode_response(response, TopUp)
 
 
 class AsyncCreditsWithRawResponse:
@@ -212,12 +208,8 @@ class AsyncCreditsWithRawResponse:
 
     def __init__(self, resource: AsyncCredits) -> None:
         self._resource = resource
-        self.list_customer_credit_ledger = async_to_raw_response_wrapper(
-            resource.list_customer_credit_ledger
-        )
-        self.create_customer_top_up = async_to_raw_response_wrapper(
-            resource.create_customer_top_up
-        )
+        self.list_ledger = async_to_raw_response_wrapper(resource.list_ledger)
+        self.create_top_up = async_to_raw_response_wrapper(resource.create_top_up)
 
     @property
     def grants(self) -> AsyncCreditsGrantsWithRawResponse:
@@ -248,49 +240,50 @@ class Credits(ApiBaseSync):
         """The wallets API."""
         return CreditsWallets(self._cfg, self._httpx_client)
 
-    def list_customer_credit_ledger(
+    def list_ledger(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
-        currency: Currency | CurrencyLiteral | None = None,
+        currency: str | None = None,
         credit_unit: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        limit: int | None = None,
+        after: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> CreditsListCustomerCreditLedgerPage:
-        """List credit ledger entries
+    ) -> CreditsListLedgerPage:
+        """List a customer's credit ledger
 
-        Every movement of a customer's credit in one currency or credit unit, newest first, with the
-        credit on account after it: credit granted, applied to invoices, given back, expired or
-        rolled over.
+        Every movement of the customer's credit in one currency or credit unit, newest first (by when
+        it took effect, then when it was recorded), with the credit on account after it. Paged by
+        cursor: a movement recorded meanwhile with an earlier date shows on the page its date puts it
+        on, and no page skips or repeats one.
 
-        :param currency: Defaults to the customer's currency.
-        :param credit_unit: The ledger of this credit unit (its code) instead of a currency; excludes `currency`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        :param currency: The ledger of this currency (ISO 4217); the customer's by default.
+        :param credit_unit: The ledger of this credit unit (its code) instead; excludes `currency`.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`)."""
 
-        def fetch(page_param: int | None) -> LedgerListResponse:
+        def fetch(page_param: str | None) -> LedgerEntryList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/customers/{id_or_alias}/credit-ledger",
+                    path="/api/v2/customers/{id_or_external_id}/credit-ledger",
                     path_params={
-                        "id_or_alias": id_or_alias,
+                        "id_or_external_id": id_or_external_id,
                     },
                     query_params=serialize_query_params(
                         {
                             "currency": currency,
                             "credit_unit": credit_unit,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "limit": limit,
+                            "after": page_param,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -299,76 +292,73 @@ class Credits(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, LedgerListResponse)
+            return decode_response(response, LedgerEntryList)
 
-        paging = PagePaging[LedgerListResponse, LedgerEntry](
+        paging = CursorPaging[LedgerEntryList, LedgerEntry](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return CreditsListCustomerCreditLedgerPage._first(fetch, page, paging)
+        return CreditsListLedgerPage._first(fetch, after, paging)
 
-    def create_customer_top_up(
+    def create_top_up(
         self,
-        id_or_alias: str,
+        id_or_external_id: str,
         *,
         amount: int,
         idempotency_key: str,
         collection: TopUpCollection | TopUpCollectionLiteral | None = None,
         credit_unit: str | None | Unset = UNSET,
-        currency: Currency | CurrencyLiteral | None | Unset = UNSET,
+        currency: str | None | Unset = UNSET,
         expires_at: datetime | None | Unset = UNSET,
-        payment_method_id: str | None | Unset = UNSET,
-        unit_price: str | None | Unset = UNSET,
+        payment_method: str | None | Unset = UNSET,
+        unit_price: Decimal | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> TopUpResponse:
-        """Create a top-up
+    ) -> TopUp:
+        """Top up a wallet
 
-        Sells credit: CHARGE bills a saved payment method now, SEND_INVOICE grants it once paid. The
-        credit is PAID and applies to ALL charges. Currency credit is sold one for one, untaxed, as
-        its usage is taxed when invoiced. With `credit_unit`, sells credits of that unit at its
-        selling price in the customer's currency, taxed at purchase under the unit's product; refused
-        when the unit has no price in that currency or no product. Without a saved payment method,
-        CHARGE returns a hosted `checkout_url` where the customer pays.
+        Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
+        one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
+        effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
+        fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
+        (`PATCH /api/v2/credit-units/{id_or_code}`).
 
-        :param amount: Credit to buy, positive, applying to ALL charges. In minor units of `currency`, charged one for one without tax: the usage it pays is taxed on the invoice that bills it. With `credit_unit`, in minor units of that unit (e.g. 500000 is 5,000.00 credits of a unit with precision 2), charged at the unit's price per credit in the customer's currency, plus tax under the unit's product.
-        :param collection: CHARGE (default) charges a saved payment method now; SEND_INVOICE issues an invoice and grants the credit once it is paid.
-        :param credit_unit: Buy credits of this credit unit (its code) instead of money; excludes `currency`. They are charged in the customer's currency at the customer's agreed price for the unit (the wallet's `unit_price`), else its list price, plus tax, under the unit's product.
-        :param currency: Defaults to the customer's currency. SEND_INVOICE sells only in the customer's currency.
-        :param expires_at: Absolute expiry of the purchased credit; unset never expires.
-        :param payment_method_id: CHARGE only; defaults to the customer's default payment method.
-        :param unit_price: With `credit_unit`: the negotiated price of one credit for this purchase, in major units of the customer's currency, as a decimal string (e.g. "0.0008"). Defaults to the wallet's `unit_price` when set, else the list price; the unit must still have a list price in that currency.
-        :param idempotency_key: Required; reuse it only to retry the same request"""
+        :param amount: Credit bought, positive: minor units of the currency, sold one for one untaxed (the usage it pays is taxed when invoiced); or minor units of `credit_unit`, sold at its price per credit in the customer's currency, taxed under the unit's product.
+        :param collection: How it is paid; `charge` by default.
+        :param credit_unit: A credit unit (its code) to buy credit of, instead of a currency.
+        :param currency: The customer's currency when left out; `send_invoice` sells only in it.
+        :param expires_at: The credit bought lapses then; never when left out.
+        :param payment_method: `charge` only, a payment method id; the customer's default when left out. Without one, the answer carries a `checkout_url` where the customer pays.
+        :param unit_price: With `credit_unit`: this purchase's price of one credit, a decimal string in major units of the customer's currency; the customer's agreed price, else the list price, by default.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/customers/{id_or_alias}/top-ups",
+                path="/api/v2/customers/{id_or_external_id}/top-ups",
                 path_params={
-                    "id_or_alias": id_or_alias,
+                    "id_or_external_id": id_or_external_id,
                 },
                 header_params={
                     "Idempotency-Key": header_value(idempotency_key),
                 },
                 json_body=to_json_value(
-                    CreateTopUpRequest(
+                    CreateTopUp(
                         amount=amount,
                         collection=collection,
                         credit_unit=credit_unit,
                         currency=currency,
                         expires_at=expires_at,
-                        payment_method_id=payment_method_id,
+                        payment_method=payment_method,
                         unit_price=unit_price,
                     ),
-                    CreateTopUpRequest,
+                    CreateTopUp,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -377,7 +367,7 @@ class Credits(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, TopUpResponse)
+        return decode_response(response, TopUp)
 
 
 class CreditsWithRawResponse:
@@ -385,12 +375,8 @@ class CreditsWithRawResponse:
 
     def __init__(self, resource: Credits) -> None:
         self._resource = resource
-        self.list_customer_credit_ledger = to_raw_response_wrapper(
-            resource.list_customer_credit_ledger
-        )
-        self.create_customer_top_up = to_raw_response_wrapper(
-            resource.create_customer_top_up
-        )
+        self.list_ledger = to_raw_response_wrapper(resource.list_ledger)
+        self.create_top_up = to_raw_response_wrapper(resource.create_top_up)
 
     @property
     def grants(self) -> CreditsGrantsWithRawResponse:

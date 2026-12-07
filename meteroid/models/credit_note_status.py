@@ -5,12 +5,13 @@ from ..serialization import StrEnum
 
 
 class CreditNoteStatus(StrEnum):
-    """The values of `CreditNoteStatus`; others are kept as received."""
+    """Where a credit note is: `draft`, not issued yet, its credit not applied; `finalized`, issued,
+    its credit applied as its `type` says; `voided`, cancelled."""
 
-    DRAFT = "DRAFT"
-    FINALIZED = "FINALIZED"
-    VOIDED = "VOIDED"
+    DRAFT = "draft"
+    FINALIZED = "finalized"
+    VOIDED = "voided"
 
 
-CreditNoteStatusLiteral: t.TypeAlias = t.Literal["DRAFT", "FINALIZED", "VOIDED"]
+CreditNoteStatusLiteral: t.TypeAlias = t.Literal["draft", "finalized", "voided"]
 """The values of :class:`CreditNoteStatus`, which arguments take as plain strings too."""

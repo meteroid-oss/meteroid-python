@@ -8,47 +8,68 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
+    from .coupon_applies_to import CouponAppliesTo
     from .coupon_discount import CouponDiscount
+    from .coupon_eligibility import CouponEligibility
     from .coupon_id import CouponId
-    from .plan_id import PlanId
+    from .duration import Duration
+    from .offer_ref import OfferRef
 
 
 @dataclasses.dataclass(kw_only=True)
 class Coupon(BaseModel):
-    """The `Coupon` object."""
+    """A code customers redeem: it gives its own discount or promotional credit, or a catalog offer,
+    fixed when it is created."""
+
+    applies_to: CouponAppliesTo
+    """The plans and add-ons it may be redeemed with."""
+
+    archived: bool
+    """Archived: no longer redeemable, its code free for a new coupon."""
 
     code: str
-    """A promotional-credit (`CREDIT`) code is stored upper-case; other codes as written. A code
-    is redeemed by the coupon with exactly that code, else by the only live coupon equal to it
-    ignoring the case of ASCII letters; several such coupons and no exact match make it
-    ambiguous."""
+    """What customers redeem: exactly, else ignoring the case of ASCII letters when one live
+    coupon matches so. A promotional credit code is stored upper-case."""
 
     created_at: datetime
 
     disabled: bool
+    """Not redeemable until enabled again; its redemptions keep what they were given."""
 
-    discount: CouponDiscount
+    discount: CouponDiscount | None
+    """What it takes off; null for a coupon giving an offer."""
+
+    duration: Duration | None
+    """How long it discounts a subscription it is redeemed on; null for promotional credit and a
+    coupon giving an offer (its grants have their windows)."""
 
     id: CouponId
 
-    plan_ids: list[PlanId]
+    offer: OfferRef | None
+    """The catalog offer it gives; null for a coupon with a discount of its own."""
 
     redemption_count: int
+    """How many times it was redeemed."""
 
     reusable: bool
+    """One customer may redeem it more than once."""
 
-    archived_at: datetime | None = None
+    updated_at: datetime
 
     description: str | None = None
 
-    duration_months: int | None = None
-    """Applies to billing periods starting within this many months of the first paid period: one
-    whose service period (not invoice date) starts before that start plus these months. A free
-    trial counts none; redemptions keep theirs. Neither this nor `recurring_value`: forever."""
+    eligibility: CouponEligibility | None = None
+    """Absent: anyone with the code."""
 
     expires_at: datetime | None = None
+    """Not redeemable from then on; its redemptions keep what they were given. Absent: it never
+    expires."""
 
-    recurring_value: int | None = None
-    """Invoices it discounts on a subscription, for coupons made before `duration_months`."""
+    last_redemption_at: datetime | None = None
+    """Absent: never redeemed."""
 
     redemption_limit: int | None = None
+    """How many subscriptions may redeem it; none: no limit."""
+
+    valid_from: datetime | None = None
+    """Not redeemable before; none: from its creation."""

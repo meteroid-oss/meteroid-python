@@ -5,12 +5,12 @@ from ..serialization import StrEnum
 
 
 class FeatureKind(StrEnum):
-    """The values of `FeatureKind`; others are kept as received."""
+    """What a feature grants: `boolean` on or off, a `value`, or a `limit` on usage."""
 
-    BOOLEAN = "BOOLEAN"
-    VALUE = "VALUE"
-    LIMIT = "LIMIT"
+    BOOLEAN = "boolean"
+    VALUE = "value"
+    LIMIT = "limit"
 
 
-FeatureKindLiteral: t.TypeAlias = t.Literal["BOOLEAN", "VALUE", "LIMIT"]
+FeatureKindLiteral: t.TypeAlias = t.Literal["boolean", "value", "limit"]
 """The values of :class:`FeatureKind`, which arguments take as plain strings too."""

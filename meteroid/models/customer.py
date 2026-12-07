@@ -3,76 +3,78 @@ from __future__ import annotations
 
 import dataclasses
 import typing as t
+from datetime import datetime
 
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
+    from .acquisition import Acquisition
     from .address import Address
-    from .currency import Currency
-    from .custom_tax_rate import CustomTaxRate
     from .customer_id import CustomerId
-    from .customer_type import CustomerType
-    from .electronic_address import ElectronicAddress
-    from .invoicing_entity_id import InvoicingEntityId
+    from .customer_invoicing import CustomerInvoicing
+    from .customer_kind import CustomerKind
+    from .customer_tax import CustomerTax
     from .shipping_address import ShippingAddress
 
 
 @dataclasses.dataclass(kw_only=True)
 class Customer(BaseModel):
-    """The `Customer` object."""
+    """A customer: who is billed, in one currency, with its addresses, tax and invoicing settings."""
 
-    currency: Currency
-    """The customer's currency; the tenant's reporting currency until its first subscription,
-    invoice or wallet credit sets one."""
+    archived: bool
+    """Archived: kept, with what is linked to it, but left out of lists unless asked."""
 
-    custom_properties: t.Any
-    """User-defined custom property values, keyed by definition `key`."""
+    created_at: datetime
+    """When it was created."""
 
-    custom_taxes: list[CustomTaxRate]
+    custom_properties: dict[str, t.Any]
+    """Values of the tenant's customer properties, by key."""
 
     id: CustomerId
+    """The customer's id; paths take it, or the external id."""
 
-    invoicing_emails: list[str]
-
-    invoicing_entity_id: InvoicingEntityId
+    invoicing: CustomerInvoicing
+    """How the customer's invoices are issued and sent."""
 
     name: str
+    """A company's name, or a person's full name."""
 
-    preferred_locales: list[str]
-    """Preferred document languages, most-preferred first (BCP-47 tags, e.g.
-    `["fr-FR", "en"]`); overrides the invoicing entity default."""
+    tax: CustomerTax
+    """How the customer is taxed, and the identifiers its invoices carry."""
 
-    alias: str | None = None
+    type: CustomerKind
+    """A company or a person."""
+
+    updated_at: datetime
+    """When it last changed."""
+
+    acquisition: Acquisition | None = None
+    """Where the customer came from; absent when nothing was recorded."""
+
+    archived_at: datetime | None = None
+    """When it was archived; absent on a live customer."""
 
     billing_address: Address | None = None
+    """The address printed on its invoices, which its tax is computed from."""
 
-    billing_email: str | None = None
+    currency: str | None = None
+    """What the customer is billed in (ISO 4217); absent until its first subscription, invoice
+    or wallet credit sets it."""
 
-    buyer_reference: str | None = None
-    """BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German
-    public bodies). Required by XRechnung."""
+    email: str | None = None
+    """The billing email."""
 
-    connected_account_id: str | None = None
-
-    customer_type: CustomerType | None = None
-
-    electronic_address: ElectronicAddress | None = None
-    """BT-49 — where the buyer receives e-invoices."""
+    external_id: str | None = None
+    """The integrator's own id, unique per tenant; paths take it as the id does."""
 
     first_name: str | None = None
-
-    invoicing_language: str | None = None
-    """Deprecated: the first entry of `preferred_locales`.
-
-    .. deprecated:: This field is deprecated."""
+    """The person's given name; with `last_name`, an individual's name."""
 
     last_name: str | None = None
-
-    legal_number: str | None = None
-    """BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB)."""
+    """The person's family name; with `first_name`, an individual's name."""
 
     phone: str | None = None
+    """The customer's phone number, as written."""
 
     shipping_address: ShippingAddress | None = None
-
-    vat_number: str | None = None
+    """Where goods are shipped."""

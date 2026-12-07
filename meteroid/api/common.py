@@ -97,9 +97,9 @@ __all__ = [
 
 DEFAULT_TIMEOUT: float = 60
 DEFAULT_MAX_RETRIES = 2
-FIXED_HEADERS: t.Final[t.Mapping[str, str]] = {}
+FIXED_HEADERS: t.Final[t.Mapping[str, str]] = {"meteroid-version": "2026-12-04"}
 """Sent with every request unless the client or the call sets them, such as the API version."""
-AUTO_IDEMPOTENCY_KEY: bool = json.loads("false")
+AUTO_IDEMPOTENCY_KEY: bool = json.loads("true")
 """Whether the API deduplicates POSTs by ``idempotency-key``, so that each gets one to be retried."""
 INITIAL_RETRY_DELAY = 0.5
 """Seconds before the first retry, doubling for each next one up to :data:`MAX_RETRY_DELAY`."""

@@ -7,19 +7,19 @@ import typing as t
 
 from .. import models as _models
 from ..models import (
+    Aggregation,
+    AggregationLiteral,
     AttributedTo,
-    BillingMetricAggregateEnum,
-    BillingMetricAggregateEnumLiteral,
-    CreateMetricRequest,
+    AttributionPreview,
+    CreateMetric,
+    Filter,
     Metric,
-    MetricFilter,
-    MetricListResponse,
-    MetricSegmentationMatrix,
-    MetricSummary,
-    ProductFamilyId,
-    ProductId,
+    MetricList,
+    Order,
+    OrderLiteral,
+    PreviewAttribution,
     UnitConversion,
-    UpdateMetricRequest,
+    UpdateMetric,
 )
 from ..serialization import UNSET, Unset, to_json_value
 from ._pages import (
@@ -28,8 +28,7 @@ from ._pages import (
 )
 from ._pagination import (
     AsyncPaginator,
-    PagePaging,
-    step,
+    CursorPaging,
 )
 from ._response import async_to_raw_response_wrapper, to_raw_response_wrapper
 from .common import (
@@ -38,13 +37,14 @@ from .common import (
     ApiRequest,
     Timeout,
     decode_response,
+    header_value,
     serialize_query_params,
 )
 
 if t.TYPE_CHECKING:
     from ..models import (
         AttributedToParam,
-        MetricFilterParam,
+        FilterParam,
         UnitConversionParam,
     )
 
@@ -60,40 +60,44 @@ class AsyncMetrics(ApiBaseAsync):
     def list(
         self,
         *,
-        product_family_id: ProductFamilyId | None = None,
-        search: str | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        family: str | None = None,
+        include_archived: bool | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> AsyncPaginator[MetricSummary, AsyncMetricsListPage]:
-        """List billable metrics
+    ) -> AsyncPaginator[Metric, AsyncMetricsListPage]:
+        """List metrics
 
-        :param search: Search by metric name or code
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `code`, `created_at`. Direction: `asc` or `desc`. Default: `name.asc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's metrics newest first unless `order=asc`, paged by cursor; archived ones only with
+        `include_archived`.
 
-        async def fetch(page_param: int | None) -> MetricListResponse:
+        :param family: Only the metrics of this family, by code or id.
+        :param include_archived: Archived metrics too.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        async def fetch(page_param: str | None) -> MetricList:
             response = await self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/metrics",
+                    path="/api/v2/metrics",
                     query_params=serialize_query_params(
                         {
-                            "product_family_id": product_family_id,
-                            "search": search,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "family": family,
+                            "include_archived": include_archived,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -102,75 +106,89 @@ class AsyncMetrics(ApiBaseAsync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, MetricListResponse)
+            return decode_response(response, MetricList)
 
-        paging = PagePaging[MetricListResponse, MetricSummary](
+        paging = CursorPaging[MetricList, Metric](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return AsyncPaginator(lambda: AsyncMetricsListPage._first(fetch, page, paging))
+        return AsyncPaginator(lambda: AsyncMetricsListPage._first(fetch, after, paging))
 
     async def create(
         self,
         *,
-        aggregation_type: BillingMetricAggregateEnum
-        | BillingMetricAggregateEnumLiteral,
-        code: str,
+        aggregation: Aggregation | AggregationLiteral | str,
         name: str,
-        product_family_id: ProductFamilyId,
         aggregation_key: str | None | Unset = UNSET,
-        attributed_to: AttributedTo | AttributedToParam | None = None,
+        attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
+        breakdown_by: str | None | Unset = UNSET,
+        code: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
-        product_id: ProductId | None | Unset = UNSET,
-        segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
+        event_code: str | None | Unset = UNSET,
+        family: str | None | Unset = UNSET,
+        filters: t.Sequence[Filter | FilterParam] | None = None,
+        group_by: str | None | Unset = UNSET,
+        product: str | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
-        usage_breakdown_key: str | None | Unset = UNSET,
-        usage_group_key: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Metric:
-        """Create a billable metric
+        """Create a metric
 
-        :param filters: Pre-aggregation property filters. Optional and backward-compatible; omit for none.
-        :param unit_plural: What several units of the metric are called, e.g. `tokens`. Set together with `unit_singular`. Trimmed; at most 32 characters.
-        :param unit_singular: What one unit of the metric is called, e.g. `token`, used to label quantities and prices ("$12.00 per 1M tokens"). Set both `unit_singular` and `unit_plural`, or neither. Trimmed; at most 32 characters.
-        :param usage_breakdown_key: Event property, e.g. `project_id`, that breaks each invoice line down by value. The line is still priced on its total usage, and each value shows its quantity and share of the amount.
-        :param usage_group_key: Event property, e.g. `cluster_id`, whose values are billed as separate invoice lines, each priced on its own usage."""
+        Answers the metric created. Its `code`, `event_code`, `aggregation`, `group_by`, family and
+        product never change after. A taken `code` is refused (`409 code_taken`), as is a
+        `breakdown_by` the organization's plan does not include (`403`).
+
+        :param aggregation: Immutable.
+        :param aggregation_key: The event property aggregated; required but for a count.
+        :param attributed_to: The customer's own subscriptions when left out.
+        :param breakdown_by: The event property each invoice line is broken down by, still priced on its total; refused (`403`) when usage breakdowns are not in the organization's plan.
+        :param code: Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
+        :param event_code: The code the usage events it reads carry, immutable; `code` when left out. Several metrics may read one. One of `code` and `event_code` is sent at least.
+        :param family: The product family, by code or id; the default family when left out.
+        :param filters: Only the events matching every one count; all of them when empty.
+        :param group_by: The event property whose values are billed as lines of their own, each priced alone. Immutable.
+        :param product: The product it measures, by code or id.
+        :param unit_conversion: Usage divided by a factor and rounded before it is priced; none by default.
+        :param unit_plural: What several units are called (`tokens`); sent with `unit_singular`.
+        :param unit_singular: What one unit is called (`token`); sent with `unit_plural`.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/metrics",
+                path="/api/v2/metrics",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreateMetricRequest(
+                    CreateMetric(
+                        aggregation=aggregation,
                         aggregation_key=aggregation_key,
-                        aggregation_type=aggregation_type,
                         attributed_to=attributed_to,
+                        breakdown_by=breakdown_by,
                         code=code,
                         description=description,
+                        event_code=event_code,
+                        family=family,
                         filters=filters,
+                        group_by=group_by,
                         name=name,
-                        product_family_id=product_family_id,
-                        product_id=product_id,
-                        segmentation_matrix=segmentation_matrix,
+                        product=product,
                         unit_conversion=unit_conversion,
                         unit_plural=unit_plural,
                         unit_singular=unit_singular,
-                        usage_breakdown_key=usage_breakdown_key,
-                        usage_group_key=usage_group_key,
                     ),
-                    CreateMetricRequest,
+                    CreateMetric,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -183,7 +201,7 @@ class AsyncMetrics(ApiBaseAsync):
 
     async def retrieve(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -191,16 +209,18 @@ class AsyncMetrics(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Metric:
-        """Get metric details"""
+        """Get a metric
+
+        By id or code (its own, not its event code)."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/metrics/{metric_id}",
+                path="/api/v2/metrics/{id_or_code}",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -213,55 +233,55 @@ class AsyncMetrics(ApiBaseAsync):
 
     async def update(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
+        breakdown_by: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
+        filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
-        usage_breakdown_key: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Metric:
-        """Update a billable metric
+        """Update a metric
 
-        Partially update metric fields. Code and aggregation_type are immutable.
+        A JSON merge patch. The code, event code, aggregation, group, family and product never change;
+        the attribution changes the periods not yet finalized.
 
-        :param attributed_to: Absent = unchanged. Refused with 400 once a subscription for a resource prices the metric and is not terminated, or has an invoice that is not void, a draft included: create a new metric instead. Otherwise the customers' drafts are recomputed; finalized invoices stay.
-        :param filters: Absent = leave filters untouched; present (even empty) = replace them.
-        :param unit_plural: What several units of the metric are called, e.g. `tokens`. See `unit_singular`.
-        :param unit_singular: What one unit of the metric is called, e.g. `token`. Send `unit_singular` and `unit_plural` together; omit both to leave the label unchanged, or send both as empty strings to remove it. Trimmed; at most 32 characters.
-        :param usage_breakdown_key: Omit to leave the breakdown key unchanged; send `null` to remove it."""
+        :param attributed_to: Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed once a subscription for a resource has invoiced the metric, refused while one is live.
+        :param breakdown_by: The event property each invoice line is broken down by; `null` removes it. Refused (`403`) when usage breakdowns are not in the organization's plan.
+        :param filters: Replaces every filter; `[]` removes them.
+        :param unit_conversion: `null` removes it: usage is then priced as aggregated.
+        :param unit_plural: Sent with `unit_singular`.
+        :param unit_singular: Sent with `unit_plural`; both `null` remove the unit."""
         response = await self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/metrics/{metric_id}",
+                path="/api/v2/metrics/{id_or_code}",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    UpdateMetricRequest(
+                    UpdateMetric(
                         attributed_to=attributed_to,
+                        breakdown_by=breakdown_by,
                         description=description,
                         filters=filters,
                         name=name,
-                        segmentation_matrix=segmentation_matrix,
                         unit_conversion=unit_conversion,
                         unit_plural=unit_plural,
                         unit_singular=unit_singular,
-                        usage_breakdown_key=usage_breakdown_key,
                     ),
-                    UpdateMetricRequest,
+                    UpdateMetric,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -274,24 +294,32 @@ class AsyncMetrics(ApiBaseAsync):
 
     async def archive(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Archive a billable metric"""
-        await self._request(
+    ) -> Metric:
+        """Archive a metric
+
+        Its code stays taken. Archiving an archived metric changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/metrics/{metric_id}/archive",
+                path="/api/v2/metrics/{id_or_code}/archive",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -300,27 +328,77 @@ class AsyncMetrics(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Metric)
+
+    async def preview_attribution(
+        self,
+        id_or_code: str,
+        *,
+        attributed_to: AttributedTo | AttributedToParam,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> AttributionPreview:
+        """Preview a metric's attribution
+
+        Where the last 7 days of its usage would go under `attributed_to`, sampled over 20 customers
+        with subscriptions for a resource, and the draft invoices the change would recompute. Nothing
+        is written."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/metrics/{id_or_code}/attribution/preview",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                json_body=to_json_value(
+                    PreviewAttribution(
+                        attributed_to=attributed_to,
+                    ),
+                    PreviewAttribution,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, AttributionPreview)
 
     async def unarchive(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Unarchive a billable metric"""
-        await self._request(
+    ) -> Metric:
+        """Unarchive a metric
+
+        Puts it back on the catalog for new uses. Unarchiving a live metric changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/metrics/{metric_id}/unarchive",
+                path="/api/v2/metrics/{id_or_code}/unarchive",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -329,6 +407,7 @@ class AsyncMetrics(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Metric)
 
 
 class AsyncMetricsWithRawResponse:
@@ -340,6 +419,9 @@ class AsyncMetricsWithRawResponse:
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.update = async_to_raw_response_wrapper(resource.update)
         self.archive = async_to_raw_response_wrapper(resource.archive)
+        self.preview_attribution = async_to_raw_response_wrapper(
+            resource.preview_attribution
+        )
         self.unarchive = async_to_raw_response_wrapper(resource.unarchive)
 
 
@@ -354,40 +436,44 @@ class Metrics(ApiBaseSync):
     def list(
         self,
         *,
-        product_family_id: ProductFamilyId | None = None,
-        search: str | None = None,
-        order_by: str | None = None,
-        page: int | None = None,
-        per_page: int | None = None,
+        family: str | None = None,
+        include_archived: bool | None = None,
+        limit: int | None = None,
+        after: str | None = None,
+        order: Order | OrderLiteral | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> MetricsListPage:
-        """List billable metrics
+        """List metrics
 
-        :param search: Search by metric name or code
-        :param order_by: Sort order. Format: `column.direction`. Allowed columns: `name`, `code`, `created_at`. Direction: `asc` or `desc`. Default: `name.asc`.
-        :param page: Page number (0-indexed)
-        :param per_page: Number of items per page"""
+        The tenant's metrics newest first unless `order=asc`, paged by cursor; archived ones only with
+        `include_archived`.
 
-        def fetch(page_param: int | None) -> MetricListResponse:
+        :param family: Only the metrics of this family, by code or id.
+        :param include_archived: Archived metrics too.
+        :param limit: How many items, 1 to 100; 20 by default.
+        :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+        :param order: `desc`, newest first (the default), or `asc`, oldest first."""
+
+        def fetch(page_param: str | None) -> MetricList:
             response = self._request(
                 ApiRequest(
                     method="get",
-                    path="/api/v1/metrics",
+                    path="/api/v2/metrics",
                     query_params=serialize_query_params(
                         {
-                            "product_family_id": product_family_id,
-                            "search": search,
-                            "order_by": order_by,
-                            "page": page_param,
-                            "per_page": per_page,
+                            "family": family,
+                            "include_archived": include_archived,
+                            "limit": limit,
+                            "after": page_param,
+                            "order": order,
                         },
                     ),
                     error_types={
-                        "default": _models.RestErrorResponse,
+                        "default": _models.Problem,
                     },
                     extra_headers=extra_headers,
                     extra_query=extra_query,
@@ -396,75 +482,89 @@ class Metrics(ApiBaseSync):
                     max_retries=max_retries,
                 )
             )
-            return decode_response(response, MetricListResponse)
+            return decode_response(response, MetricList)
 
-        paging = PagePaging[MetricListResponse, MetricSummary](
+        paging = CursorPaging[MetricList, Metric](
             items=lambda body: body.data,
-            total_pages=lambda body: step(
-                body.pagination_meta, lambda v: v.total_pages
-            ),
-            first_page=0,
+            has_more=lambda body: body.has_more,
+            next_cursor=lambda body: body.next_cursor,
         )
-        return MetricsListPage._first(fetch, page, paging)
+        return MetricsListPage._first(fetch, after, paging)
 
     def create(
         self,
         *,
-        aggregation_type: BillingMetricAggregateEnum
-        | BillingMetricAggregateEnumLiteral,
-        code: str,
+        aggregation: Aggregation | AggregationLiteral | str,
         name: str,
-        product_family_id: ProductFamilyId,
         aggregation_key: str | None | Unset = UNSET,
-        attributed_to: AttributedTo | AttributedToParam | None = None,
+        attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
+        breakdown_by: str | None | Unset = UNSET,
+        code: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
-        product_id: ProductId | None | Unset = UNSET,
-        segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
+        event_code: str | None | Unset = UNSET,
+        family: str | None | Unset = UNSET,
+        filters: t.Sequence[Filter | FilterParam] | None = None,
+        group_by: str | None | Unset = UNSET,
+        product: str | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
-        usage_breakdown_key: str | None | Unset = UNSET,
-        usage_group_key: str | None | Unset = UNSET,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Metric:
-        """Create a billable metric
+        """Create a metric
 
-        :param filters: Pre-aggregation property filters. Optional and backward-compatible; omit for none.
-        :param unit_plural: What several units of the metric are called, e.g. `tokens`. Set together with `unit_singular`. Trimmed; at most 32 characters.
-        :param unit_singular: What one unit of the metric is called, e.g. `token`, used to label quantities and prices ("$12.00 per 1M tokens"). Set both `unit_singular` and `unit_plural`, or neither. Trimmed; at most 32 characters.
-        :param usage_breakdown_key: Event property, e.g. `project_id`, that breaks each invoice line down by value. The line is still priced on its total usage, and each value shows its quantity and share of the amount.
-        :param usage_group_key: Event property, e.g. `cluster_id`, whose values are billed as separate invoice lines, each priced on its own usage."""
+        Answers the metric created. Its `code`, `event_code`, `aggregation`, `group_by`, family and
+        product never change after. A taken `code` is refused (`409 code_taken`), as is a
+        `breakdown_by` the organization's plan does not include (`403`).
+
+        :param aggregation: Immutable.
+        :param aggregation_key: The event property aggregated; required but for a count.
+        :param attributed_to: The customer's own subscriptions when left out.
+        :param breakdown_by: The event property each invoice line is broken down by, still priced on its total; refused (`403`) when usage breakdowns are not in the organization's plan.
+        :param code: Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
+        :param event_code: The code the usage events it reads carry, immutable; `code` when left out. Several metrics may read one. One of `code` and `event_code` is sent at least.
+        :param family: The product family, by code or id; the default family when left out.
+        :param filters: Only the events matching every one count; all of them when empty.
+        :param group_by: The event property whose values are billed as lines of their own, each priced alone. Immutable.
+        :param product: The product it measures, by code or id.
+        :param unit_conversion: Usage divided by a factor and rounded before it is priced; none by default.
+        :param unit_plural: What several units are called (`tokens`); sent with `unit_singular`.
+        :param unit_singular: What one unit is called (`token`); sent with `unit_plural`.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/metrics",
+                path="/api/v2/metrics",
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
                 json_body=to_json_value(
-                    CreateMetricRequest(
+                    CreateMetric(
+                        aggregation=aggregation,
                         aggregation_key=aggregation_key,
-                        aggregation_type=aggregation_type,
                         attributed_to=attributed_to,
+                        breakdown_by=breakdown_by,
                         code=code,
                         description=description,
+                        event_code=event_code,
+                        family=family,
                         filters=filters,
+                        group_by=group_by,
                         name=name,
-                        product_family_id=product_family_id,
-                        product_id=product_id,
-                        segmentation_matrix=segmentation_matrix,
+                        product=product,
                         unit_conversion=unit_conversion,
                         unit_plural=unit_plural,
                         unit_singular=unit_singular,
-                        usage_breakdown_key=usage_breakdown_key,
-                        usage_group_key=usage_group_key,
                     ),
-                    CreateMetricRequest,
+                    CreateMetric,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -477,7 +577,7 @@ class Metrics(ApiBaseSync):
 
     def retrieve(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
@@ -485,16 +585,18 @@ class Metrics(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Metric:
-        """Get metric details"""
+        """Get a metric
+
+        By id or code (its own, not its event code)."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v1/metrics/{metric_id}",
+                path="/api/v2/metrics/{id_or_code}",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -507,55 +609,55 @@ class Metrics(ApiBaseSync):
 
     def update(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
+        breakdown_by: str | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
-        filters: t.Sequence[MetricFilter | MetricFilterParam] | None | Unset = UNSET,
+        filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
-        segmentation_matrix: MetricSegmentationMatrix | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
         unit_singular: str | None | Unset = UNSET,
-        usage_breakdown_key: str | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> Metric:
-        """Update a billable metric
+        """Update a metric
 
-        Partially update metric fields. Code and aggregation_type are immutable.
+        A JSON merge patch. The code, event code, aggregation, group, family and product never change;
+        the attribution changes the periods not yet finalized.
 
-        :param attributed_to: Absent = unchanged. Refused with 400 once a subscription for a resource prices the metric and is not terminated, or has an invoice that is not void, a draft included: create a new metric instead. Otherwise the customers' drafts are recomputed; finalized invoices stay.
-        :param filters: Absent = leave filters untouched; present (even empty) = replace them.
-        :param unit_plural: What several units of the metric are called, e.g. `tokens`. See `unit_singular`.
-        :param unit_singular: What one unit of the metric is called, e.g. `token`. Send `unit_singular` and `unit_plural` together; omit both to leave the label unchanged, or send both as empty strings to remove it. Trimmed; at most 32 characters.
-        :param usage_breakdown_key: Omit to leave the breakdown key unchanged; send `null` to remove it."""
+        :param attributed_to: Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed once a subscription for a resource has invoiced the metric, refused while one is live.
+        :param breakdown_by: The event property each invoice line is broken down by; `null` removes it. Refused (`403`) when usage breakdowns are not in the organization's plan.
+        :param filters: Replaces every filter; `[]` removes them.
+        :param unit_conversion: `null` removes it: usage is then priced as aggregated.
+        :param unit_plural: Sent with `unit_singular`.
+        :param unit_singular: Sent with `unit_plural`; both `null` remove the unit."""
         response = self._request(
             ApiRequest(
                 method="patch",
-                path="/api/v1/metrics/{metric_id}",
+                path="/api/v2/metrics/{id_or_code}",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
                 },
                 json_body=to_json_value(
-                    UpdateMetricRequest(
+                    UpdateMetric(
                         attributed_to=attributed_to,
+                        breakdown_by=breakdown_by,
                         description=description,
                         filters=filters,
                         name=name,
-                        segmentation_matrix=segmentation_matrix,
                         unit_conversion=unit_conversion,
                         unit_plural=unit_plural,
                         unit_singular=unit_singular,
-                        usage_breakdown_key=usage_breakdown_key,
                     ),
-                    UpdateMetricRequest,
+                    UpdateMetric,
                 ),
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -568,24 +670,32 @@ class Metrics(ApiBaseSync):
 
     def archive(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Archive a billable metric"""
-        self._request(
+    ) -> Metric:
+        """Archive a metric
+
+        Its code stays taken. Archiving an archived metric changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/metrics/{metric_id}/archive",
+                path="/api/v2/metrics/{id_or_code}/archive",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -594,27 +704,77 @@ class Metrics(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Metric)
+
+    def preview_attribution(
+        self,
+        id_or_code: str,
+        *,
+        attributed_to: AttributedTo | AttributedToParam,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> AttributionPreview:
+        """Preview a metric's attribution
+
+        Where the last 7 days of its usage would go under `attributed_to`, sampled over 20 customers
+        with subscriptions for a resource, and the draft invoices the change would recompute. Nothing
+        is written."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/metrics/{id_or_code}/attribution/preview",
+                path_params={
+                    "id_or_code": id_or_code,
+                },
+                json_body=to_json_value(
+                    PreviewAttribution(
+                        attributed_to=attributed_to,
+                    ),
+                    PreviewAttribution,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, AttributionPreview)
 
     def unarchive(
         self,
-        metric_id: str,
+        id_or_code: str,
         *,
+        idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
         extra_query: t.Mapping[str, object] | None = None,
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> None:
-        """Unarchive a billable metric"""
-        self._request(
+    ) -> Metric:
+        """Unarchive a metric
+
+        Puts it back on the catalog for new uses. Unarchiving a live metric changes nothing.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v1/metrics/{metric_id}/unarchive",
+                path="/api/v2/metrics/{id_or_code}/unarchive",
                 path_params={
-                    "metric_id": metric_id,
+                    "id_or_code": id_or_code,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
                 },
                 error_types={
-                    "default": _models.RestErrorResponse,
+                    "default": _models.Problem,
                 },
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -623,6 +783,7 @@ class Metrics(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
+        return decode_response(response, Metric)
 
 
 class MetricsWithRawResponse:
@@ -634,4 +795,5 @@ class MetricsWithRawResponse:
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.update = to_raw_response_wrapper(resource.update)
         self.archive = to_raw_response_wrapper(resource.archive)
+        self.preview_attribution = to_raw_response_wrapper(resource.preview_attribution)
         self.unarchive = to_raw_response_wrapper(resource.unarchive)

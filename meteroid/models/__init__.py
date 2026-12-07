@@ -15,805 +15,1097 @@ import typing as _t
 from ..serialization import UNSET, UnknownVariant, Unset
 
 if _t.TYPE_CHECKING:
-    from .actor import Actor
-    from .actor_type import ActorType, ActorTypeLiteral
+    from .accept_feature_request import AcceptFeatureRequest, AcceptFeatureRequestParam
+    from .accept_quote import AcceptQuote, AcceptQuoteParam
+    from .acquisition import Acquisition, AcquisitionParam
+    from .acquisition_motion import AcquisitionMotion, AcquisitionMotionLiteral
+    from .activation import Activation, ActivationLiteral
+    from .activation_code import ActivationCode
+    from .actor_kind import ActorKind, ActorKindLiteral
     from .add_on import AddOn
-    from .add_on_event import AddOnEvent
-    from .add_on_event_data import AddOnEventData
+    from .add_on_changes import AddOnChanges, AddOnChangesParam
+    from .add_on_end import AddOnEnd
+    from .add_on_end_input import AddOnEndInput, AddOnEndInputParam
     from .add_on_id import AddOnId
-    from .add_on_list_response import AddOnListResponse
+    from .add_on_kept import AddOnKept, AddOnKeptParam
+    from .add_on_list import AddOnList
+    from .add_on_override import AddOnOverride, AddOnOverrideParam
+    from .add_on_purchase import AddOnPurchase, AddOnPurchaseParam
+    from .add_on_ref import AddOnRef, AddOnRefParam
+    from .add_on_removed import AddOnRemoved, AddOnRemovedParam
+    from .addon_archived_event import AddonArchivedEvent
+    from .addon_created_event import AddonCreatedEvent
+    from .addon_updated_event import AddonUpdatedEvent
     from .address import Address, AddressParam
+    from .adoption_account import AdoptionAccount
+    from .adoption_account_list import AdoptionAccountList
+    from .adoption_milestone import AdoptionMilestone
+    from .after_trial import AfterTrial
+    from .aggregation import Aggregation, AggregationLiteral
     from .alert_id import AlertId
+    from .alert_period import AlertPeriod
+    from .alert_triggered_event import AlertTriggeredEvent
     from .alert_triggered_event_data import AlertTriggeredEventData
-    from .alert_triggered_webhook_event import AlertTriggeredWebhookEvent
-    from .all_components_scope import AllComponentsScope, AllComponentsScopeParam
-    from .amend_event_request import AmendEventRequest, AmendEventRequestParam
+    from .amend_event import AmendEvent, AmendEventParam
+    from .amend_subscription import AmendSubscription, AmendSubscriptionParam
+    from .amendment_summary import AmendmentSummary
+    from .api_token_id import ApiTokenId
+    from .app_count import AppCount
     from .app_count_explain import AppCountExplain
-    from .app_counted_effective_entitlement_value import (
-        AppCountedEffectiveEntitlementValue,
-    )
     from .applied_coupon import AppliedCoupon
-    from .applied_coupon_detailed import AppliedCouponDetailed
     from .applied_coupon_id import AppliedCouponId
+    from .applied_coupon_status import AppliedCouponStatus, AppliedCouponStatusLiteral
+    from .applies_to import AppliesTo, AppliesToLiteral
+    from .apply_offer import ApplyOffer, ApplyOfferParam
+    from .at_limit import AtLimit, AtLimitLiteral
+    from .at_zero import AtZero, AtZeroLiteral
     from .attributed_to import AttributedTo, AttributedToParam
-    from .attributed_to_customer_variant import (
-        AttributedToCustomerVariant,
-        AttributedToCustomerVariantParam,
-    )
-    from .attributed_to_type_variant import (
-        AttributedToTypeVariant,
-        AttributedToTypeVariantParam,
-    )
+    from .attribution_preview import AttributionPreview
     from .auto_top_up import AutoTopUp
-    from .auto_top_up_cap_reached_event import AutoTopUpCapReachedEvent
     from .auto_top_up_cap_reached_event_data import AutoTopUpCapReachedEventData
-    from .auto_top_up_consent_changed_event import AutoTopUpConsentChangedEvent
     from .auto_top_up_consent_changed_event_data import AutoTopUpConsentChangedEventData
-    from .auto_top_up_event import AutoTopUpEvent
-    from .auto_top_up_event_data import AutoTopUpEventData
+    from .auto_top_up_failed_event_data import AutoTopUpFailedEventData
+    from .auto_top_up_input import AutoTopUpInput, AutoTopUpInputParam
     from .auto_top_up_method import AutoTopUpMethod, AutoTopUpMethodLiteral
     from .auto_top_up_status import AutoTopUpStatus, AutoTopUpStatusLiteral
-    from .auto_top_up_write_request import (
-        AutoTopUpWriteRequest,
-        AutoTopUpWriteRequestParam,
-    )
-    from .available_parameters import AvailableParameters
-    from .bank_account_id import BankAccountId
-    from .bank_transfer_payment_method_config import (
-        BankTransferPaymentMethodConfig,
-        BankTransferPaymentMethodConfigParam,
-    )
-    from .batch_job_chunk_id import BatchJobChunkId
-    from .batch_job_detail_response import BatchJobDetailResponse
-    from .batch_job_failures_response import BatchJobFailuresResponse
-    from .batch_job_id import BatchJobId
-    from .batch_job_item_failure_response import BatchJobItemFailureResponse
-    from .batch_job_list_response import BatchJobListResponse
-    from .batch_job_response import BatchJobResponse
-    from .batch_job_status import BatchJobStatus, BatchJobStatusLiteral
-    from .batch_job_type import BatchJobType, BatchJobTypeLiteral
+    from .await_payment import AwaitPayment, AwaitPaymentParam
+    from .bank_transfer_payment import BankTransferPayment, BankTransferPaymentParam
     from .billable_metric_id import BillableMetricId
-    from .billing_config import BillingConfig, BillingConfigParam
-    from .billing_cycle_reset_period import (
-        BillingCycleResetPeriod,
-        BillingCycleResetPeriodParam,
+    from .billed_first import BilledFirst
+    from .billing import Billing, BillingLiteral
+    from .billing_cycle_reset import BillingCycleReset, BillingCycleResetParam
+    from .boolean_feature import BooleanFeature, BooleanFeatureParam
+    from .cadence import Cadence, CadenceLiteral
+    from .calendar_reset import CalendarReset, CalendarResetParam
+    from .caller import Caller
+    from .cancel_quote import CancelQuote, CancelQuoteParam
+    from .cancel_rollout import CancelRollout, CancelRolloutParam
+    from .cancel_subscription import CancelSubscription, CancelSubscriptionParam
+    from .cancel_without_payment_method import (
+        CancelWithoutPaymentMethod,
+        CancelWithoutPaymentMethodParam,
     )
-    from .billing_metric_aggregate_enum import (
-        BillingMetricAggregateEnum,
-        BillingMetricAggregateEnumLiteral,
+    from .cancellable_anytime import CancellableAnytime, CancellableAnytimeParam
+    from .cancellable_at_term_end import CancellableAtTermEnd, CancellableAtTermEndParam
+    from .cancellable_with_fee import CancellableWithFee, CancellableWithFeeParam
+    from .cancellation import Cancellation
+    from .cancellation_confirmed import CancellationConfirmed
+    from .cancellation_reason import CancellationReason
+    from .cancellation_reason_input import (
+        CancellationReasonInput,
+        CancellationReasonInputParam,
     )
-    from .billing_period_enum import BillingPeriodEnum, BillingPeriodEnumLiteral
-    from .billing_type import BillingType, BillingTypeLiteral
-    from .billing_type_enum import BillingTypeEnum, BillingTypeEnumLiteral
-    from .boolean_config_value import BooleanConfigValue, BooleanConfigValueParam
-    from .boolean_effective_entitlement_value import BooleanEffectiveEntitlementValue
-    from .boolean_entitlement_value import (
-        BooleanEntitlementValue,
-        BooleanEntitlementValueParam,
-    )
-    from .boolean_feature_type import BooleanFeatureType, BooleanFeatureTypeParam
-    from .boolean_resolved_entitlement_value import BooleanResolvedEntitlementValue
-    from .calendar_reset_period import CalendarResetPeriod, CalendarResetPeriodParam
-    from .calendar_unit import CalendarUnit, CalendarUnitLiteral
-    from .cancel_checkout_session_response import CancelCheckoutSessionResponse
-    from .cancel_subscription_request import (
-        CancelSubscriptionRequest,
-        CancelSubscriptionRequestParam,
-    )
-    from .cancel_subscription_response import CancelSubscriptionResponse
-    from .capacity_fee import CapacityFee
-    from .capacity_fee_structure import CapacityFeeStructure, CapacityFeeStructureParam
-    from .capacity_plan_fee import CapacityPlanFee, CapacityPlanFeeParam
-    from .capacity_pricing import CapacityPricing, CapacityPricingParam
-    from .capacity_threshold import CapacityThreshold, CapacityThresholdParam
-    from .checkout_payment_kept_as_credit_event import CheckoutPaymentKeptAsCreditEvent
+    from .cancellation_reason_recorded import CancellationReasonRecorded
+    from .cancellation_session import CancellationSession
+    from .card_extra import CardExtra
+    from .card_level import CardLevel
+    from .card_levels import CardLevels
+    from .card_price import CardPrice
+    from .catalog_key import CatalogKey
+    from .catalog_ref_input import CatalogRefInput, CatalogRefInputParam
+    from .change_actor import ChangeActor, ChangeActorParam
+    from .change_checkout import ChangeCheckout
+    from .change_checkout_input import ChangeCheckoutInput, ChangeCheckoutInputParam
+    from .change_level import ChangeLevel, ChangeLevelParam
+    from .change_plan import ChangePlan, ChangePlanParam
+    from .change_preview import ChangePreview
+    from .change_quantity import ChangeQuantity, ChangeQuantityParam
+    from .change_result import ChangeResult
+    from .change_status import ChangeStatus, ChangeStatusLiteral
+    from .charge import Charge, ChargeParam
+    from .charge_changes import ChargeChanges, ChargeChangesParam
+    from .charge_origin import ChargeOrigin, ChargeOriginLiteral
+    from .charge_override import ChargeOverride, ChargeOverrideParam
+    from .charge_price import ChargePrice, ChargePriceParam
+    from .check_coupon import CheckCoupon, CheckCouponParam
+    from .check_entitlement import CheckEntitlement, CheckEntitlementParam
+    from .check_hint import CheckHint, CheckHintLiteral
+    from .check_level import CheckLevel
+    from .check_reason import CheckReason, CheckReasonLiteral
+    from .check_reason_type import CheckReasonType, CheckReasonTypeLiteral
+    from .checkout_add_on import CheckoutAddOn
+    from .checkout_invoicing import CheckoutInvoicing
+    from .checkout_kind import CheckoutKind, CheckoutKindLiteral
     from .checkout_payment_kept_as_credit_event_data import (
         CheckoutPaymentKeptAsCreditEventData,
     )
     from .checkout_session import CheckoutSession
     from .checkout_session_id import CheckoutSessionId
-    from .checkout_session_status import (
-        CheckoutSessionStatus,
-        CheckoutSessionStatusLiteral,
+    from .checkout_session_list import CheckoutSessionList
+    from .checkout_session_payment_kept_as_credit_event import (
+        CheckoutSessionPaymentKeptAsCreditEvent,
     )
-    from .checkout_type import CheckoutType, CheckoutTypeLiteral
-    from .component_override import ComponentOverride, ComponentOverrideParam
-    from .component_parameterization import (
-        ComponentParameterization,
-        ComponentParameterizationParam,
-    )
-    from .component_parameters import ComponentParameters, ComponentParametersParam
-    from .components_scope import ComponentsScope, ComponentsScopeParam
-    from .config_effective_entitlement_value import ConfigEffectiveEntitlementValue
-    from .config_entitlement_value import (
-        ConfigEntitlementValue,
-        ConfigEntitlementValueParam,
-    )
-    from .config_feature_type import ConfigFeatureType, ConfigFeatureTypeParam
-    from .config_resolved_entitlement_value import ConfigResolvedEntitlementValue
-    from .config_value import ConfigValue, ConfigValueParam
-    from .config_value_type import ConfigValueType, ConfigValueTypeLiteral
+    from .checkout_status import CheckoutStatus, CheckoutStatusLiteral
     from .connected_account import ConnectedAccount
     from .connected_account_id import ConnectedAccountId
-    from .connected_accounts_response import ConnectedAccountsResponse
+    from .connected_account_list import ConnectedAccountList
     from .connection_status import ConnectionStatus, ConnectionStatusLiteral
     from .connection_type import ConnectionType, ConnectionTypeLiteral
+    from .contract_charge import ContractCharge
+    from .contract_charge_type import ContractChargeType, ContractChargeTypeLiteral
+    from .contract_value import ContractValue
+    from .contribution import Contribution
+    from .conversion_error import ConversionError
+    from .convert_without_payment_method import (
+        ConvertWithoutPaymentMethod,
+        ConvertWithoutPaymentMethodParam,
+    )
+    from .cost_bucket import CostBucket
+    from .cost_input import CostInput, CostInputParam
     from .country_code import CountryCode
     from .coupon import Coupon
-    from .coupon_credit_scope import CouponCreditScope, CouponCreditScopeLiteral
+    from .coupon_applies_to import CouponAppliesTo, CouponAppliesToParam
+    from .coupon_applies_to_patch import CouponAppliesToPatch, CouponAppliesToPatchParam
+    from .coupon_archived_event import CouponArchivedEvent
+    from .coupon_check import CouponCheck
+    from .coupon_created_event import CouponCreatedEvent
     from .coupon_discount import CouponDiscount, CouponDiscountParam
-    from .coupon_event import CouponEvent
-    from .coupon_event_data import CouponEventData
-    from .coupon_filter import CouponFilter, CouponFilterLiteral
+    from .coupon_eligibility import CouponEligibility, CouponEligibilityParam
     from .coupon_id import CouponId
-    from .coupon_line_item import CouponLineItem
-    from .coupon_list_response import CouponListResponse
-    from .create_add_on_request import CreateAddOnRequest, CreateAddOnRequestParam
-    from .create_checkout_session_request import (
-        CreateCheckoutSessionRequest,
-        CreateCheckoutSessionRequestParam,
+    from .coupon_list import CouponList
+    from .coupon_property_match import CouponPropertyMatch, CouponPropertyMatchParam
+    from .coupon_ref import CouponRef
+    from .coupon_refusal import CouponRefusal
+    from .coupon_refusal_code import CouponRefusalCode, CouponRefusalCodeLiteral
+    from .coupon_refusal_reason import CouponRefusalReason, CouponRefusalReasonLiteral
+    from .coupon_status import CouponStatus, CouponStatusLiteral
+    from .coupon_updated_event import CouponUpdatedEvent
+    from .create_add_on import CreateAddOn, CreateAddOnParam
+    from .create_charges import CreateCharges, CreateChargesParam
+    from .create_checkout_session import (
+        CreateCheckoutSession,
+        CreateCheckoutSessionParam,
     )
-    from .create_checkout_session_response import CreateCheckoutSessionResponse
-    from .create_connected_account_request import (
-        CreateConnectedAccountRequest,
-        CreateConnectedAccountRequestParam,
+    from .create_connected_account import (
+        CreateConnectedAccount,
+        CreateConnectedAccountParam,
     )
-    from .create_connected_account_response import CreateConnectedAccountResponse
-    from .create_coupon_request import CreateCouponRequest, CreateCouponRequestParam
-    from .create_credit_grant_request import (
-        CreateCreditGrantRequest,
-        CreateCreditGrantRequestParam,
+    from .create_coupon import CreateCoupon, CreateCouponParam
+    from .create_credit_grant import CreateCreditGrant, CreateCreditGrantParam
+    from .create_credit_unit import CreateCreditUnit, CreateCreditUnitParam
+    from .create_custom_property_definition import (
+        CreateCustomPropertyDefinition,
+        CreateCustomPropertyDefinitionParam,
     )
-    from .create_entitlements_request import (
-        CreateEntitlementsRequest,
-        CreateEntitlementsRequestParam,
+    from .create_customer import CreateCustomer, CreateCustomerParam
+    from .create_entitlement_override import (
+        CreateEntitlementOverride,
+        CreateEntitlementOverrideParam,
     )
+    from .create_feature import CreateFeature, CreateFeatureParam
     from .create_feature_request import CreateFeatureRequest, CreateFeatureRequestParam
-    from .create_metric_request import CreateMetricRequest, CreateMetricRequestParam
-    from .create_o_auth_app_request import (
-        CreateOAuthAppRequest,
-        CreateOAuthAppRequestParam,
+    from .create_feature_request_item import (
+        CreateFeatureRequestItem,
+        CreateFeatureRequestItemParam,
     )
-    from .create_onboarding_link_request import (
-        CreateOnboardingLinkRequest,
-        CreateOnboardingLinkRequestParam,
+    from .create_invoice import CreateInvoice, CreateInvoiceParam
+    from .create_license import CreateLicense, CreateLicenseParam
+    from .create_managed_quantity import (
+        CreateManagedQuantity,
+        CreateManagedQuantityParam,
     )
-    from .create_plan_request import CreatePlanRequest, CreatePlanRequestParam
-    from .create_product_request import CreateProductRequest, CreateProductRequestParam
+    from .create_metric import CreateMetric, CreateMetricParam
+    from .create_o_auth_app import CreateOAuthApp, CreateOAuthAppParam
+    from .create_offer import CreateOffer, CreateOfferParam
+    from .create_onboarding_link import CreateOnboardingLink, CreateOnboardingLinkParam
+    from .create_phase import CreatePhase, CreatePhaseParam
+    from .create_plan import CreatePlan, CreatePlanParam
+    from .create_portal_token import CreatePortalToken, CreatePortalTokenParam
+    from .create_product import CreateProduct, CreateProductParam
+    from .create_product_family import CreateProductFamily, CreateProductFamilyParam
+    from .create_quote import CreateQuote, CreateQuoteParam
+    from .create_rate_card import CreateRateCard, CreateRateCardParam
+    from .create_resource_type import CreateResourceType, CreateResourceTypeParam
+    from .create_retention_offer import CreateRetentionOffer, CreateRetentionOfferParam
+    from .create_retention_reason import (
+        CreateRetentionReason,
+        CreateRetentionReasonParam,
+    )
+    from .create_rollout import CreateRollout, CreateRolloutParam
+    from .create_spend_limit import CreateSpendLimit, CreateSpendLimitParam
+    from .create_subscription import CreateSubscription, CreateSubscriptionParam
     from .create_subscription_add_on import (
         CreateSubscriptionAddOn,
         CreateSubscriptionAddOnParam,
     )
-    from .create_subscription_components import (
-        CreateSubscriptionComponents,
-        CreateSubscriptionComponentsParam,
+    from .create_top_up import CreateTopUp, CreateTopUpParam
+    from .create_webhook_endpoint import (
+        CreateWebhookEndpoint,
+        CreateWebhookEndpointParam,
     )
-    from .create_top_up_request import CreateTopUpRequest, CreateTopUpRequestParam
-    from .create_webhook_endpoint_request import (
-        CreateWebhookEndpointRequest,
-        CreateWebhookEndpointRequestParam,
-    )
+    from .created_connected_account import CreatedConnectedAccount
+    from .created_o_auth_app import CreatedOAuthApp
     from .created_webhook_endpoint import CreatedWebhookEndpoint
-    from .credit_applies_to import CreditAppliesTo, CreditAppliesToLiteral
-    from .credit_balance_effective_entitlement_value import (
-        CreditBalanceEffectiveEntitlementValue,
-    )
     from .credit_balance_explain import CreditBalanceExplain
-    from .credit_cap import CreditCap, CreditCapParam
-    from .credit_caps import CreditCaps, CreditCapsParam
-    from .credit_cost import CreditCost
-    from .credit_cost_request import CreditCostRequest, CreditCostRequestParam
     from .credit_discount import CreditDiscount, CreditDiscountParam
-    from .credit_exhausted_rule import CreditExhaustedRule, CreditExhaustedRuleParam
-    from .credit_exhausted_rule_invoice import (
-        CreditExhaustedRuleInvoice,
-        CreditExhaustedRuleInvoiceParam,
-    )
-    from .credit_exhausted_rule_pause import (
-        CreditExhaustedRulePause,
-        CreditExhaustedRulePauseParam,
-    )
-    from .credit_expiry_unit import CreditExpiryUnit, CreditExpiryUnitLiteral
-    from .credit_fee import CreditFee
-    from .credit_fee_structure import CreditFeeStructure, CreditFeeStructureParam
-    from .credit_grant import CreditGrant
+    from .credit_grant import CreditGrant, CreditGrantParam
     from .credit_grant_expired_event import CreditGrantExpiredEvent
     from .credit_grant_expired_event_data import CreditGrantExpiredEventData
     from .credit_grant_id import CreditGrantId
-    from .credit_grant_kind import CreditGrantKind, CreditGrantKindLiteral
-    from .credit_grant_lapse_reason import (
-        CreditGrantLapseReason,
-        CreditGrantLapseReasonLiteral,
-    )
-    from .credit_grant_list_response import CreditGrantListResponse
-    from .credit_grant_source import CreditGrantSource, CreditGrantSourceLiteral
-    from .credit_grant_status import CreditGrantStatus, CreditGrantStatusLiteral
-    from .credit_grant_type import CreditGrantType, CreditGrantTypeLiteral
     from .credit_grant_updated_event import CreditGrantUpdatedEvent
     from .credit_grant_updated_event_data import CreditGrantUpdatedEventData
     from .credit_note import CreditNote
-    from .credit_note_custom_properties_request import (
-        CreditNoteCustomPropertiesRequest,
-        CreditNoteCustomPropertiesRequestParam,
-    )
-    from .credit_note_event import CreditNoteEvent
-    from .credit_note_event_data import CreditNoteEventData
+    from .credit_note_created_event import CreditNoteCreatedEvent
+    from .credit_note_finalized_event import CreditNoteFinalizedEvent
     from .credit_note_id import CreditNoteId
-    from .credit_note_list_response import CreditNoteListResponse
+    from .credit_note_list import CreditNoteList
+    from .credit_note_origin import CreditNoteOrigin, CreditNoteOriginLiteral
+    from .credit_note_ref import CreditNoteRef
     from .credit_note_status import CreditNoteStatus, CreditNoteStatusLiteral
-    from .credit_pack_expiry import CreditPackExpiry, CreditPackExpiryParam
-    from .credit_pack_rollover import CreditPackRollover, CreditPackRolloverParam
-    from .credit_pack_unit import CreditPackUnit
-    from .credit_plan_fee import CreditPlanFee, CreditPlanFeeParam
-    from .credit_type import CreditType, CreditTypeLiteral
+    from .credit_note_type import CreditNoteType, CreditNoteTypeLiteral
+    from .credit_note_voided_event import CreditNoteVoidedEvent
+    from .credit_overage_price import CreditOveragePrice, CreditOveragePriceParam
+    from .credit_rule import CreditRule, CreditRuleParam
+    from .credit_scope import CreditScope, CreditScopeLiteral
     from .credit_unit import CreditUnit
-    from .credit_unit_create_request import (
-        CreditUnitCreateRequest,
-        CreditUnitCreateRequestParam,
-    )
-    from .credit_unit_list_response import CreditUnitListResponse
-    from .credit_unit_price import CreditUnitPrice
-    from .credit_unit_price_list_response import CreditUnitPriceListResponse
-    from .credit_unit_price_set_request import (
-        CreditUnitPriceSetRequest,
-        CreditUnitPriceSetRequestParam,
-    )
-    from .credit_unit_update_request import (
-        CreditUnitUpdateRequest,
-        CreditUnitUpdateRequestParam,
-    )
-    from .currency import Currency, CurrencyLiteral
+    from .credit_unit_id import CreditUnitId
+    from .credit_unit_list import CreditUnitList
+    from .credit_unit_ref import CreditUnitRef
+    from .credited_line import CreditedLine, CreditedLineParam
+    from .credited_sub_line import CreditedSubLine, CreditedSubLineParam
+    from .credits_locked import CreditsLocked, CreditsLockedLiteral
+    from .current_period import CurrentPeriod
+    from .custom_minimum import CustomMinimum, CustomMinimumParam
+    from .custom_property_config import CustomPropertyConfig, CustomPropertyConfigParam
     from .custom_property_definition import CustomPropertyDefinition
-    from .custom_property_definition_create_request import (
-        CustomPropertyDefinitionCreateRequest,
-        CustomPropertyDefinitionCreateRequestParam,
-    )
     from .custom_property_definition_id import CustomPropertyDefinitionId
-    from .custom_property_definition_list_response import (
-        CustomPropertyDefinitionListResponse,
+    from .custom_property_definition_list import CustomPropertyDefinitionList
+    from .custom_property_entity import (
+        CustomPropertyEntity,
+        CustomPropertyEntityLiteral,
     )
-    from .custom_property_definition_update_request import (
-        CustomPropertyDefinitionUpdateRequest,
-        CustomPropertyDefinitionUpdateRequestParam,
-    )
-    from .custom_property_entity_type import (
-        CustomPropertyEntityType,
-        CustomPropertyEntityTypeLiteral,
-    )
+    from .custom_property_option import CustomPropertyOption, CustomPropertyOptionParam
     from .custom_property_type import CustomPropertyType, CustomPropertyTypeLiteral
     from .custom_tax_rate import CustomTaxRate, CustomTaxRateParam
+    from .custom_trial import CustomTrial, CustomTrialParam
     from .customer import Customer
-    from .customer_create_request import (
-        CustomerCreateRequest,
-        CustomerCreateRequestParam,
-    )
-    from .customer_details import CustomerDetails
-    from .customer_event import CustomerEvent
-    from .customer_event_data import CustomerEventData
+    from .customer_actions import CustomerActions, CustomerActionsParam
+    from .customer_adoption import CustomerAdoption
+    from .customer_attribution import CustomerAttribution, CustomerAttributionParam
+    from .customer_created_event import CustomerCreatedEvent
+    from .customer_credit_grant import CustomerCreditGrant
+    from .customer_credit_grant_list import CustomerCreditGrantList
+    from .customer_entitlement import CustomerEntitlement
+    from .customer_entitlement_read import CustomerEntitlementRead
     from .customer_id import CustomerId
-    from .customer_list_response import CustomerListResponse
-    from .customer_patch_request import CustomerPatchRequest, CustomerPatchRequestParam
+    from .customer_invoicing import CustomerInvoicing
+    from .customer_invoicing_input import (
+        CustomerInvoicingInput,
+        CustomerInvoicingInputParam,
+    )
+    from .customer_kind import CustomerKind, CustomerKindLiteral
+    from .customer_list import CustomerList
     from .customer_payment_method_id import CustomerPaymentMethodId
-    from .customer_portal_scope import CustomerPortalScope, CustomerPortalScopeLiteral
-    from .customer_portal_token_request import (
-        CustomerPortalTokenRequest,
-        CustomerPortalTokenRequestParam,
-    )
-    from .customer_portal_token_response import CustomerPortalTokenResponse
+    from .customer_ref import CustomerRef
+    from .customer_signal_escalated_event import CustomerSignalEscalatedEvent
     from .customer_signal_event_data import CustomerSignalEventData
-    from .customer_signal_webhook_event import CustomerSignalWebhookEvent
-    from .customer_type import CustomerType, CustomerTypeLiteral
-    from .customer_update_request import (
-        CustomerUpdateRequest,
-        CustomerUpdateRequestParam,
-    )
+    from .customer_signal_raised_event import CustomerSignalRaisedEvent
+    from .customer_signal_resolved_event import CustomerSignalResolvedEvent
+    from .customer_signal_summary import CustomerSignalSummary
+    from .customer_tax import CustomerTax
+    from .customer_tax_input import CustomerTaxInput, CustomerTaxInputParam
+    from .customer_updated_event import CustomerUpdatedEvent
+    from .dated_add_on import DatedAddOn
+    from .dated_discount import DatedDiscount
+    from .dates import Dates
+    from .days_duration import DaysDuration, DaysDurationParam
     from .deciding_candidate import DecidingCandidate
-    from .decline_kind import DeclineKind, DeclineKindLiteral
+    from .decline_feature_request import (
+        DeclineFeatureRequest,
+        DeclineFeatureRequestParam,
+    )
+    from .default_reach import DefaultReach, DefaultReachLiteral
+    from .deleted_invoice import DeletedInvoice
+    from .delivery_status import DeliveryStatus, DeliveryStatusLiteral
+    from .denomination import Denomination, DenominationLiteral
+    from .denomination_input import DenominationInput, DenominationInputLiteral
     from .dimension_rate import DimensionRate, DimensionRateParam
-    from .dimension_rates_plan_pricing import (
-        DimensionRatesPlanPricing,
-        DimensionRatesPlanPricingParam,
-    )
+    from .dimension_rates_model import DimensionRatesModel, DimensionRatesModelParam
+    from .direction import Direction, DirectionLiteral
+    from .disabled_reason import DisabledReason, DisabledReasonLiteral
     from .discard_reason import DiscardReason, DiscardReasonLiteral
-    from .double_segmentation_matrix import (
-        DoubleSegmentationMatrix,
-        DoubleSegmentationMatrixParam,
-    )
-    from .e_invoicing_finding import EInvoicingFinding
+    from .discount_value import DiscountValue, DiscountValueParam
+    from .document import Document
+    from .document_coupon import DocumentCoupon
+    from .document_customer import DocumentCustomer
+    from .document_files import DocumentFiles
+    from .document_line import DocumentLine
+    from .document_tax import DocumentTax
+    from .document_type import DocumentType, DocumentTypeLiteral
+    from .duplicate_quote import DuplicateQuote, DuplicateQuoteParam
+    from .duration import Duration
+    from .duration_input import DurationInput, DurationInputParam
+    from .dynamic_model import DynamicModel, DynamicModelParam
     from .e_invoicing_status import EInvoicingStatus, EInvoicingStatusLiteral
-    from .effective_entitlement import EffectiveEntitlement
-    from .effective_entitlement_list_response import EffectiveEntitlementListResponse
-    from .effective_entitlement_value import EffectiveEntitlementValue
+    from .early_termination import EarlyTermination
+    from .edition import Edition, EditionLiteral
     from .electronic_address import ElectronicAddress, ElectronicAddressParam
+    from .end_term_early import EndTermEarly, EndTermEarlyParam
     from .entitlement import Entitlement
+    from .entitlement_alert_event_data import EntitlementAlertEventData
     from .entitlement_check import EntitlementCheck
-    from .entitlement_check_feature import EntitlementCheckFeature
-    from .entitlement_check_limit import EntitlementCheckLimit
-    from .entitlement_check_limit_behavior import (
-        EntitlementCheckLimitBehavior,
-        EntitlementCheckLimitBehaviorLiteral,
-    )
-    from .entitlement_check_period import EntitlementCheckPeriod
-    from .entitlement_check_reason import (
-        EntitlementCheckReason,
-        EntitlementCheckReasonLiteral,
-    )
-    from .entitlement_check_reason_type import (
-        EntitlementCheckReasonType,
-        EntitlementCheckReasonTypeLiteral,
-    )
-    from .entitlement_condition import EntitlementCondition
-    from .entitlement_contribution import EntitlementContribution
     from .entitlement_effect import EntitlementEffect, EntitlementEffectLiteral
+    from .entitlement_history import EntitlementHistory
     from .entitlement_id import EntitlementId
-    from .entitlement_level import EntitlementLevel, EntitlementLevelLiteral
-    from .entitlement_level_state import EntitlementLevelState
-    from .entitlement_list_response import EntitlementListResponse
-    from .entitlement_overage_behavior import (
-        EntitlementOverageBehavior,
-        EntitlementOverageBehaviorLiteral,
+    from .entitlement_input import EntitlementInput, EntitlementInputParam
+    from .entitlement_level import EntitlementLevel
+    from .entitlement_limit_reached_event import EntitlementLimitReachedEvent
+    from .entitlement_override_ended_event import EntitlementOverrideEndedEvent
+    from .entitlement_override_ending_soon_event import (
+        EntitlementOverrideEndingSoonEvent,
     )
-    from .entitlement_product_ref import EntitlementProductRef
+    from .entitlement_override_list import EntitlementOverrideList
+    from .entitlement_owner import EntitlementOwner, EntitlementOwnerParam
     from .entitlement_snapshot import EntitlementSnapshot
-    from .entitlement_spec_request import (
-        EntitlementSpecRequest,
-        EntitlementSpecRequestParam,
-    )
     from .entitlement_tier import EntitlementTier, EntitlementTierLiteral
+    from .entitlement_usage_threshold_reached_event import (
+        EntitlementUsageThresholdReachedEvent,
+    )
     from .entitlement_value import EntitlementValue, EntitlementValueParam
-    from .error_code import ErrorCode, ErrorCodeLiteral
-    from .event import Event, EventParam
-    from .event_change_response import EventChangeResponse
+    from .entity_activity_id import EntityActivityId
+    from .estimate_usage import EstimateUsage, EstimateUsageParam
+    from .event_actor import EventActor
+    from .event_actor_type import EventActorType, EventActorTypeLiteral
+    from .event_change import EventChange
+    from .event_cost import EventCost
     from .event_id import EventId
+    from .event_property_value import EventPropertyValue
     from .event_type import EventType, EventTypeLiteral
-    from .existing_price_ref import ExistingPriceRef, ExistingPriceRefParam
-    from .existing_product_ref import ExistingProductRef, ExistingProductRefParam
-    from .external_payment_method_config import (
-        ExternalPaymentMethodConfig,
-        ExternalPaymentMethodConfigParam,
-    )
-    from .extra_component import ExtraComponent, ExtraComponentParam
-    from .extra_recurring_billing_type_enum import (
-        ExtraRecurringBillingTypeEnum,
-        ExtraRecurringBillingTypeEnumLiteral,
-    )
-    from .extra_recurring_fee_structure import (
-        ExtraRecurringFeeStructure,
-        ExtraRecurringFeeStructureParam,
-    )
-    from .extra_recurring_plan_fee import (
-        ExtraRecurringPlanFee,
-        ExtraRecurringPlanFeeParam,
-    )
-    from .extra_recurring_pricing import (
-        ExtraRecurringPricing,
-        ExtraRecurringPricingParam,
-    )
+    from .expiry import Expiry, ExpiryParam
+    from .expiry_unit import ExpiryUnit, ExpiryUnitLiteral
+    from .extend_trial import ExtendTrial, ExtendTrialParam
+    from .external_payment import ExternalPayment, ExternalPaymentParam
+    from .extra_kind import ExtraKind, ExtraKindLiteral
     from .feature import Feature
     from .feature_id import FeatureId
     from .feature_kind import FeatureKind, FeatureKindLiteral
-    from .feature_limit_spec import FeatureLimitSpec, FeatureLimitSpecParam
-    from .feature_list_response import FeatureListResponse
-    from .feature_policy import FeaturePolicy, FeaturePolicyParam
-    from .feature_ref import FeatureRef
-    from .feature_scope import FeatureScope, FeatureScopeLiteral
+    from .feature_list import FeatureList
+    from .feature_ref import FeatureRef, FeatureRefParam
+    from .feature_request import FeatureRequest
+    from .feature_request_created_event import FeatureRequestCreatedEvent
+    from .feature_request_grant_input import (
+        FeatureRequestGrantInput,
+        FeatureRequestGrantInputParam,
+    )
+    from .feature_request_item import FeatureRequestItem
+    from .feature_request_list import FeatureRequestList
+    from .feature_request_resolved_event import FeatureRequestResolvedEvent
+    from .feature_request_source import (
+        FeatureRequestSource,
+        FeatureRequestSourceLiteral,
+    )
+    from .feature_request_status import (
+        FeatureRequestStatus,
+        FeatureRequestStatusLiteral,
+    )
     from .feature_status import FeatureStatus, FeatureStatusLiteral
     from .feature_type import FeatureType, FeatureTypeParam
-    from .feature_value_spec import FeatureValueSpec, FeatureValueSpecParam
     from .feature_value_type import FeatureValueType, FeatureValueTypeLiteral
-    from .fee import Fee, FeeParam
-    from .fee_credit_unit import FeeCreditUnit
+    from .field_error import FieldError
+    from .field_error_code import FieldErrorCode, FieldErrorCodeLiteral
+    from .filter import Filter, FilterParam
+    from .filter_op import FilterOp, FilterOpLiteral
+    from .first_charge_estimate import FirstChargeEstimate
     from .fixed_discount import FixedDiscount, FixedDiscountParam
-    from .fixed_window_reset_period import (
-        FixedWindowResetPeriod,
-        FixedWindowResetPeriodParam,
+    from .fixed_quantity import FixedQuantity, FixedQuantityParam
+    from .fixed_termination_fee import FixedTerminationFee, FixedTerminationFeeParam
+    from .fixed_window_reset import FixedWindowReset, FixedWindowResetParam
+    from .flat_model import FlatModel, FlatModelParam
+    from .forever_duration import ForeverDuration, ForeverDurationParam
+    from .get_plan_version import GetPlanVersion, GetPlanVersionLiteral
+    from .graduated_model import GraduatedModel, GraduatedModelParam
+    from .grant_dates import GrantDates
+    from .grant_kind import GrantKind, GrantKindLiteral
+    from .grant_lapse_reason import GrantLapseReason, GrantLapseReasonLiteral
+    from .grant_source import GrantSource, GrantSourceLiteral
+    from .grant_status import GrantStatus, GrantStatusLiteral
+    from .grant_type import GrantType, GrantTypeLiteral
+    from .granted_credit_amount import GrantedCreditAmount, GrantedCreditAmountParam
+    from .granted_credits import GrantedCredits, GrantedCreditsParam
+    from .granularity import Granularity, GranularityLiteral
+    from .included_by import IncludedBy, IncludedByLiteral
+    from .ingest_event import IngestEvent, IngestEventParam
+    from .ingest_events import IngestEvents, IngestEventsParam
+    from .ingest_events_result import IngestEventsResult
+    from .ingest_rejection import IngestRejection
+    from .ingest_segment_events_customer import (
+        IngestSegmentEventsCustomer,
+        IngestSegmentEventsCustomerLiteral,
     )
-    from .get_checkout_session_response import GetCheckoutSessionResponse
-    from .grouped_usage import GroupedUsage
-    from .ingest_events_request import IngestEventsRequest, IngestEventsRequestParam
-    from .ingest_events_response import IngestEventsResponse
-    from .ingest_failure import IngestFailure
-    from .introspection_request import IntrospectionRequest, IntrospectionRequestParam
+    from .invitation import Invitation
     from .invoice import Invoice
-    from .invoice_custom_properties_request import (
-        InvoiceCustomPropertiesRequest,
-        InvoiceCustomPropertiesRequestParam,
+    from .invoice_accounting_pdf_generated_event import (
+        InvoiceAccountingPdfGeneratedEvent,
     )
-    from .invoice_documents_event import InvoiceDocumentsEvent
-    from .invoice_documents_event_data import InvoiceDocumentsEventData
-    from .invoice_event import InvoiceEvent
-    from .invoice_event_data import InvoiceEventData
+    from .invoice_closed_event import InvoiceClosedEvent
+    from .invoice_consolidated_event import InvoiceConsolidatedEvent
+    from .invoice_created_event import InvoiceCreatedEvent
+    from .invoice_deleted_event import InvoiceDeletedEvent
+    from .invoice_finalized_event import InvoiceFinalizedEvent
     from .invoice_id import InvoiceId
-    from .invoice_line_credit_unit import InvoiceLineCreditUnit
-    from .invoice_line_item import InvoiceLineItem
-    from .invoice_line_usage_breakdown import InvoiceLineUsageBreakdown
-    from .invoice_line_usage_breakdown_item import InvoiceLineUsageBreakdownItem
-    from .invoice_list_response import InvoiceListResponse
-    from .invoice_payment_status import (
-        InvoicePaymentStatus,
-        InvoicePaymentStatusLiteral,
-    )
+    from .invoice_line_input import InvoiceLineInput, InvoiceLineInputParam
+    from .invoice_list import InvoiceList
+    from .invoice_paid_event import InvoicePaidEvent
+    from .invoice_payment import InvoicePayment
+    from .invoice_payment_link import InvoicePaymentLink
+    from .invoice_ref import InvoiceRef
     from .invoice_status import InvoiceStatus, InvoiceStatusLiteral
     from .invoice_type import InvoiceType, InvoiceTypeLiteral
+    from .invoice_voided_event import InvoiceVoidedEvent
+    from .invoices_duration import InvoicesDuration
+    from .invoicing import Invoicing
+    from .invoicing_entity import InvoicingEntity
     from .invoicing_entity_id import InvoicingEntityId
-    from .issue_license_request import IssueLicenseRequest, IssueLicenseRequestParam
-    from .issue_license_response import IssueLicenseResponse
-    from .issue_offline_license_request import (
-        IssueOfflineLicenseRequest,
-        IssueOfflineLicenseRequestParam,
-    )
-    from .json_config_value import JsonConfigValue, JsonConfigValueParam
+    from .invoicing_entity_list import InvoicingEntityList
+    from .invoicing_input import InvoicingInput, InvoicingInputParam
+    from .invoicing_patch import InvoicingPatch, InvoicingPatchParam
+    from .issue_credit_note import IssueCreditNote, IssueCreditNoteParam
+    from .issued_license_response import IssuedLicenseResponse
+    from .issued_status import IssuedStatus, IssuedStatusLiteral
+    from .json_value import JsonValue, JsonValueParam
+    from .last_set import LastSet
     from .ledger_entry import LedgerEntry
     from .ledger_entry_id import LedgerEntryId
+    from .ledger_entry_list import LedgerEntryList
     from .ledger_entry_type import LedgerEntryType, LedgerEntryTypeLiteral
-    from .ledger_list_response import LedgerListResponse
+    from .legacy_model import LegacyModel, LegacyModelParam
+    from .level import Level, LevelParam
     from .level_explain import LevelExplain
+    from .level_kind import LevelKind, LevelKindLiteral
+    from .level_resource import LevelResource
+    from .levels_model import LevelsModel, LevelsModelParam
+    from .levels_more import LevelsMore
     from .license import License
-    from .license_activation_code import LicenseActivationCode
+    from .license_condition import LicenseCondition, LicenseConditionLiteral
+    from .license_delivery import LicenseDelivery, LicenseDeliveryLiteral
     from .license_id import LicenseId
-    from .license_list_response import LicenseListResponse
-    from .license_signing_key import LicenseSigningKey
-    from .license_signing_key_status import (
-        LicenseSigningKeyStatus,
-        LicenseSigningKeyStatusLiteral,
-    )
-    from .license_signing_keys_response import LicenseSigningKeysResponse
+    from .license_list import LicenseList
     from .license_status import LicenseStatus, LicenseStatusLiteral
     from .licensing_endpoints import LicensingEndpoints
     from .limit_counted_by import LimitCountedBy, LimitCountedByLiteral
-    from .linked_segmentation_matrix import (
-        LinkedSegmentationMatrix,
-        LinkedSegmentationMatrixParam,
-    )
-    from .list_checkout_sessions_response import ListCheckoutSessionsResponse
-    from .list_customer_usage_costs_granularity import (
-        ListCustomerUsageCostsGranularity,
-        ListCustomerUsageCostsGranularityLiteral,
-    )
-    from .list_subscription_usage_costs_granularity import (
-        ListSubscriptionUsageCostsGranularity,
-        ListSubscriptionUsageCostsGranularityLiteral,
-    )
-    from .matrix_dimension import MatrixDimension, MatrixDimensionParam
-    from .matrix_plan_pricing import MatrixPlanPricing, MatrixPlanPricingParam
-    from .matrix_pricing import MatrixPricing, MatrixPricingParam
-    from .matrix_row import MatrixRow, MatrixRowParam
-    from .metered_effective_entitlement_value import MeteredEffectiveEntitlementValue
-    from .metered_entitlement_spec import MeteredEntitlementSpec
-    from .metered_entitlement_usage import MeteredEntitlementUsage
-    from .metered_entitlement_value import (
-        MeteredEntitlementValue,
-        MeteredEntitlementValueParam,
-    )
-    from .metered_feature_type import MeteredFeatureType, MeteredFeatureTypeParam
-    from .metered_resolved_entitlement_value import MeteredResolvedEntitlementValue
+    from .limit_feature import LimitFeature, LimitFeatureParam
+    from .limit_value import LimitValue, LimitValueParam
+    from .line_billing import LineBilling, LineBillingLiteral
+    from .line_credits import LineCredits
+    from .line_kind import LineKind, LineKindLiteral
+    from .listing import Listing
+    from .listing_patch import ListingPatch, ListingPatchParam
+    from .managed_quantity import ManagedQuantity
+    from .managed_quantity_id import ManagedQuantityId
+    from .managed_quantity_list import ManagedQuantityList
+    from .managed_quantity_ref import ManagedQuantityRef, ManagedQuantityRefParam
+    from .mark_paid import MarkPaid, MarkPaidParam
+    from .me_instance import MeInstance
+    from .me_key import MeKey
+    from .me_key_kind import MeKeyKind, MeKeyKindLiteral
+    from .me_license import MeLicense
+    from .me_organization import MeOrganization
+    from .me_tenant import MeTenant
+    from .metered_quantity import MeteredQuantity, MeteredQuantityParam
     from .metric import Metric
-    from .metric_dimension import MetricDimension, MetricDimensionParam
-    from .metric_event import MetricEvent
-    from .metric_event_data import MetricEventData
-    from .metric_filter import MetricFilter, MetricFilterParam
-    from .metric_filter_operator import (
-        MetricFilterOperator,
-        MetricFilterOperatorLiteral,
-    )
-    from .metric_list_response import MetricListResponse
-    from .metric_segmentation_matrix import MetricSegmentationMatrix
-    from .metric_summary import MetricSummary
+    from .metric_archived_event import MetricArchivedEvent
+    from .metric_created_event import MetricCreatedEvent
+    from .metric_fee_estimate import MetricFeeEstimate
+    from .metric_list import MetricList
+    from .metric_ref import MetricRef
+    from .metric_updated_event import MetricUpdatedEvent
     from .metric_usage import MetricUsage
-    from .minimum_commitment import MinimumCommitment, MinimumCommitmentParam
-    from .minimum_commitment_input import (
-        MinimumCommitmentInput,
-        MinimumCommitmentInputParam,
-    )
-    from .minimum_commitment_input_scope import (
-        MinimumCommitmentInputScope,
-        MinimumCommitmentInputScopeParam,
-    )
-    from .minimum_commitment_scope import (
-        MinimumCommitmentScope,
-        MinimumCommitmentScopeParam,
-    )
-    from .never_reset_period import NeverResetPeriod, NeverResetPeriodParam
-    from .new_product_ref import NewProductRef, NewProductRefParam
-    from .not_entitled_effective_entitlement_value import (
-        NotEntitledEffectiveEntitlementValue,
-    )
-    from .number_config_value import NumberConfigValue, NumberConfigValueParam
+    from .minimum import Minimum, MinimumParam
+    from .minimum_of_the_plan import MinimumOfThePlan, MinimumOfThePlanParam
+    from .money import Money
+    from .months_duration import MonthsDuration, MonthsDurationParam
+    from .named_offer import NamedOffer, NamedOfferParam
+    from .named_ref import NamedRef
+    from .never_reset import NeverReset, NeverResetParam
+    from .new_invoice_status import NewInvoiceStatus, NewInvoiceStatusLiteral
+    from .next_invoice_change import NextInvoiceChange
+    from .no_minimum import NoMinimum, NoMinimumParam
+    from .no_offer import NoOffer, NoOfferParam
+    from .no_trial import NoTrial, NoTrialParam
+    from .notice_waiver_input import NoticeWaiverInput, NoticeWaiverInputParam
+    from .notify_customer import NotifyCustomer, NotifyCustomerParam
+    from .number_value import NumberValue, NumberValueParam
     from .o_auth_app import OAuthApp
     from .o_auth_app_id import OAuthAppId
-    from .o_auth_app_with_secret import OAuthAppWithSecret
-    from .o_auth_apps_response import OAuthAppsResponse
-    from .o_auth_error_code import OAuthErrorCode, OAuthErrorCodeLiteral
-    from .o_auth_error_response import OAuthErrorResponse
-    from .offer_application_source import (
-        OfferApplicationSource,
-        OfferApplicationSourceLiteral,
+    from .o_auth_app_list import OAuthAppList
+    from .o_auth_app_secret import OAuthAppSecret
+    from .off_value import OffValue, OffValueParam
+    from .offer import Offer
+    from .offer_add_on_grant import OfferAddOnGrant
+    from .offer_add_on_grant_input import (
+        OfferAddOnGrantInput,
+        OfferAddOnGrantInputParam,
     )
+    from .offer_applied_event import OfferAppliedEvent
     from .offer_applied_event_data import OfferAppliedEventData
-    from .offer_applied_webhook_event import OfferAppliedWebhookEvent
+    from .offer_credit_grant import OfferCreditGrant
+    from .offer_credit_grant_input import (
+        OfferCreditGrantInput,
+        OfferCreditGrantInputParam,
+    )
+    from .offer_discount_grant import OfferDiscountGrant
+    from .offer_discount_grant_input import (
+        OfferDiscountGrantInput,
+        OfferDiscountGrantInputParam,
+    )
+    from .offer_eligibility import OfferEligibility, OfferEligibilityParam
+    from .offer_entitlement_grant import OfferEntitlementGrant
+    from .offer_entitlement_grant_input import (
+        OfferEntitlementGrantInput,
+        OfferEntitlementGrantInputParam,
+    )
+    from .offer_grant import OfferGrant
     from .offer_grant_end_reason import OfferGrantEndReason, OfferGrantEndReasonLiteral
+    from .offer_grant_ended_event import OfferGrantEndedEvent
     from .offer_grant_ended_event_data import OfferGrantEndedEventData
-    from .offer_grant_ended_webhook_event import OfferGrantEndedWebhookEvent
+    from .offer_grant_from import OfferGrantFrom, OfferGrantFromLiteral
     from .offer_grant_id import OfferGrantId
-    from .offer_grant_type import OfferGrantType, OfferGrantTypeLiteral
+    from .offer_grant_input import OfferGrantInput, OfferGrantInputParam
+    from .offer_grant_source import OfferGrantSource
+    from .offer_grant_source_type import (
+        OfferGrantSourceType,
+        OfferGrantSourceTypeLiteral,
+    )
+    from .offer_grant_window import OfferGrantWindow
+    from .offer_grant_window_input import (
+        OfferGrantWindowInput,
+        OfferGrantWindowInputParam,
+    )
     from .offer_id import OfferId
+    from .offer_list import OfferList
+    from .offer_of_the_plan import OfferOfThePlan, OfferOfThePlanParam
+    from .offer_once_per import OfferOncePer, OfferOncePerLiteral
+    from .offer_ref import OfferRef
+    from .offer_trial import OfferTrial
+    from .offer_trial_input import OfferTrialInput, OfferTrialInputParam
+    from .offer_trial_patch import OfferTrialPatch, OfferTrialPatchParam
+    from .offer_used_by import OfferUsedBy
     from .offline_license import OfflineLicense
-    from .onboarding_link_response import OnboardingLinkResponse
+    from .on_decrease import OnDecrease, OnDecreaseLiteral
+    from .on_increase import OnIncrease, OnIncreaseLiteral
+    from .on_value import OnValue, OnValueParam
+    from .onboarding_link import OnboardingLink
     from .onboarding_mode import OnboardingMode, OnboardingModeLiteral
-    from .one_time_fee import OneTimeFee
-    from .one_time_fee_structure import OneTimeFeeStructure, OneTimeFeeStructureParam
-    from .one_time_plan_fee import OneTimePlanFee, OneTimePlanFeeParam
-    from .one_time_pricing import OneTimePricing, OneTimePricingParam
-    from .online_method_config import OnlineMethodConfig, OnlineMethodConfigParam
-    from .online_methods_config import OnlineMethodsConfig, OnlineMethodsConfigParam
-    from .online_payment_method_config import (
-        OnlinePaymentMethodConfig,
-        OnlinePaymentMethodConfigParam,
-    )
+    from .online_payment_methods import OnlinePaymentMethods, OnlinePaymentMethodsParam
+    from .option_input import OptionInput, OptionInputParam
+    from .order import Order, OrderLiteral
     from .organization_id import OrganizationId
-    from .package_plan_pricing import PackagePlanPricing, PackagePlanPricingParam
-    from .package_pricing import PackagePricing, PackagePricingParam
-    from .pagination_response import PaginationResponse
-    from .patch_plan_request import PatchPlanRequest, PatchPlanRequestParam
-    from .patch_wallet_request import PatchWalletRequest, PatchWalletRequestParam
-    from .payment_event import PaymentEvent
-    from .payment_method_info import PaymentMethodInfo
-    from .payment_method_type_enum import (
-        PaymentMethodTypeEnum,
-        PaymentMethodTypeEnumLiteral,
-    )
-    from .payment_methods_config import PaymentMethodsConfig, PaymentMethodsConfigParam
-    from .payment_status_enum import PaymentStatusEnum, PaymentStatusEnumLiteral
+    from .origin import Origin
+    from .override_ending_event_data import OverrideEndingEventData
+    from .own_grant import OwnGrant
+    from .owner_type import OwnerType, OwnerTypeLiteral
+    from .package_model import PackageModel, PackageModelParam
+    from .page_option import PageOption
+    from .payment_card import PaymentCard
+    from .payment_event_data import PaymentEventData
+    from .payment_failed_event import PaymentFailedEvent
+    from .payment_method import PaymentMethod
+    from .payment_method_list import PaymentMethodList
+    from .payment_method_type import PaymentMethodType, PaymentMethodTypeLiteral
+    from .payment_methods import PaymentMethods, PaymentMethodsParam
+    from .payment_reinstated_event import PaymentReinstatedEvent
+    from .payment_reversed_event import PaymentReversedEvent
+    from .payment_state import PaymentState, PaymentStateLiteral
+    from .payment_status import PaymentStatus, PaymentStatusLiteral
+    from .payment_succeeded_event import PaymentSucceededEvent
     from .payment_transaction_id import PaymentTransactionId
-    from .payment_type_enum import PaymentTypeEnum, PaymentTypeEnumLiteral
-    from .pending_scheduled_event import PendingScheduledEvent
-    from .per_unit_plan_pricing import PerUnitPlanPricing, PerUnitPlanPricingParam
-    from .per_unit_pricing import PerUnitPricing, PerUnitPricingParam
+    from .payment_type import PaymentType, PaymentTypeLiteral
+    from .pending_quantity import PendingQuantity
+    from .per_unit_model import PerUnitModel, PerUnitModelParam
     from .percentage_discount import PercentageDiscount, PercentageDiscountParam
-    from .percentage_pricing import PercentagePricing, PercentagePricingParam
+    from .percentage_model import PercentageModel, PercentageModelParam
+    from .phase import Phase
+    from .phase_add_on import PhaseAddOn, PhaseAddOnParam
+    from .phase_charge import PhaseCharge, PhaseChargeParam
+    from .phase_credit import PhaseCredit, PhaseCreditParam
+    from .phase_credit_input import PhaseCreditInput, PhaseCreditInputParam
+    from .phase_discount import PhaseDiscount, PhaseDiscountParam
+    from .phase_discount_input import PhaseDiscountInput, PhaseDiscountInputParam
+    from .phase_entitlement import PhaseEntitlement, PhaseEntitlementParam
+    from .phase_entitlement_input import (
+        PhaseEntitlementInput,
+        PhaseEntitlementInputParam,
+    )
+    from .phase_input import PhaseInput, PhaseInputParam
+    from .phase_minimum import PhaseMinimum, PhaseMinimumParam
+    from .phase_minimum_amount_variant import (
+        PhaseMinimumAmountVariant,
+        PhaseMinimumAmountVariantParam,
+    )
+    from .phase_minimum_ended_variant import (
+        PhaseMinimumEndedVariant,
+        PhaseMinimumEndedVariantParam,
+    )
+    from .phase_minimum_kept_variant import (
+        PhaseMinimumKeptVariant,
+        PhaseMinimumKeptVariantParam,
+    )
+    from .phase_new_product import PhaseNewProduct, PhaseNewProductParam
+    from .phase_plan import PhasePlan, PhasePlanParam
+    from .phase_promotion import PhasePromotion, PhasePromotionParam
+    from .phase_promotion_input import PhasePromotionInput, PhasePromotionInputParam
+    from .phase_seat_floor import PhaseSeatFloor, PhaseSeatFloorParam
     from .plan import Plan
-    from .plan_add_on_input import PlanAddOnInput, PlanAddOnInputParam
-    from .plan_event import PlanEvent
-    from .plan_event_data import PlanEventData
-    from .plan_fee_credit_unit import PlanFeeCreditUnit, PlanFeeCreditUnitParam
+    from .plan_archived_event import PlanArchivedEvent
+    from .plan_catalog_offer import PlanCatalogOffer, PlanCatalogOfferParam
+    from .plan_created_event import PlanCreatedEvent
+    from .plan_draft import PlanDraft, PlanDraftParam
     from .plan_id import PlanId
-    from .plan_list_response import PlanListResponse
+    from .plan_list import PlanList
+    from .plan_offer import PlanOffer
+    from .plan_offer_input import PlanOfferInput, PlanOfferInputParam
     from .plan_option import PlanOption
-    from .plan_option_id import PlanOptionId
-    from .plan_status_enum import PlanStatusEnum, PlanStatusEnumLiteral
-    from .plan_type_enum import PlanTypeEnum, PlanTypeEnumLiteral
-    from .plan_usage_pricing_model import (
-        PlanUsagePricingModel,
-        PlanUsagePricingModelParam,
-    )
-    from .plan_usage_pricing_model_dynamic import (
-        PlanUsagePricingModelDynamic,
-        PlanUsagePricingModelDynamicParam,
-    )
-    from .plan_version_id import PlanVersionId
-    from .plan_version_list_response import PlanVersionListResponse
+    from .plan_own_offer import PlanOwnOffer, PlanOwnOfferParam
+    from .plan_phase import PlanPhase, PlanPhaseParam
+    from .plan_phases_input import PlanPhasesInput, PlanPhasesInputParam
+    from .plan_published_event import PlanPublishedEvent
+    from .plan_ref import PlanRef
+    from .plan_status import PlanStatus, PlanStatusLiteral
+    from .plan_type import PlanType, PlanTypeLiteral
+    from .plan_version import PlanVersion
+    from .plan_version_list import PlanVersionList
     from .plan_version_summary import PlanVersionSummary
-    from .policy_at_limit import PolicyAtLimit, PolicyAtLimitLiteral
-    from .policy_period import PolicyPeriod, PolicyPeriodParam
-    from .policy_resets import PolicyResets, PolicyResetsLiteral
+    from .policy import Policy, PolicyParam
+    from .portal_access import PortalAccess, PortalAccessLiteral
+    from .portal_actions import PortalActions, PortalActionsParam
+    from .portal_policy_id import PortalPolicyId
+    from .portal_scope import PortalScope, PortalScopeLiteral
+    from .portal_token import PortalToken
+    from .presented_retention_offer import PresentedRetentionOffer
+    from .preset import Preset, PresetLiteral
+    from .preview_attribution import PreviewAttribution, PreviewAttributionParam
+    from .preview_part import PreviewPart, PreviewPartLiteral
+    from .previous_attributes import PreviousAttributes
+    from .price_change import PriceChange
     from .price_change_event_data import PriceChangeEventData
     from .price_change_line import PriceChangeLine
-    from .price_change_webhook_event import PriceChangeWebhookEvent
-    from .price_component import PriceComponent
+    from .price_change_list import PriceChangeList
     from .price_component_id import PriceComponentId
-    from .price_component_input import PriceComponentInput, PriceComponentInputParam
-    from .price_entry import PriceEntry, PriceEntryParam
+    from .price_credit_unit import PriceCreditUnit, PriceCreditUnitParam
     from .price_id import PriceId
-    from .price_input import PriceInput, PriceInputParam
     from .price_line_change import PriceLineChange, PriceLineChangeLiteral
-    from .pricing import Pricing, PricingParam
+    from .price_model import PriceModel, PriceModelParam
+    from .pricing_card import PricingCard
+    from .pricing_page import PricingPage
+    from .problem import Problem
+    from .problem_code import ProblemCode, ProblemCodeLiteral
     from .product import Product
-    from .product_event import ProductEvent
-    from .product_event_data import ProductEventData
+    from .product_archived_event import ProductArchivedEvent
+    from .product_created_event import ProductCreatedEvent
     from .product_family import ProductFamily
-    from .product_family_create_request import (
-        ProductFamilyCreateRequest,
-        ProductFamilyCreateRequestParam,
-    )
     from .product_family_id import ProductFamilyId
-    from .product_family_list_response import ProductFamilyListResponse
-    from .product_fee_structure import ProductFeeStructure, ProductFeeStructureParam
-    from .product_fee_type_enum import ProductFeeTypeEnum, ProductFeeTypeEnumLiteral
+    from .product_family_list import ProductFamilyList
+    from .product_family_ref import ProductFamilyRef
     from .product_id import ProductId
-    from .product_list_response import ProductListResponse
-    from .product_ref import ProductRef, ProductRefParam
-    from .products_scope import ProductsScope, ProductsScopeParam
-    from .property_config import PropertyConfig, PropertyConfigParam
-    from .quote_event import QuoteEvent
+    from .product_list import ProductList
+    from .product_ref import ProductRef
+    from .product_updated_event import ProductUpdatedEvent
+    from .projected_invoice import ProjectedInvoice
+    from .projected_line import ProjectedLine
+    from .projection_out import ProjectionOut
+    from .put_resource import PutResource, PutResourceParam
+    from .quantity import Quantity, QuantityParam
+    from .quantity_state import QuantityState
+    from .quote import Quote
+    from .quote_accepted_event import QuoteAcceptedEvent
+    from .quote_approval import QuoteApproval, QuoteApprovalLiteral
+    from .quote_cancelled_event import QuoteCancelledEvent
+    from .quote_charge import QuoteCharge
+    from .quote_charge_origin import QuoteChargeOrigin, QuoteChargeOriginLiteral
+    from .quote_conversion_failed_event import QuoteConversionFailedEvent
+    from .quote_converted_event import QuoteConvertedEvent
+    from .quote_countersigner import QuoteCountersigner, QuoteCountersignerParam
+    from .quote_declined_event import QuoteDeclinedEvent
     from .quote_event_data import QuoteEventData
+    from .quote_expired_event import QuoteExpiredEvent
     from .quote_id import QuoteId
-    from .rate_card_plan_pricing import RateCardPlanPricing, RateCardPlanPricingParam
-    from .rate_card_pricing import RateCardPricing, RateCardPricingParam
-    from .rate_card_unmatched import RateCardUnmatched, RateCardUnmatchedLiteral
-    from .rate_fee import RateFee
-    from .rate_fee_structure import RateFeeStructure, RateFeeStructureParam
-    from .rate_plan_fee import RatePlanFee, RatePlanFeeParam
-    from .rate_pricing import RatePricing, RatePricingParam
-    from .record_invoice_payment_request import (
-        RecordInvoicePaymentRequest,
-        RecordInvoicePaymentRequestParam,
-    )
-    from .recurring_fee import RecurringFee
-    from .refund_event_data import RefundEventData
-    from .refund_mode import RefundMode, RefundModeLiteral
+    from .quote_invoicing import QuoteInvoicing
+    from .quote_invoicing_input import QuoteInvoicingInput, QuoteInvoicingInputParam
+    from .quote_list import QuoteList
+    from .quote_minimum_input import QuoteMinimumInput, QuoteMinimumInputParam
+    from .quote_offer_grants import QuoteOfferGrants
+    from .quote_phase import QuotePhase
+    from .quote_recipient import QuoteRecipient, QuoteRecipientParam
+    from .quote_recurring_total import QuoteRecurringTotal
+    from .quote_section import QuoteSection, QuoteSectionParam
+    from .quote_sent_event import QuoteSentEvent
+    from .quote_signature import QuoteSignature
+    from .quote_signers import QuoteSigners, QuoteSignersParam
+    from .quote_status import QuoteStatus, QuoteStatusLiteral
+    from .quote_term import QuoteTerm, QuoteTermParam
+    from .quote_totals import QuoteTotals
+    from .quote_trial import QuoteTrial, QuoteTrialParam
+    from .quote_trial_at_end import QuoteTrialAtEnd, QuoteTrialAtEndParam
+    from .quoted_add_on import QuotedAddOn
+    from .rate import Rate
+    from .rate_card import RateCard
+    from .rate_card_change import RateCardChange
+    from .rate_card_change_kind import RateCardChangeKind, RateCardChangeKindLiteral
+    from .rate_card_change_list import RateCardChangeList
+    from .rate_card_id import RateCardId
+    from .rate_card_list import RateCardList
+    from .rate_card_model import RateCardModel, RateCardModelParam
+    from .rate_card_summary import RateCardSummary
+    from .rate_change import RateChange
+    from .rate_input import RateInput, RateInputParam
+    from .rate_removal import RateRemoval, RateRemovalParam
+    from .rates_set import RatesSet
+    from .record_payment import RecordPayment, RecordPaymentParam
+    from .recurrence import Recurrence, RecurrenceLiteral
+    from .recurring_amount import RecurringAmount
+    from .redeem_coupon import RedeemCoupon, RedeemCouponParam
+    from .refund_failed_event import RefundFailedEvent
+    from .refund_issued_event import RefundIssuedEvent
+    from .refund_settled_event import RefundSettledEvent
+    from .remaining_term_fee import RemainingTermFee, RemainingTermFeeParam
     from .renewal_mode import RenewalMode, RenewalModeLiteral
     from .renewal_source import RenewalSource, RenewalSourceLiteral
+    from .renewal_term import RenewalTerm
     from .renewal_upcoming_event_data import RenewalUpcomingEventData
-    from .renewal_upcoming_webhook_event import RenewalUpcomingWebhookEvent
-    from .replace_plan_request import ReplacePlanRequest, ReplacePlanRequestParam
-    from .reset_period import ResetPeriod, ResetPeriodParam
-    from .resolved_entitlement import ResolvedEntitlement
-    from .resolved_entitlement_list_response import ResolvedEntitlementListResponse
-    from .resolved_entitlement_value import ResolvedEntitlementValue
+    from .reorder_retention_reasons import (
+        ReorderRetentionReasons,
+        ReorderRetentionReasonsParam,
+    )
+    from .report_milestone import ReportMilestone, ReportMilestoneParam
+    from .report_usage import ReportUsage, ReportUsageParam
+    from .reported_milestone import ReportedMilestone
+    from .request_add_on import RequestAddOn, RequestAddOnParam
+    from .request_feature import RequestFeature, RequestFeatureParam
+    from .request_plan import RequestPlan, RequestPlanParam
+    from .request_product import RequestProduct, RequestProductParam
+    from .requested_add_on import RequestedAddOn
+    from .requested_feature import RequestedFeature
+    from .requested_plan import RequestedPlan
+    from .requested_product import RequestedProduct
+    from .reset import Reset, ResetParam
+    from .resource import Resource
     from .resource_id import ResourceId
+    from .resource_list import ResourceList
+    from .resource_name import ResourceName, ResourceNameParam
+    from .resource_ref import ResourceRef
+    from .resource_type import ResourceType
+    from .resource_type_attribution import (
+        ResourceTypeAttribution,
+        ResourceTypeAttributionParam,
+    )
     from .resource_type_id import ResourceTypeId
-    from .rest_error_response import RestErrorResponse
-    from .retention_contact_request_event_data import RetentionContactRequestEventData
-    from .retention_contact_request_webhook_event import (
-        RetentionContactRequestWebhookEvent,
+    from .resource_type_list import ResourceTypeList
+    from .resource_type_ref import ResourceTypeRef
+    from .retention_contact_requested_event import RetentionContactRequestedEvent
+    from .retention_contact_requested_event_data import (
+        RetentionContactRequestedEventData,
     )
+    from .retention_offer import RetentionOffer
+    from .retention_offer_accepted import RetentionOfferAccepted
+    from .retention_offer_definition import RetentionOfferDefinition
+    from .retention_offer_id import RetentionOfferId
     from .retention_offer_kind import RetentionOfferKind, RetentionOfferKindLiteral
+    from .retention_offer_kind_input import (
+        RetentionOfferKindInput,
+        RetentionOfferKindInputLiteral,
+    )
+    from .retention_offer_list import RetentionOfferList
     from .retention_outcome import RetentionOutcome, RetentionOutcomeLiteral
-    from .retention_session_event_data import RetentionSessionEventData
+    from .retention_reason import RetentionReason
+    from .retention_reason_id import RetentionReasonId
+    from .retention_reason_list import RetentionReasonList
+    from .retention_session_completed_event import RetentionSessionCompletedEvent
+    from .retention_session_completed_event_data import (
+        RetentionSessionCompletedEventData,
+    )
     from .retention_session_id import RetentionSessionId
-    from .retention_session_webhook_event import RetentionSessionWebhookEvent
+    from .retention_settings import RetentionSettings
     from .reversal_kind import ReversalKind, ReversalKindLiteral
-    from .reverse_invoice_payment_request import (
-        ReverseInvoicePaymentRequest,
-        ReverseInvoicePaymentRequestParam,
+    from .reverse_payment import ReversePayment, ReversePaymentParam
+    from .revoke_license import RevokeLicense, RevokeLicenseParam
+    from .rollout import Rollout
+    from .rollout_contract_cap import RolloutContractCap, RolloutContractCapLiteral
+    from .rollout_counts import RolloutCounts
+    from .rollout_customers_input import (
+        RolloutCustomersInput,
+        RolloutCustomersInputParam,
     )
-    from .revocation_request import RevocationRequest, RevocationRequestParam
-    from .revoke_license_request import RevokeLicenseRequest, RevokeLicenseRequestParam
-    from .rollout_id import RolloutId
-    from .rotated_secret import RotatedSecret
+    from .rollout_kind import RolloutKind, RolloutKindLiteral
+    from .rollout_list import RolloutList
+    from .rollout_negotiated_prices import (
+        RolloutNegotiatedPrices,
+        RolloutNegotiatedPricesLiteral,
+    )
+    from .rollout_review import RolloutReview, RolloutReviewLiteral
+    from .rollout_review_default import (
+        RolloutReviewDefault,
+        RolloutReviewDefaultLiteral,
+    )
+    from .rollout_sales_led import RolloutSalesLed, RolloutSalesLedLiteral
+    from .rollout_segment import RolloutSegment, RolloutSegmentLiteral
+    from .rollout_segment_reason import (
+        RolloutSegmentReason,
+        RolloutSegmentReasonLiteral,
+    )
+    from .rollout_settings import RolloutSettings
+    from .rollout_settings_input import RolloutSettingsInput, RolloutSettingsInputParam
+    from .rollout_status import RolloutStatus, RolloutStatusLiteral
+    from .rollout_subscription import RolloutSubscription
+    from .rollout_subscription_list import RolloutSubscriptionList
+    from .rollout_subscription_status import (
+        RolloutSubscriptionStatus,
+        RolloutSubscriptionStatusLiteral,
+    )
+    from .rollout_total import RolloutTotal
+    from .rollout_track import RolloutTrack, RolloutTrackLiteral
+    from .rollover import Rollover, RolloverParam
+    from .rounding import Rounding, RoundingLiteral
+    from .schedule import Schedule
+    from .schedule_rollout import ScheduleRollout, ScheduleRolloutParam
+    from .scheduled_change import ScheduledChange
+    from .scheduled_change_type import ScheduledChangeType, ScheduledChangeTypeLiteral
     from .scheduled_event_id import ScheduledEventId
-    from .scheduled_event_type import ScheduledEventType, ScheduledEventTypeLiteral
-    from .select_option import SelectOption, SelectOptionParam
+    from .seat_activation import SeatActivation, SeatActivationLiteral
+    from .section_placement import SectionPlacement, SectionPlacementLiteral
+    from .segment_context import SegmentContext, SegmentContextParam
+    from .segment_track_event import SegmentTrackEvent, SegmentTrackEventParam
+    from .send_quote import SendQuote, SendQuoteParam
+    from .sent_quote import SentQuote
+    from .set_rates import SetRates, SetRatesParam
     from .shipping_address import ShippingAddress, ShippingAddressParam
-    from .sliding_window_reset_period import (
-        SlidingWindowResetPeriod,
-        SlidingWindowResetPeriodParam,
-    )
-    from .slot_downgrade_policy_enum import (
-        SlotDowngradePolicyEnum,
-        SlotDowngradePolicyEnumLiteral,
-    )
-    from .slot_fee import SlotFee
-    from .slot_fee_structure import SlotFeeStructure, SlotFeeStructureParam
-    from .slot_plan_fee import SlotPlanFee, SlotPlanFeeParam
-    from .slot_pricing import SlotPricing, SlotPricingParam
-    from .slot_upgrade_policy_enum import (
-        SlotUpgradePolicyEnum,
-        SlotUpgradePolicyEnumLiteral,
-    )
-    from .snapshot_entitlement import SnapshotEntitlement
-    from .snapshot_level import SnapshotLevel
+    from .sign_offline_license import SignOfflineLicense, SignOfflineLicenseParam
+    from .signature_level import SignatureLevel, SignatureLevelLiteral
+    from .signer_role import SignerRole, SignerRoleLiteral
+    from .signing_key import SigningKey
+    from .signing_key_status import SigningKeyStatus, SigningKeyStatusLiteral
+    from .signing_keys import SigningKeys
+    from .signing_link import SigningLink
+    from .signing_role import SigningRole, SigningRoleLiteral
+    from .signup_input import SignupInput, SignupInputParam
+    from .sliding_window_reset import SlidingWindowReset, SlidingWindowResetParam
+    from .snapshot_resource import SnapshotResource
+    from .spend_limit import SpendLimit
+    from .spend_limit_action import SpendLimitAction, SpendLimitActionLiteral
     from .spend_limit_alert_event_data import SpendLimitAlertEventData
-    from .spend_limit_alert_webhook_event import SpendLimitAlertWebhookEvent
+    from .spend_limit_cleared_event import SpendLimitClearedEvent
     from .spend_limit_id import SpendLimitId
-    from .sub_line_item import SubLineItem
+    from .spend_limit_list import SpendLimitList
+    from .spend_limit_reached import SpendLimitReached
+    from .spend_limit_reached_event import SpendLimitReachedEvent
+    from .spend_limit_set_by import SpendLimitSetBy, SpendLimitSetByLiteral
+    from .spend_limit_status import SpendLimitStatus, SpendLimitStatusLiteral
+    from .spend_limit_threshold_reached_event import SpendLimitThresholdReachedEvent
+    from .sub_line import SubLine
+    from .sub_line_tier import SubLineTier
+    from .subscribed_add_on import SubscribedAddOn
     from .subscription import Subscription
-    from .subscription_activation_condition_enum import (
-        SubscriptionActivationConditionEnum,
-        SubscriptionActivationConditionEnumLiteral,
-    )
-    from .subscription_add_on import SubscriptionAddOn
-    from .subscription_add_on_customization import (
-        SubscriptionAddOnCustomization,
-        SubscriptionAddOnCustomizationParam,
-    )
+    from .subscription_add_on_grant import SubscriptionAddOnGrant
     from .subscription_add_on_id import SubscriptionAddOnId
-    from .subscription_add_on_parameterization import (
-        SubscriptionAddOnParameterization,
-        SubscriptionAddOnParameterizationParam,
-    )
-    from .subscription_add_on_price_override import (
-        SubscriptionAddOnPriceOverride,
-        SubscriptionAddOnPriceOverrideParam,
-    )
-    from .subscription_component import SubscriptionComponent
-    from .subscription_coupon import SubscriptionCoupon
-    from .subscription_create_request import (
-        SubscriptionCreateRequest,
-        SubscriptionCreateRequestParam,
-    )
+    from .subscription_cancelled_event import SubscriptionCancelledEvent
+    from .subscription_charge import SubscriptionCharge
+    from .subscription_checkout import SubscriptionCheckout
+    from .subscription_created_event import SubscriptionCreatedEvent
     from .subscription_credit import SubscriptionCredit
-    from .subscription_details import SubscriptionDetails
-    from .subscription_event import SubscriptionEvent
-    from .subscription_event_data import SubscriptionEventData
-    from .subscription_fee import SubscriptionFee
-    from .subscription_fee_billing_period_enum import (
-        SubscriptionFeeBillingPeriodEnum,
-        SubscriptionFeeBillingPeriodEnumLiteral,
-    )
+    from .subscription_credit_grant import SubscriptionCreditGrant
+    from .subscription_discount_grant import SubscriptionDiscountGrant
+    from .subscription_ended_event import SubscriptionEndedEvent
+    from .subscription_entitlement import SubscriptionEntitlement
+    from .subscription_entitlement_grant import SubscriptionEntitlementGrant
+    from .subscription_entitlement_list import SubscriptionEntitlementList
     from .subscription_grant import SubscriptionGrant
+    from .subscription_grant_status import (
+        SubscriptionGrantStatus,
+        SubscriptionGrantStatusLiteral,
+    )
     from .subscription_id import SubscriptionId
-    from .subscription_list_response import SubscriptionListResponse
-    from .subscription_origin import SubscriptionOrigin, SubscriptionOriginLiteral
-    from .subscription_status_enum import (
-        SubscriptionStatusEnum,
-        SubscriptionStatusEnumLiteral,
+    from .subscription_list import SubscriptionList
+    from .subscription_minimum_input import (
+        SubscriptionMinimumInput,
+        SubscriptionMinimumInputParam,
     )
-    from .subscription_update_request import (
-        SubscriptionUpdateRequest,
-        SubscriptionUpdateRequestParam,
+    from .subscription_offer_input import (
+        SubscriptionOfferInput,
+        SubscriptionOfferInputParam,
     )
-    from .subscription_update_response import SubscriptionUpdateResponse
-    from .subscription_update_type import (
-        SubscriptionUpdateType,
-        SubscriptionUpdateTypeLiteral,
+    from .subscription_phase_id import SubscriptionPhaseId
+    from .subscription_portal import SubscriptionPortal
+    from .subscription_portal_input import (
+        SubscriptionPortalInput,
+        SubscriptionPortalInputParam,
     )
-    from .tax_breakdown_item import TaxBreakdownItem
-    from .tax_exemption_type import TaxExemptionType, TaxExemptionTypeLiteral
+    from .subscription_price_change_applied_event import (
+        SubscriptionPriceChangeAppliedEvent,
+    )
+    from .subscription_price_change_scheduled_event import (
+        SubscriptionPriceChangeScheduledEvent,
+    )
+    from .subscription_price_change_withdrawn_event import (
+        SubscriptionPriceChangeWithdrawnEvent,
+    )
+    from .subscription_price_component_id import SubscriptionPriceComponentId
+    from .subscription_ref import SubscriptionRef
+    from .subscription_renewal_upcoming_event import SubscriptionRenewalUpcomingEvent
+    from .subscription_status import SubscriptionStatus, SubscriptionStatusLiteral
+    from .subscription_summary import SubscriptionSummary
+    from .subscription_trial import SubscriptionTrial
+    from .subscription_trial_ended_event import SubscriptionTrialEndedEvent
+    from .subscription_trial_ending_soon_event import SubscriptionTrialEndingSoonEvent
+    from .subscription_trial_input import (
+        SubscriptionTrialInput,
+        SubscriptionTrialInputParam,
+    )
+    from .subscription_updated_event import SubscriptionUpdatedEvent
+    from .switch_without_payment_method import SwitchWithoutPaymentMethod
+    from .switch_without_payment_method_input import (
+        SwitchWithoutPaymentMethodInput,
+        SwitchWithoutPaymentMethodInputParam,
+    )
+    from .tax_exemption import TaxExemption, TaxExemptionLiteral
+    from .tax_status import TaxStatus, TaxStatusLiteral
+    from .tenant_environment import TenantEnvironment, TenantEnvironmentLiteral
     from .tenant_id import TenantId
-    from .term_rate import TermRate, TermRateParam
-    from .text_config_value import TextConfigValue, TextConfigValueParam
-    from .tier_row import TierRow, TierRowParam
-    from .tiered_plan_pricing import TieredPlanPricing, TieredPlanPricingParam
-    from .tiered_pricing import TieredPricing, TieredPricingParam
-    from .token_introspection_response import TokenIntrospectionResponse
-    from .token_request import TokenRequest, TokenRequestParam
-    from .token_response import TokenResponse
+    from .term import Term
+    from .term_cancellation import TermCancellation, TermCancellationParam
+    from .term_input import TermInput, TermInputParam
+    from .termination_fee import TerminationFee, TerminationFeeParam
+    from .text_value import TextValue, TextValueParam
+    from .tier import Tier, TierParam
+    from .tier_mode import TierMode, TierModeLiteral
+    from .timeline import Timeline
+    from .timeline_change_effect import (
+        TimelineChangeEffect,
+        TimelineChangeEffectLiteral,
+    )
+    from .timeline_edit import TimelineEdit, TimelineEditParam
+    from .timeline_effect import TimelineEffect
+    from .timeline_entry import TimelineEntry
+    from .timeline_invoice import TimelineInvoice
+    from .timeline_item_id import TimelineItemId
+    from .timeline_op import TimelineOp, TimelineOpParam
+    from .timeline_op_add_add_on_variant import (
+        TimelineOpAddAddOnVariant,
+        TimelineOpAddAddOnVariantParam,
+    )
+    from .timeline_op_add_discount_variant import (
+        TimelineOpAddDiscountVariant,
+        TimelineOpAddDiscountVariantParam,
+    )
+    from .timeline_op_remove_variant import (
+        TimelineOpRemoveVariant,
+        TimelineOpRemoveVariantParam,
+    )
+    from .timeline_op_set_phases_variant import (
+        TimelineOpSetPhasesVariant,
+        TimelineOpSetPhasesVariantParam,
+    )
+    from .timeline_op_set_term_variant import (
+        TimelineOpSetTermVariant,
+        TimelineOpSetTermVariantParam,
+    )
+    from .timeline_owner_type import TimelineOwnerType, TimelineOwnerTypeLiteral
+    from .timeline_preview import TimelinePreview
+    from .timing import Timing, TimingParam
+    from .top_up import TopUp
     from .top_up_collection import TopUpCollection, TopUpCollectionLiteral
-    from .top_up_response import TopUpResponse
     from .top_up_status import TopUpStatus, TopUpStatusLiteral
-    from .transaction import Transaction
-    from .trial_config import TrialConfig, TrialConfigParam
-    from .trial_end_outcome import TrialEndOutcome, TrialEndOutcomeLiteral
+    from .trial_at_end import TrialAtEnd
+    from .trial_at_end_input import TrialAtEndInput, TrialAtEndInputParam
+    from .trial_awaits_decision import TrialAwaitsDecision, TrialAwaitsDecisionParam
+    from .trial_cancels import TrialCancels, TrialCancelsParam
+    from .trial_converts import TrialConverts, TrialConvertsParam
+    from .trial_end_preview import TrialEndPreview
     from .trial_ended_event_data import TrialEndedEventData
-    from .trial_ended_webhook_event import TrialEndedWebhookEvent
     from .trial_ending_event_data import TrialEndingEventData
-    from .trial_ending_webhook_event import TrialEndingWebhookEvent
+    from .trial_list_param import TrialListParam, TrialListParamLiteral
+    from .trial_missing_payment_method import TrialMissingPaymentMethod
+    from .trial_missing_payment_method_input import (
+        TrialMissingPaymentMethodInput,
+        TrialMissingPaymentMethodInputParam,
+    )
+    from .trial_payment_method import TrialPaymentMethod, TrialPaymentMethodLiteral
+    from .trial_status import TrialStatus, TrialStatusLiteral
+    from .trial_switches import TrialSwitches
+    from .trial_switches_input import TrialSwitchesInput, TrialSwitchesInputParam
     from .unattributed_metric_usage import UnattributedMetricUsage
-    from .unattributed_usage_response import UnattributedUsageResponse
+    from .unattributed_usage import UnattributedUsage
+    from .unit import Unit, UnitLiteral
     from .unit_conversion import UnitConversion, UnitConversionParam
-    from .unit_conversion_rounding_enum import (
-        UnitConversionRoundingEnum,
-        UnitConversionRoundingEnumLiteral,
+    from .unit_price import UnitPrice
+    from .unlimited_value import UnlimitedValue, UnlimitedValueParam
+    from .unmatched import Unmatched, UnmatchedLiteral
+    from .until_billing_starts_duration import (
+        UntilBillingStartsDuration,
+        UntilBillingStartsDurationParam,
     )
-    from .update_add_on_request import UpdateAddOnRequest, UpdateAddOnRequestParam
-    from .update_coupon_request import UpdateCouponRequest, UpdateCouponRequestParam
-    from .update_entitlement_request import (
-        UpdateEntitlementRequest,
-        UpdateEntitlementRequestParam,
+    from .upcoming_credit import UpcomingCredit
+    from .upcoming_invoice import UpcomingInvoice
+    from .upcoming_invoice_change import (
+        UpcomingInvoiceChange,
+        UpcomingInvoiceChangeLiteral,
     )
-    from .update_feature_request import UpdateFeatureRequest, UpdateFeatureRequestParam
-    from .update_metric_request import UpdateMetricRequest, UpdateMetricRequestParam
-    from .update_product_request import UpdateProductRequest, UpdateProductRequestParam
-    from .update_webhook_endpoint_request import (
-        UpdateWebhookEndpointRequest,
-        UpdateWebhookEndpointRequestParam,
+    from .update_add_on import UpdateAddOn, UpdateAddOnParam
+    from .update_coupon import UpdateCoupon, UpdateCouponParam
+    from .update_credit_note import UpdateCreditNote, UpdateCreditNoteParam
+    from .update_credit_unit import UpdateCreditUnit, UpdateCreditUnitParam
+    from .update_custom_property_definition import (
+        UpdateCustomPropertyDefinition,
+        UpdateCustomPropertyDefinitionParam,
     )
+    from .update_customer import UpdateCustomer, UpdateCustomerParam
+    from .update_entitlement_override import (
+        UpdateEntitlementOverride,
+        UpdateEntitlementOverrideParam,
+    )
+    from .update_feature import UpdateFeature, UpdateFeatureParam
+    from .update_feature_type import UpdateFeatureType, UpdateFeatureTypeParam
+    from .update_invoice import UpdateInvoice, UpdateInvoiceParam
+    from .update_managed_quantity import (
+        UpdateManagedQuantity,
+        UpdateManagedQuantityParam,
+    )
+    from .update_metric import UpdateMetric, UpdateMetricParam
+    from .update_offer import UpdateOffer, UpdateOfferParam
+    from .update_plan import UpdatePlan, UpdatePlanParam
+    from .update_product import UpdateProduct, UpdateProductParam
+    from .update_product_family import UpdateProductFamily, UpdateProductFamilyParam
+    from .update_rate_card import UpdateRateCard, UpdateRateCardParam
+    from .update_resource_type import UpdateResourceType, UpdateResourceTypeParam
+    from .update_retention_offer import UpdateRetentionOffer, UpdateRetentionOfferParam
+    from .update_retention_reason import (
+        UpdateRetentionReason,
+        UpdateRetentionReasonParam,
+    )
+    from .update_retention_settings import (
+        UpdateRetentionSettings,
+        UpdateRetentionSettingsParam,
+    )
+    from .update_spend_limit import UpdateSpendLimit, UpdateSpendLimitParam
+    from .update_subscription import UpdateSubscription, UpdateSubscriptionParam
+    from .update_wallet import UpdateWallet, UpdateWalletParam
+    from .update_webhook_endpoint import (
+        UpdateWebhookEndpoint,
+        UpdateWebhookEndpointParam,
+    )
+    from .usage_amount import UsageAmount
     from .usage_at_zero import UsageAtZero, UsageAtZeroLiteral
-    from .usage_cost import UsageCost
-    from .usage_cost_list_response import UsageCostListResponse
-    from .usage_cost_row import UsageCostRow
-    from .usage_cost_unit import UsageCostUnit, UsageCostUnitLiteral
+    from .usage_costs import UsageCosts
+    from .usage_estimate import UsageEstimate
     from .usage_event import UsageEvent
-    from .usage_event_list_response import UsageEventListResponse
-    from .usage_fee import UsageFee
-    from .usage_fee_structure import UsageFeeStructure, UsageFeeStructureParam
-    from .usage_filter import UsageFilter, UsageFilterParam
-    from .usage_limit_id import UsageLimitId
-    from .usage_model_enum import UsageModelEnum, UsageModelEnumLiteral
-    from .usage_plan_fee import UsagePlanFee, UsagePlanFeeParam
-    from .usage_pricing import UsagePricing, UsagePricingParam
-    from .usage_pricing_model import UsagePricingModel, UsagePricingModelParam
-    from .usage_pricing_model_dynamic import (
-        UsagePricingModelDynamic,
-        UsagePricingModelDynamicParam,
-    )
-    from .usage_response import UsageResponse
+    from .usage_event_list import UsageEventList
+    from .usage_group import UsageGroup
+    from .usage_report import UsageReport
     from .usage_source import UsageSource, UsageSourceLiteral
-    from .void_event_request import VoidEventRequest, VoidEventRequestParam
-    from .volume_plan_pricing import VolumePlanPricing, VolumePlanPricingParam
-    from .volume_pricing import VolumePricing, VolumePricingParam
+    from .usage_window import UsageWindow
+    from .value_feature import ValueFeature, ValueFeatureParam
+    from .vat_number_status import VatNumberStatus, VatNumberStatusLiteral
+    from .version_add_on import VersionAddOn, VersionAddOnParam
+    from .version_status import VersionStatus, VersionStatusLiteral
+    from .void_event import VoidEvent, VoidEventParam
+    from .volume_agreement_id import VolumeAgreementId
+    from .volume_agreement_ref import VolumeAgreementRef
+    from .volume_model import VolumeModel, VolumeModelParam
     from .wallet import Wallet
+    from .wallet_auto_top_up_cap_reached_event import WalletAutoTopUpCapReachedEvent
+    from .wallet_auto_top_up_consent_changed_event import (
+        WalletAutoTopUpConsentChangedEvent,
+    )
+    from .wallet_auto_top_up_failed_event import WalletAutoTopUpFailedEvent
+    from .wallet_auto_top_up_suspended_event import WalletAutoTopUpSuspendedEvent
     from .wallet_balance_low_event import WalletBalanceLowEvent
     from .wallet_balance_low_event_data import WalletBalanceLowEventData
     from .wallet_check import WalletCheck
@@ -827,856 +1119,1372 @@ if _t.TYPE_CHECKING:
     from .wallet_depleted_event_data import WalletDepletedEventData
     from .wallet_funded_event import WalletFundedEvent
     from .wallet_funded_event_data import WalletFundedEventData
-    from .wallet_list_response import WalletListResponse
+    from .wallet_list import WalletList
     from .wallet_recovered_event import WalletRecoveredEvent
     from .wallet_recovered_event_data import WalletRecoveredEventData
     from .webhook_delivery import WebhookDelivery
     from .webhook_delivery_id import WebhookDeliveryId
-    from .webhook_delivery_list_response import WebhookDeliveryListResponse
-    from .webhook_delivery_status import (
-        WebhookDeliveryStatus,
-        WebhookDeliveryStatusLiteral,
-    )
+    from .webhook_delivery_list import WebhookDeliveryList
     from .webhook_endpoint import WebhookEndpoint
-    from .webhook_endpoint_disabled_reason import (
-        WebhookEndpointDisabledReason,
-        WebhookEndpointDisabledReasonLiteral,
-    )
     from .webhook_endpoint_id import WebhookEndpointId
-    from .webhook_endpoint_list_response import WebhookEndpointListResponse
-    from .webhook_endpoint_secret import WebhookEndpointSecret
+    from .webhook_endpoint_list import WebhookEndpointList
+    from .webhook_event import WebhookEvent
+    from .webhook_event_list import WebhookEventList
     from .webhook_header import WebhookHeader
     from .webhook_header_input import WebhookHeaderInput, WebhookHeaderInputParam
-    from .webhook_out_spend_limit_action import (
-        WebhookOutSpendLimitAction,
-        WebhookOutSpendLimitActionLiteral,
-    )
-    from .webhook_out_spend_limit_set_by import (
-        WebhookOutSpendLimitSetBy,
-        WebhookOutSpendLimitSetByLiteral,
-    )
+    from .webhook_secret import WebhookSecret
+    from .when import When, WhenParam
+    from .when_type import WhenType, WhenTypeLiteral
 
 _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
-    "Actor": "actor",
-    "ActorType": "actor_type",
-    "ActorTypeLiteral": "actor_type",
+    "AcceptFeatureRequest": "accept_feature_request",
+    "AcceptFeatureRequestParam": "accept_feature_request",
+    "AcceptQuote": "accept_quote",
+    "AcceptQuoteParam": "accept_quote",
+    "Acquisition": "acquisition",
+    "AcquisitionParam": "acquisition",
+    "AcquisitionMotion": "acquisition_motion",
+    "AcquisitionMotionLiteral": "acquisition_motion",
+    "Activation": "activation",
+    "ActivationLiteral": "activation",
+    "ActivationCode": "activation_code",
+    "ActorKind": "actor_kind",
+    "ActorKindLiteral": "actor_kind",
     "AddOn": "add_on",
-    "AddOnEvent": "add_on_event",
-    "AddOnEventData": "add_on_event_data",
+    "AddOnChanges": "add_on_changes",
+    "AddOnChangesParam": "add_on_changes",
+    "AddOnEnd": "add_on_end",
+    "AddOnEndInput": "add_on_end_input",
+    "AddOnEndInputParam": "add_on_end_input",
     "AddOnId": "add_on_id",
-    "AddOnListResponse": "add_on_list_response",
+    "AddOnKept": "add_on_kept",
+    "AddOnKeptParam": "add_on_kept",
+    "AddOnList": "add_on_list",
+    "AddOnOverride": "add_on_override",
+    "AddOnOverrideParam": "add_on_override",
+    "AddOnPurchase": "add_on_purchase",
+    "AddOnPurchaseParam": "add_on_purchase",
+    "AddOnRef": "add_on_ref",
+    "AddOnRefParam": "add_on_ref",
+    "AddOnRemoved": "add_on_removed",
+    "AddOnRemovedParam": "add_on_removed",
+    "AddonArchivedEvent": "addon_archived_event",
+    "AddonCreatedEvent": "addon_created_event",
+    "AddonUpdatedEvent": "addon_updated_event",
     "Address": "address",
     "AddressParam": "address",
+    "AdoptionAccount": "adoption_account",
+    "AdoptionAccountList": "adoption_account_list",
+    "AdoptionMilestone": "adoption_milestone",
+    "AfterTrial": "after_trial",
+    "Aggregation": "aggregation",
+    "AggregationLiteral": "aggregation",
     "AlertId": "alert_id",
+    "AlertPeriod": "alert_period",
+    "AlertTriggeredEvent": "alert_triggered_event",
     "AlertTriggeredEventData": "alert_triggered_event_data",
-    "AlertTriggeredWebhookEvent": "alert_triggered_webhook_event",
-    "AllComponentsScope": "all_components_scope",
-    "AllComponentsScopeParam": "all_components_scope",
-    "AmendEventRequest": "amend_event_request",
-    "AmendEventRequestParam": "amend_event_request",
+    "AmendEvent": "amend_event",
+    "AmendEventParam": "amend_event",
+    "AmendSubscription": "amend_subscription",
+    "AmendSubscriptionParam": "amend_subscription",
+    "AmendmentSummary": "amendment_summary",
+    "ApiTokenId": "api_token_id",
+    "AppCount": "app_count",
     "AppCountExplain": "app_count_explain",
-    "AppCountedEffectiveEntitlementValue": "app_counted_effective_entitlement_value",
     "AppliedCoupon": "applied_coupon",
-    "AppliedCouponDetailed": "applied_coupon_detailed",
     "AppliedCouponId": "applied_coupon_id",
+    "AppliedCouponStatus": "applied_coupon_status",
+    "AppliedCouponStatusLiteral": "applied_coupon_status",
+    "AppliesTo": "applies_to",
+    "AppliesToLiteral": "applies_to",
+    "ApplyOffer": "apply_offer",
+    "ApplyOfferParam": "apply_offer",
+    "AtLimit": "at_limit",
+    "AtLimitLiteral": "at_limit",
+    "AtZero": "at_zero",
+    "AtZeroLiteral": "at_zero",
     "AttributedTo": "attributed_to",
     "AttributedToParam": "attributed_to",
-    "AttributedToCustomerVariant": "attributed_to_customer_variant",
-    "AttributedToCustomerVariantParam": "attributed_to_customer_variant",
-    "AttributedToTypeVariant": "attributed_to_type_variant",
-    "AttributedToTypeVariantParam": "attributed_to_type_variant",
+    "AttributionPreview": "attribution_preview",
     "AutoTopUp": "auto_top_up",
-    "AutoTopUpCapReachedEvent": "auto_top_up_cap_reached_event",
     "AutoTopUpCapReachedEventData": "auto_top_up_cap_reached_event_data",
-    "AutoTopUpConsentChangedEvent": "auto_top_up_consent_changed_event",
     "AutoTopUpConsentChangedEventData": "auto_top_up_consent_changed_event_data",
-    "AutoTopUpEvent": "auto_top_up_event",
-    "AutoTopUpEventData": "auto_top_up_event_data",
+    "AutoTopUpFailedEventData": "auto_top_up_failed_event_data",
+    "AutoTopUpInput": "auto_top_up_input",
+    "AutoTopUpInputParam": "auto_top_up_input",
     "AutoTopUpMethod": "auto_top_up_method",
     "AutoTopUpMethodLiteral": "auto_top_up_method",
     "AutoTopUpStatus": "auto_top_up_status",
     "AutoTopUpStatusLiteral": "auto_top_up_status",
-    "AutoTopUpWriteRequest": "auto_top_up_write_request",
-    "AutoTopUpWriteRequestParam": "auto_top_up_write_request",
-    "AvailableParameters": "available_parameters",
-    "BankAccountId": "bank_account_id",
-    "BankTransferPaymentMethodConfig": "bank_transfer_payment_method_config",
-    "BankTransferPaymentMethodConfigParam": "bank_transfer_payment_method_config",
-    "BatchJobChunkId": "batch_job_chunk_id",
-    "BatchJobDetailResponse": "batch_job_detail_response",
-    "BatchJobFailuresResponse": "batch_job_failures_response",
-    "BatchJobId": "batch_job_id",
-    "BatchJobItemFailureResponse": "batch_job_item_failure_response",
-    "BatchJobListResponse": "batch_job_list_response",
-    "BatchJobResponse": "batch_job_response",
-    "BatchJobStatus": "batch_job_status",
-    "BatchJobStatusLiteral": "batch_job_status",
-    "BatchJobType": "batch_job_type",
-    "BatchJobTypeLiteral": "batch_job_type",
+    "AwaitPayment": "await_payment",
+    "AwaitPaymentParam": "await_payment",
+    "BankTransferPayment": "bank_transfer_payment",
+    "BankTransferPaymentParam": "bank_transfer_payment",
     "BillableMetricId": "billable_metric_id",
-    "BillingConfig": "billing_config",
-    "BillingConfigParam": "billing_config",
-    "BillingCycleResetPeriod": "billing_cycle_reset_period",
-    "BillingCycleResetPeriodParam": "billing_cycle_reset_period",
-    "BillingMetricAggregateEnum": "billing_metric_aggregate_enum",
-    "BillingMetricAggregateEnumLiteral": "billing_metric_aggregate_enum",
-    "BillingPeriodEnum": "billing_period_enum",
-    "BillingPeriodEnumLiteral": "billing_period_enum",
-    "BillingType": "billing_type",
-    "BillingTypeLiteral": "billing_type",
-    "BillingTypeEnum": "billing_type_enum",
-    "BillingTypeEnumLiteral": "billing_type_enum",
-    "BooleanConfigValue": "boolean_config_value",
-    "BooleanConfigValueParam": "boolean_config_value",
-    "BooleanEffectiveEntitlementValue": "boolean_effective_entitlement_value",
-    "BooleanEntitlementValue": "boolean_entitlement_value",
-    "BooleanEntitlementValueParam": "boolean_entitlement_value",
-    "BooleanFeatureType": "boolean_feature_type",
-    "BooleanFeatureTypeParam": "boolean_feature_type",
-    "BooleanResolvedEntitlementValue": "boolean_resolved_entitlement_value",
-    "CalendarResetPeriod": "calendar_reset_period",
-    "CalendarResetPeriodParam": "calendar_reset_period",
-    "CalendarUnit": "calendar_unit",
-    "CalendarUnitLiteral": "calendar_unit",
-    "CancelCheckoutSessionResponse": "cancel_checkout_session_response",
-    "CancelSubscriptionRequest": "cancel_subscription_request",
-    "CancelSubscriptionRequestParam": "cancel_subscription_request",
-    "CancelSubscriptionResponse": "cancel_subscription_response",
-    "CapacityFee": "capacity_fee",
-    "CapacityFeeStructure": "capacity_fee_structure",
-    "CapacityFeeStructureParam": "capacity_fee_structure",
-    "CapacityPlanFee": "capacity_plan_fee",
-    "CapacityPlanFeeParam": "capacity_plan_fee",
-    "CapacityPricing": "capacity_pricing",
-    "CapacityPricingParam": "capacity_pricing",
-    "CapacityThreshold": "capacity_threshold",
-    "CapacityThresholdParam": "capacity_threshold",
-    "CheckoutPaymentKeptAsCreditEvent": "checkout_payment_kept_as_credit_event",
+    "BilledFirst": "billed_first",
+    "Billing": "billing",
+    "BillingLiteral": "billing",
+    "BillingCycleReset": "billing_cycle_reset",
+    "BillingCycleResetParam": "billing_cycle_reset",
+    "BooleanFeature": "boolean_feature",
+    "BooleanFeatureParam": "boolean_feature",
+    "Cadence": "cadence",
+    "CadenceLiteral": "cadence",
+    "CalendarReset": "calendar_reset",
+    "CalendarResetParam": "calendar_reset",
+    "Caller": "caller",
+    "CancelQuote": "cancel_quote",
+    "CancelQuoteParam": "cancel_quote",
+    "CancelRollout": "cancel_rollout",
+    "CancelRolloutParam": "cancel_rollout",
+    "CancelSubscription": "cancel_subscription",
+    "CancelSubscriptionParam": "cancel_subscription",
+    "CancelWithoutPaymentMethod": "cancel_without_payment_method",
+    "CancelWithoutPaymentMethodParam": "cancel_without_payment_method",
+    "CancellableAnytime": "cancellable_anytime",
+    "CancellableAnytimeParam": "cancellable_anytime",
+    "CancellableAtTermEnd": "cancellable_at_term_end",
+    "CancellableAtTermEndParam": "cancellable_at_term_end",
+    "CancellableWithFee": "cancellable_with_fee",
+    "CancellableWithFeeParam": "cancellable_with_fee",
+    "Cancellation": "cancellation",
+    "CancellationConfirmed": "cancellation_confirmed",
+    "CancellationReason": "cancellation_reason",
+    "CancellationReasonInput": "cancellation_reason_input",
+    "CancellationReasonInputParam": "cancellation_reason_input",
+    "CancellationReasonRecorded": "cancellation_reason_recorded",
+    "CancellationSession": "cancellation_session",
+    "CardExtra": "card_extra",
+    "CardLevel": "card_level",
+    "CardLevels": "card_levels",
+    "CardPrice": "card_price",
+    "CatalogKey": "catalog_key",
+    "CatalogRefInput": "catalog_ref_input",
+    "CatalogRefInputParam": "catalog_ref_input",
+    "ChangeActor": "change_actor",
+    "ChangeActorParam": "change_actor",
+    "ChangeCheckout": "change_checkout",
+    "ChangeCheckoutInput": "change_checkout_input",
+    "ChangeCheckoutInputParam": "change_checkout_input",
+    "ChangeLevel": "change_level",
+    "ChangeLevelParam": "change_level",
+    "ChangePlan": "change_plan",
+    "ChangePlanParam": "change_plan",
+    "ChangePreview": "change_preview",
+    "ChangeQuantity": "change_quantity",
+    "ChangeQuantityParam": "change_quantity",
+    "ChangeResult": "change_result",
+    "ChangeStatus": "change_status",
+    "ChangeStatusLiteral": "change_status",
+    "Charge": "charge",
+    "ChargeParam": "charge",
+    "ChargeChanges": "charge_changes",
+    "ChargeChangesParam": "charge_changes",
+    "ChargeOrigin": "charge_origin",
+    "ChargeOriginLiteral": "charge_origin",
+    "ChargeOverride": "charge_override",
+    "ChargeOverrideParam": "charge_override",
+    "ChargePrice": "charge_price",
+    "ChargePriceParam": "charge_price",
+    "CheckCoupon": "check_coupon",
+    "CheckCouponParam": "check_coupon",
+    "CheckEntitlement": "check_entitlement",
+    "CheckEntitlementParam": "check_entitlement",
+    "CheckHint": "check_hint",
+    "CheckHintLiteral": "check_hint",
+    "CheckLevel": "check_level",
+    "CheckReason": "check_reason",
+    "CheckReasonLiteral": "check_reason",
+    "CheckReasonType": "check_reason_type",
+    "CheckReasonTypeLiteral": "check_reason_type",
+    "CheckoutAddOn": "checkout_add_on",
+    "CheckoutInvoicing": "checkout_invoicing",
+    "CheckoutKind": "checkout_kind",
+    "CheckoutKindLiteral": "checkout_kind",
     "CheckoutPaymentKeptAsCreditEventData": "checkout_payment_kept_as_credit_event_data",
     "CheckoutSession": "checkout_session",
     "CheckoutSessionId": "checkout_session_id",
-    "CheckoutSessionStatus": "checkout_session_status",
-    "CheckoutSessionStatusLiteral": "checkout_session_status",
-    "CheckoutType": "checkout_type",
-    "CheckoutTypeLiteral": "checkout_type",
-    "ComponentOverride": "component_override",
-    "ComponentOverrideParam": "component_override",
-    "ComponentParameterization": "component_parameterization",
-    "ComponentParameterizationParam": "component_parameterization",
-    "ComponentParameters": "component_parameters",
-    "ComponentParametersParam": "component_parameters",
-    "ComponentsScope": "components_scope",
-    "ComponentsScopeParam": "components_scope",
-    "ConfigEffectiveEntitlementValue": "config_effective_entitlement_value",
-    "ConfigEntitlementValue": "config_entitlement_value",
-    "ConfigEntitlementValueParam": "config_entitlement_value",
-    "ConfigFeatureType": "config_feature_type",
-    "ConfigFeatureTypeParam": "config_feature_type",
-    "ConfigResolvedEntitlementValue": "config_resolved_entitlement_value",
-    "ConfigValue": "config_value",
-    "ConfigValueParam": "config_value",
-    "ConfigValueType": "config_value_type",
-    "ConfigValueTypeLiteral": "config_value_type",
+    "CheckoutSessionList": "checkout_session_list",
+    "CheckoutSessionPaymentKeptAsCreditEvent": "checkout_session_payment_kept_as_credit_event",
+    "CheckoutStatus": "checkout_status",
+    "CheckoutStatusLiteral": "checkout_status",
     "ConnectedAccount": "connected_account",
     "ConnectedAccountId": "connected_account_id",
-    "ConnectedAccountsResponse": "connected_accounts_response",
+    "ConnectedAccountList": "connected_account_list",
     "ConnectionStatus": "connection_status",
     "ConnectionStatusLiteral": "connection_status",
     "ConnectionType": "connection_type",
     "ConnectionTypeLiteral": "connection_type",
+    "ContractCharge": "contract_charge",
+    "ContractChargeType": "contract_charge_type",
+    "ContractChargeTypeLiteral": "contract_charge_type",
+    "ContractValue": "contract_value",
+    "Contribution": "contribution",
+    "ConversionError": "conversion_error",
+    "ConvertWithoutPaymentMethod": "convert_without_payment_method",
+    "ConvertWithoutPaymentMethodParam": "convert_without_payment_method",
+    "CostBucket": "cost_bucket",
+    "CostInput": "cost_input",
+    "CostInputParam": "cost_input",
     "CountryCode": "country_code",
     "Coupon": "coupon",
-    "CouponCreditScope": "coupon_credit_scope",
-    "CouponCreditScopeLiteral": "coupon_credit_scope",
+    "CouponAppliesTo": "coupon_applies_to",
+    "CouponAppliesToParam": "coupon_applies_to",
+    "CouponAppliesToPatch": "coupon_applies_to_patch",
+    "CouponAppliesToPatchParam": "coupon_applies_to_patch",
+    "CouponArchivedEvent": "coupon_archived_event",
+    "CouponCheck": "coupon_check",
+    "CouponCreatedEvent": "coupon_created_event",
     "CouponDiscount": "coupon_discount",
     "CouponDiscountParam": "coupon_discount",
-    "CouponEvent": "coupon_event",
-    "CouponEventData": "coupon_event_data",
-    "CouponFilter": "coupon_filter",
-    "CouponFilterLiteral": "coupon_filter",
+    "CouponEligibility": "coupon_eligibility",
+    "CouponEligibilityParam": "coupon_eligibility",
     "CouponId": "coupon_id",
-    "CouponLineItem": "coupon_line_item",
-    "CouponListResponse": "coupon_list_response",
-    "CreateAddOnRequest": "create_add_on_request",
-    "CreateAddOnRequestParam": "create_add_on_request",
-    "CreateCheckoutSessionRequest": "create_checkout_session_request",
-    "CreateCheckoutSessionRequestParam": "create_checkout_session_request",
-    "CreateCheckoutSessionResponse": "create_checkout_session_response",
-    "CreateConnectedAccountRequest": "create_connected_account_request",
-    "CreateConnectedAccountRequestParam": "create_connected_account_request",
-    "CreateConnectedAccountResponse": "create_connected_account_response",
-    "CreateCouponRequest": "create_coupon_request",
-    "CreateCouponRequestParam": "create_coupon_request",
-    "CreateCreditGrantRequest": "create_credit_grant_request",
-    "CreateCreditGrantRequestParam": "create_credit_grant_request",
-    "CreateEntitlementsRequest": "create_entitlements_request",
-    "CreateEntitlementsRequestParam": "create_entitlements_request",
+    "CouponList": "coupon_list",
+    "CouponPropertyMatch": "coupon_property_match",
+    "CouponPropertyMatchParam": "coupon_property_match",
+    "CouponRef": "coupon_ref",
+    "CouponRefusal": "coupon_refusal",
+    "CouponRefusalCode": "coupon_refusal_code",
+    "CouponRefusalCodeLiteral": "coupon_refusal_code",
+    "CouponRefusalReason": "coupon_refusal_reason",
+    "CouponRefusalReasonLiteral": "coupon_refusal_reason",
+    "CouponStatus": "coupon_status",
+    "CouponStatusLiteral": "coupon_status",
+    "CouponUpdatedEvent": "coupon_updated_event",
+    "CreateAddOn": "create_add_on",
+    "CreateAddOnParam": "create_add_on",
+    "CreateCharges": "create_charges",
+    "CreateChargesParam": "create_charges",
+    "CreateCheckoutSession": "create_checkout_session",
+    "CreateCheckoutSessionParam": "create_checkout_session",
+    "CreateConnectedAccount": "create_connected_account",
+    "CreateConnectedAccountParam": "create_connected_account",
+    "CreateCoupon": "create_coupon",
+    "CreateCouponParam": "create_coupon",
+    "CreateCreditGrant": "create_credit_grant",
+    "CreateCreditGrantParam": "create_credit_grant",
+    "CreateCreditUnit": "create_credit_unit",
+    "CreateCreditUnitParam": "create_credit_unit",
+    "CreateCustomPropertyDefinition": "create_custom_property_definition",
+    "CreateCustomPropertyDefinitionParam": "create_custom_property_definition",
+    "CreateCustomer": "create_customer",
+    "CreateCustomerParam": "create_customer",
+    "CreateEntitlementOverride": "create_entitlement_override",
+    "CreateEntitlementOverrideParam": "create_entitlement_override",
+    "CreateFeature": "create_feature",
+    "CreateFeatureParam": "create_feature",
     "CreateFeatureRequest": "create_feature_request",
     "CreateFeatureRequestParam": "create_feature_request",
-    "CreateMetricRequest": "create_metric_request",
-    "CreateMetricRequestParam": "create_metric_request",
-    "CreateOAuthAppRequest": "create_o_auth_app_request",
-    "CreateOAuthAppRequestParam": "create_o_auth_app_request",
-    "CreateOnboardingLinkRequest": "create_onboarding_link_request",
-    "CreateOnboardingLinkRequestParam": "create_onboarding_link_request",
-    "CreatePlanRequest": "create_plan_request",
-    "CreatePlanRequestParam": "create_plan_request",
-    "CreateProductRequest": "create_product_request",
-    "CreateProductRequestParam": "create_product_request",
+    "CreateFeatureRequestItem": "create_feature_request_item",
+    "CreateFeatureRequestItemParam": "create_feature_request_item",
+    "CreateInvoice": "create_invoice",
+    "CreateInvoiceParam": "create_invoice",
+    "CreateLicense": "create_license",
+    "CreateLicenseParam": "create_license",
+    "CreateManagedQuantity": "create_managed_quantity",
+    "CreateManagedQuantityParam": "create_managed_quantity",
+    "CreateMetric": "create_metric",
+    "CreateMetricParam": "create_metric",
+    "CreateOAuthApp": "create_o_auth_app",
+    "CreateOAuthAppParam": "create_o_auth_app",
+    "CreateOffer": "create_offer",
+    "CreateOfferParam": "create_offer",
+    "CreateOnboardingLink": "create_onboarding_link",
+    "CreateOnboardingLinkParam": "create_onboarding_link",
+    "CreatePhase": "create_phase",
+    "CreatePhaseParam": "create_phase",
+    "CreatePlan": "create_plan",
+    "CreatePlanParam": "create_plan",
+    "CreatePortalToken": "create_portal_token",
+    "CreatePortalTokenParam": "create_portal_token",
+    "CreateProduct": "create_product",
+    "CreateProductParam": "create_product",
+    "CreateProductFamily": "create_product_family",
+    "CreateProductFamilyParam": "create_product_family",
+    "CreateQuote": "create_quote",
+    "CreateQuoteParam": "create_quote",
+    "CreateRateCard": "create_rate_card",
+    "CreateRateCardParam": "create_rate_card",
+    "CreateResourceType": "create_resource_type",
+    "CreateResourceTypeParam": "create_resource_type",
+    "CreateRetentionOffer": "create_retention_offer",
+    "CreateRetentionOfferParam": "create_retention_offer",
+    "CreateRetentionReason": "create_retention_reason",
+    "CreateRetentionReasonParam": "create_retention_reason",
+    "CreateRollout": "create_rollout",
+    "CreateRolloutParam": "create_rollout",
+    "CreateSpendLimit": "create_spend_limit",
+    "CreateSpendLimitParam": "create_spend_limit",
+    "CreateSubscription": "create_subscription",
+    "CreateSubscriptionParam": "create_subscription",
     "CreateSubscriptionAddOn": "create_subscription_add_on",
     "CreateSubscriptionAddOnParam": "create_subscription_add_on",
-    "CreateSubscriptionComponents": "create_subscription_components",
-    "CreateSubscriptionComponentsParam": "create_subscription_components",
-    "CreateTopUpRequest": "create_top_up_request",
-    "CreateTopUpRequestParam": "create_top_up_request",
-    "CreateWebhookEndpointRequest": "create_webhook_endpoint_request",
-    "CreateWebhookEndpointRequestParam": "create_webhook_endpoint_request",
+    "CreateTopUp": "create_top_up",
+    "CreateTopUpParam": "create_top_up",
+    "CreateWebhookEndpoint": "create_webhook_endpoint",
+    "CreateWebhookEndpointParam": "create_webhook_endpoint",
+    "CreatedConnectedAccount": "created_connected_account",
+    "CreatedOAuthApp": "created_o_auth_app",
     "CreatedWebhookEndpoint": "created_webhook_endpoint",
-    "CreditAppliesTo": "credit_applies_to",
-    "CreditAppliesToLiteral": "credit_applies_to",
-    "CreditBalanceEffectiveEntitlementValue": "credit_balance_effective_entitlement_value",
     "CreditBalanceExplain": "credit_balance_explain",
-    "CreditCap": "credit_cap",
-    "CreditCapParam": "credit_cap",
-    "CreditCaps": "credit_caps",
-    "CreditCapsParam": "credit_caps",
-    "CreditCost": "credit_cost",
-    "CreditCostRequest": "credit_cost_request",
-    "CreditCostRequestParam": "credit_cost_request",
     "CreditDiscount": "credit_discount",
     "CreditDiscountParam": "credit_discount",
-    "CreditExhaustedRule": "credit_exhausted_rule",
-    "CreditExhaustedRuleParam": "credit_exhausted_rule",
-    "CreditExhaustedRuleInvoice": "credit_exhausted_rule_invoice",
-    "CreditExhaustedRuleInvoiceParam": "credit_exhausted_rule_invoice",
-    "CreditExhaustedRulePause": "credit_exhausted_rule_pause",
-    "CreditExhaustedRulePauseParam": "credit_exhausted_rule_pause",
-    "CreditExpiryUnit": "credit_expiry_unit",
-    "CreditExpiryUnitLiteral": "credit_expiry_unit",
-    "CreditFee": "credit_fee",
-    "CreditFeeStructure": "credit_fee_structure",
-    "CreditFeeStructureParam": "credit_fee_structure",
     "CreditGrant": "credit_grant",
+    "CreditGrantParam": "credit_grant",
     "CreditGrantExpiredEvent": "credit_grant_expired_event",
     "CreditGrantExpiredEventData": "credit_grant_expired_event_data",
     "CreditGrantId": "credit_grant_id",
-    "CreditGrantKind": "credit_grant_kind",
-    "CreditGrantKindLiteral": "credit_grant_kind",
-    "CreditGrantLapseReason": "credit_grant_lapse_reason",
-    "CreditGrantLapseReasonLiteral": "credit_grant_lapse_reason",
-    "CreditGrantListResponse": "credit_grant_list_response",
-    "CreditGrantSource": "credit_grant_source",
-    "CreditGrantSourceLiteral": "credit_grant_source",
-    "CreditGrantStatus": "credit_grant_status",
-    "CreditGrantStatusLiteral": "credit_grant_status",
-    "CreditGrantType": "credit_grant_type",
-    "CreditGrantTypeLiteral": "credit_grant_type",
     "CreditGrantUpdatedEvent": "credit_grant_updated_event",
     "CreditGrantUpdatedEventData": "credit_grant_updated_event_data",
     "CreditNote": "credit_note",
-    "CreditNoteCustomPropertiesRequest": "credit_note_custom_properties_request",
-    "CreditNoteCustomPropertiesRequestParam": "credit_note_custom_properties_request",
-    "CreditNoteEvent": "credit_note_event",
-    "CreditNoteEventData": "credit_note_event_data",
+    "CreditNoteCreatedEvent": "credit_note_created_event",
+    "CreditNoteFinalizedEvent": "credit_note_finalized_event",
     "CreditNoteId": "credit_note_id",
-    "CreditNoteListResponse": "credit_note_list_response",
+    "CreditNoteList": "credit_note_list",
+    "CreditNoteOrigin": "credit_note_origin",
+    "CreditNoteOriginLiteral": "credit_note_origin",
+    "CreditNoteRef": "credit_note_ref",
     "CreditNoteStatus": "credit_note_status",
     "CreditNoteStatusLiteral": "credit_note_status",
-    "CreditPackExpiry": "credit_pack_expiry",
-    "CreditPackExpiryParam": "credit_pack_expiry",
-    "CreditPackRollover": "credit_pack_rollover",
-    "CreditPackRolloverParam": "credit_pack_rollover",
-    "CreditPackUnit": "credit_pack_unit",
-    "CreditPlanFee": "credit_plan_fee",
-    "CreditPlanFeeParam": "credit_plan_fee",
-    "CreditType": "credit_type",
-    "CreditTypeLiteral": "credit_type",
+    "CreditNoteType": "credit_note_type",
+    "CreditNoteTypeLiteral": "credit_note_type",
+    "CreditNoteVoidedEvent": "credit_note_voided_event",
+    "CreditOveragePrice": "credit_overage_price",
+    "CreditOveragePriceParam": "credit_overage_price",
+    "CreditRule": "credit_rule",
+    "CreditRuleParam": "credit_rule",
+    "CreditScope": "credit_scope",
+    "CreditScopeLiteral": "credit_scope",
     "CreditUnit": "credit_unit",
-    "CreditUnitCreateRequest": "credit_unit_create_request",
-    "CreditUnitCreateRequestParam": "credit_unit_create_request",
-    "CreditUnitListResponse": "credit_unit_list_response",
-    "CreditUnitPrice": "credit_unit_price",
-    "CreditUnitPriceListResponse": "credit_unit_price_list_response",
-    "CreditUnitPriceSetRequest": "credit_unit_price_set_request",
-    "CreditUnitPriceSetRequestParam": "credit_unit_price_set_request",
-    "CreditUnitUpdateRequest": "credit_unit_update_request",
-    "CreditUnitUpdateRequestParam": "credit_unit_update_request",
-    "Currency": "currency",
-    "CurrencyLiteral": "currency",
+    "CreditUnitId": "credit_unit_id",
+    "CreditUnitList": "credit_unit_list",
+    "CreditUnitRef": "credit_unit_ref",
+    "CreditedLine": "credited_line",
+    "CreditedLineParam": "credited_line",
+    "CreditedSubLine": "credited_sub_line",
+    "CreditedSubLineParam": "credited_sub_line",
+    "CreditsLocked": "credits_locked",
+    "CreditsLockedLiteral": "credits_locked",
+    "CurrentPeriod": "current_period",
+    "CustomMinimum": "custom_minimum",
+    "CustomMinimumParam": "custom_minimum",
+    "CustomPropertyConfig": "custom_property_config",
+    "CustomPropertyConfigParam": "custom_property_config",
     "CustomPropertyDefinition": "custom_property_definition",
-    "CustomPropertyDefinitionCreateRequest": "custom_property_definition_create_request",
-    "CustomPropertyDefinitionCreateRequestParam": "custom_property_definition_create_request",
     "CustomPropertyDefinitionId": "custom_property_definition_id",
-    "CustomPropertyDefinitionListResponse": "custom_property_definition_list_response",
-    "CustomPropertyDefinitionUpdateRequest": "custom_property_definition_update_request",
-    "CustomPropertyDefinitionUpdateRequestParam": "custom_property_definition_update_request",
-    "CustomPropertyEntityType": "custom_property_entity_type",
-    "CustomPropertyEntityTypeLiteral": "custom_property_entity_type",
+    "CustomPropertyDefinitionList": "custom_property_definition_list",
+    "CustomPropertyEntity": "custom_property_entity",
+    "CustomPropertyEntityLiteral": "custom_property_entity",
+    "CustomPropertyOption": "custom_property_option",
+    "CustomPropertyOptionParam": "custom_property_option",
     "CustomPropertyType": "custom_property_type",
     "CustomPropertyTypeLiteral": "custom_property_type",
     "CustomTaxRate": "custom_tax_rate",
     "CustomTaxRateParam": "custom_tax_rate",
+    "CustomTrial": "custom_trial",
+    "CustomTrialParam": "custom_trial",
     "Customer": "customer",
-    "CustomerCreateRequest": "customer_create_request",
-    "CustomerCreateRequestParam": "customer_create_request",
-    "CustomerDetails": "customer_details",
-    "CustomerEvent": "customer_event",
-    "CustomerEventData": "customer_event_data",
+    "CustomerActions": "customer_actions",
+    "CustomerActionsParam": "customer_actions",
+    "CustomerAdoption": "customer_adoption",
+    "CustomerAttribution": "customer_attribution",
+    "CustomerAttributionParam": "customer_attribution",
+    "CustomerCreatedEvent": "customer_created_event",
+    "CustomerCreditGrant": "customer_credit_grant",
+    "CustomerCreditGrantList": "customer_credit_grant_list",
+    "CustomerEntitlement": "customer_entitlement",
+    "CustomerEntitlementRead": "customer_entitlement_read",
     "CustomerId": "customer_id",
-    "CustomerListResponse": "customer_list_response",
-    "CustomerPatchRequest": "customer_patch_request",
-    "CustomerPatchRequestParam": "customer_patch_request",
+    "CustomerInvoicing": "customer_invoicing",
+    "CustomerInvoicingInput": "customer_invoicing_input",
+    "CustomerInvoicingInputParam": "customer_invoicing_input",
+    "CustomerKind": "customer_kind",
+    "CustomerKindLiteral": "customer_kind",
+    "CustomerList": "customer_list",
     "CustomerPaymentMethodId": "customer_payment_method_id",
-    "CustomerPortalScope": "customer_portal_scope",
-    "CustomerPortalScopeLiteral": "customer_portal_scope",
-    "CustomerPortalTokenRequest": "customer_portal_token_request",
-    "CustomerPortalTokenRequestParam": "customer_portal_token_request",
-    "CustomerPortalTokenResponse": "customer_portal_token_response",
+    "CustomerRef": "customer_ref",
+    "CustomerSignalEscalatedEvent": "customer_signal_escalated_event",
     "CustomerSignalEventData": "customer_signal_event_data",
-    "CustomerSignalWebhookEvent": "customer_signal_webhook_event",
-    "CustomerType": "customer_type",
-    "CustomerTypeLiteral": "customer_type",
-    "CustomerUpdateRequest": "customer_update_request",
-    "CustomerUpdateRequestParam": "customer_update_request",
+    "CustomerSignalRaisedEvent": "customer_signal_raised_event",
+    "CustomerSignalResolvedEvent": "customer_signal_resolved_event",
+    "CustomerSignalSummary": "customer_signal_summary",
+    "CustomerTax": "customer_tax",
+    "CustomerTaxInput": "customer_tax_input",
+    "CustomerTaxInputParam": "customer_tax_input",
+    "CustomerUpdatedEvent": "customer_updated_event",
+    "DatedAddOn": "dated_add_on",
+    "DatedDiscount": "dated_discount",
+    "Dates": "dates",
+    "DaysDuration": "days_duration",
+    "DaysDurationParam": "days_duration",
     "DecidingCandidate": "deciding_candidate",
-    "DeclineKind": "decline_kind",
-    "DeclineKindLiteral": "decline_kind",
+    "DeclineFeatureRequest": "decline_feature_request",
+    "DeclineFeatureRequestParam": "decline_feature_request",
+    "DefaultReach": "default_reach",
+    "DefaultReachLiteral": "default_reach",
+    "DeletedInvoice": "deleted_invoice",
+    "DeliveryStatus": "delivery_status",
+    "DeliveryStatusLiteral": "delivery_status",
+    "Denomination": "denomination",
+    "DenominationLiteral": "denomination",
+    "DenominationInput": "denomination_input",
+    "DenominationInputLiteral": "denomination_input",
     "DimensionRate": "dimension_rate",
     "DimensionRateParam": "dimension_rate",
-    "DimensionRatesPlanPricing": "dimension_rates_plan_pricing",
-    "DimensionRatesPlanPricingParam": "dimension_rates_plan_pricing",
+    "DimensionRatesModel": "dimension_rates_model",
+    "DimensionRatesModelParam": "dimension_rates_model",
+    "Direction": "direction",
+    "DirectionLiteral": "direction",
+    "DisabledReason": "disabled_reason",
+    "DisabledReasonLiteral": "disabled_reason",
     "DiscardReason": "discard_reason",
     "DiscardReasonLiteral": "discard_reason",
-    "DoubleSegmentationMatrix": "double_segmentation_matrix",
-    "DoubleSegmentationMatrixParam": "double_segmentation_matrix",
-    "EInvoicingFinding": "e_invoicing_finding",
+    "DiscountValue": "discount_value",
+    "DiscountValueParam": "discount_value",
+    "Document": "document",
+    "DocumentCoupon": "document_coupon",
+    "DocumentCustomer": "document_customer",
+    "DocumentFiles": "document_files",
+    "DocumentLine": "document_line",
+    "DocumentTax": "document_tax",
+    "DocumentType": "document_type",
+    "DocumentTypeLiteral": "document_type",
+    "DuplicateQuote": "duplicate_quote",
+    "DuplicateQuoteParam": "duplicate_quote",
+    "Duration": "duration",
+    "DurationInput": "duration_input",
+    "DurationInputParam": "duration_input",
+    "DynamicModel": "dynamic_model",
+    "DynamicModelParam": "dynamic_model",
     "EInvoicingStatus": "e_invoicing_status",
     "EInvoicingStatusLiteral": "e_invoicing_status",
-    "EffectiveEntitlement": "effective_entitlement",
-    "EffectiveEntitlementListResponse": "effective_entitlement_list_response",
-    "EffectiveEntitlementValue": "effective_entitlement_value",
+    "EarlyTermination": "early_termination",
+    "Edition": "edition",
+    "EditionLiteral": "edition",
     "ElectronicAddress": "electronic_address",
     "ElectronicAddressParam": "electronic_address",
+    "EndTermEarly": "end_term_early",
+    "EndTermEarlyParam": "end_term_early",
     "Entitlement": "entitlement",
+    "EntitlementAlertEventData": "entitlement_alert_event_data",
     "EntitlementCheck": "entitlement_check",
-    "EntitlementCheckFeature": "entitlement_check_feature",
-    "EntitlementCheckLimit": "entitlement_check_limit",
-    "EntitlementCheckLimitBehavior": "entitlement_check_limit_behavior",
-    "EntitlementCheckLimitBehaviorLiteral": "entitlement_check_limit_behavior",
-    "EntitlementCheckPeriod": "entitlement_check_period",
-    "EntitlementCheckReason": "entitlement_check_reason",
-    "EntitlementCheckReasonLiteral": "entitlement_check_reason",
-    "EntitlementCheckReasonType": "entitlement_check_reason_type",
-    "EntitlementCheckReasonTypeLiteral": "entitlement_check_reason_type",
-    "EntitlementCondition": "entitlement_condition",
-    "EntitlementContribution": "entitlement_contribution",
     "EntitlementEffect": "entitlement_effect",
     "EntitlementEffectLiteral": "entitlement_effect",
+    "EntitlementHistory": "entitlement_history",
     "EntitlementId": "entitlement_id",
+    "EntitlementInput": "entitlement_input",
+    "EntitlementInputParam": "entitlement_input",
     "EntitlementLevel": "entitlement_level",
-    "EntitlementLevelLiteral": "entitlement_level",
-    "EntitlementLevelState": "entitlement_level_state",
-    "EntitlementListResponse": "entitlement_list_response",
-    "EntitlementOverageBehavior": "entitlement_overage_behavior",
-    "EntitlementOverageBehaviorLiteral": "entitlement_overage_behavior",
-    "EntitlementProductRef": "entitlement_product_ref",
+    "EntitlementLimitReachedEvent": "entitlement_limit_reached_event",
+    "EntitlementOverrideEndedEvent": "entitlement_override_ended_event",
+    "EntitlementOverrideEndingSoonEvent": "entitlement_override_ending_soon_event",
+    "EntitlementOverrideList": "entitlement_override_list",
+    "EntitlementOwner": "entitlement_owner",
+    "EntitlementOwnerParam": "entitlement_owner",
     "EntitlementSnapshot": "entitlement_snapshot",
-    "EntitlementSpecRequest": "entitlement_spec_request",
-    "EntitlementSpecRequestParam": "entitlement_spec_request",
     "EntitlementTier": "entitlement_tier",
     "EntitlementTierLiteral": "entitlement_tier",
+    "EntitlementUsageThresholdReachedEvent": "entitlement_usage_threshold_reached_event",
     "EntitlementValue": "entitlement_value",
     "EntitlementValueParam": "entitlement_value",
-    "ErrorCode": "error_code",
-    "ErrorCodeLiteral": "error_code",
-    "Event": "event",
-    "EventParam": "event",
-    "EventChangeResponse": "event_change_response",
+    "EntityActivityId": "entity_activity_id",
+    "EstimateUsage": "estimate_usage",
+    "EstimateUsageParam": "estimate_usage",
+    "EventActor": "event_actor",
+    "EventActorType": "event_actor_type",
+    "EventActorTypeLiteral": "event_actor_type",
+    "EventChange": "event_change",
+    "EventCost": "event_cost",
     "EventId": "event_id",
+    "EventPropertyValue": "event_property_value",
     "EventType": "event_type",
     "EventTypeLiteral": "event_type",
-    "ExistingPriceRef": "existing_price_ref",
-    "ExistingPriceRefParam": "existing_price_ref",
-    "ExistingProductRef": "existing_product_ref",
-    "ExistingProductRefParam": "existing_product_ref",
-    "ExternalPaymentMethodConfig": "external_payment_method_config",
-    "ExternalPaymentMethodConfigParam": "external_payment_method_config",
-    "ExtraComponent": "extra_component",
-    "ExtraComponentParam": "extra_component",
-    "ExtraRecurringBillingTypeEnum": "extra_recurring_billing_type_enum",
-    "ExtraRecurringBillingTypeEnumLiteral": "extra_recurring_billing_type_enum",
-    "ExtraRecurringFeeStructure": "extra_recurring_fee_structure",
-    "ExtraRecurringFeeStructureParam": "extra_recurring_fee_structure",
-    "ExtraRecurringPlanFee": "extra_recurring_plan_fee",
-    "ExtraRecurringPlanFeeParam": "extra_recurring_plan_fee",
-    "ExtraRecurringPricing": "extra_recurring_pricing",
-    "ExtraRecurringPricingParam": "extra_recurring_pricing",
+    "Expiry": "expiry",
+    "ExpiryParam": "expiry",
+    "ExpiryUnit": "expiry_unit",
+    "ExpiryUnitLiteral": "expiry_unit",
+    "ExtendTrial": "extend_trial",
+    "ExtendTrialParam": "extend_trial",
+    "ExternalPayment": "external_payment",
+    "ExternalPaymentParam": "external_payment",
+    "ExtraKind": "extra_kind",
+    "ExtraKindLiteral": "extra_kind",
     "Feature": "feature",
     "FeatureId": "feature_id",
     "FeatureKind": "feature_kind",
     "FeatureKindLiteral": "feature_kind",
-    "FeatureLimitSpec": "feature_limit_spec",
-    "FeatureLimitSpecParam": "feature_limit_spec",
-    "FeatureListResponse": "feature_list_response",
-    "FeaturePolicy": "feature_policy",
-    "FeaturePolicyParam": "feature_policy",
+    "FeatureList": "feature_list",
     "FeatureRef": "feature_ref",
-    "FeatureScope": "feature_scope",
-    "FeatureScopeLiteral": "feature_scope",
+    "FeatureRefParam": "feature_ref",
+    "FeatureRequest": "feature_request",
+    "FeatureRequestCreatedEvent": "feature_request_created_event",
+    "FeatureRequestGrantInput": "feature_request_grant_input",
+    "FeatureRequestGrantInputParam": "feature_request_grant_input",
+    "FeatureRequestItem": "feature_request_item",
+    "FeatureRequestList": "feature_request_list",
+    "FeatureRequestResolvedEvent": "feature_request_resolved_event",
+    "FeatureRequestSource": "feature_request_source",
+    "FeatureRequestSourceLiteral": "feature_request_source",
+    "FeatureRequestStatus": "feature_request_status",
+    "FeatureRequestStatusLiteral": "feature_request_status",
     "FeatureStatus": "feature_status",
     "FeatureStatusLiteral": "feature_status",
     "FeatureType": "feature_type",
     "FeatureTypeParam": "feature_type",
-    "FeatureValueSpec": "feature_value_spec",
-    "FeatureValueSpecParam": "feature_value_spec",
     "FeatureValueType": "feature_value_type",
     "FeatureValueTypeLiteral": "feature_value_type",
-    "Fee": "fee",
-    "FeeParam": "fee",
-    "FeeCreditUnit": "fee_credit_unit",
+    "FieldError": "field_error",
+    "FieldErrorCode": "field_error_code",
+    "FieldErrorCodeLiteral": "field_error_code",
+    "Filter": "filter",
+    "FilterParam": "filter",
+    "FilterOp": "filter_op",
+    "FilterOpLiteral": "filter_op",
+    "FirstChargeEstimate": "first_charge_estimate",
     "FixedDiscount": "fixed_discount",
     "FixedDiscountParam": "fixed_discount",
-    "FixedWindowResetPeriod": "fixed_window_reset_period",
-    "FixedWindowResetPeriodParam": "fixed_window_reset_period",
-    "GetCheckoutSessionResponse": "get_checkout_session_response",
-    "GroupedUsage": "grouped_usage",
-    "IngestEventsRequest": "ingest_events_request",
-    "IngestEventsRequestParam": "ingest_events_request",
-    "IngestEventsResponse": "ingest_events_response",
-    "IngestFailure": "ingest_failure",
-    "IntrospectionRequest": "introspection_request",
-    "IntrospectionRequestParam": "introspection_request",
+    "FixedQuantity": "fixed_quantity",
+    "FixedQuantityParam": "fixed_quantity",
+    "FixedTerminationFee": "fixed_termination_fee",
+    "FixedTerminationFeeParam": "fixed_termination_fee",
+    "FixedWindowReset": "fixed_window_reset",
+    "FixedWindowResetParam": "fixed_window_reset",
+    "FlatModel": "flat_model",
+    "FlatModelParam": "flat_model",
+    "ForeverDuration": "forever_duration",
+    "ForeverDurationParam": "forever_duration",
+    "GetPlanVersion": "get_plan_version",
+    "GetPlanVersionLiteral": "get_plan_version",
+    "GraduatedModel": "graduated_model",
+    "GraduatedModelParam": "graduated_model",
+    "GrantDates": "grant_dates",
+    "GrantKind": "grant_kind",
+    "GrantKindLiteral": "grant_kind",
+    "GrantLapseReason": "grant_lapse_reason",
+    "GrantLapseReasonLiteral": "grant_lapse_reason",
+    "GrantSource": "grant_source",
+    "GrantSourceLiteral": "grant_source",
+    "GrantStatus": "grant_status",
+    "GrantStatusLiteral": "grant_status",
+    "GrantType": "grant_type",
+    "GrantTypeLiteral": "grant_type",
+    "GrantedCreditAmount": "granted_credit_amount",
+    "GrantedCreditAmountParam": "granted_credit_amount",
+    "GrantedCredits": "granted_credits",
+    "GrantedCreditsParam": "granted_credits",
+    "Granularity": "granularity",
+    "GranularityLiteral": "granularity",
+    "IncludedBy": "included_by",
+    "IncludedByLiteral": "included_by",
+    "IngestEvent": "ingest_event",
+    "IngestEventParam": "ingest_event",
+    "IngestEvents": "ingest_events",
+    "IngestEventsParam": "ingest_events",
+    "IngestEventsResult": "ingest_events_result",
+    "IngestRejection": "ingest_rejection",
+    "IngestSegmentEventsCustomer": "ingest_segment_events_customer",
+    "IngestSegmentEventsCustomerLiteral": "ingest_segment_events_customer",
+    "Invitation": "invitation",
     "Invoice": "invoice",
-    "InvoiceCustomPropertiesRequest": "invoice_custom_properties_request",
-    "InvoiceCustomPropertiesRequestParam": "invoice_custom_properties_request",
-    "InvoiceDocumentsEvent": "invoice_documents_event",
-    "InvoiceDocumentsEventData": "invoice_documents_event_data",
-    "InvoiceEvent": "invoice_event",
-    "InvoiceEventData": "invoice_event_data",
+    "InvoiceAccountingPdfGeneratedEvent": "invoice_accounting_pdf_generated_event",
+    "InvoiceClosedEvent": "invoice_closed_event",
+    "InvoiceConsolidatedEvent": "invoice_consolidated_event",
+    "InvoiceCreatedEvent": "invoice_created_event",
+    "InvoiceDeletedEvent": "invoice_deleted_event",
+    "InvoiceFinalizedEvent": "invoice_finalized_event",
     "InvoiceId": "invoice_id",
-    "InvoiceLineCreditUnit": "invoice_line_credit_unit",
-    "InvoiceLineItem": "invoice_line_item",
-    "InvoiceLineUsageBreakdown": "invoice_line_usage_breakdown",
-    "InvoiceLineUsageBreakdownItem": "invoice_line_usage_breakdown_item",
-    "InvoiceListResponse": "invoice_list_response",
-    "InvoicePaymentStatus": "invoice_payment_status",
-    "InvoicePaymentStatusLiteral": "invoice_payment_status",
+    "InvoiceLineInput": "invoice_line_input",
+    "InvoiceLineInputParam": "invoice_line_input",
+    "InvoiceList": "invoice_list",
+    "InvoicePaidEvent": "invoice_paid_event",
+    "InvoicePayment": "invoice_payment",
+    "InvoicePaymentLink": "invoice_payment_link",
+    "InvoiceRef": "invoice_ref",
     "InvoiceStatus": "invoice_status",
     "InvoiceStatusLiteral": "invoice_status",
     "InvoiceType": "invoice_type",
     "InvoiceTypeLiteral": "invoice_type",
+    "InvoiceVoidedEvent": "invoice_voided_event",
+    "InvoicesDuration": "invoices_duration",
+    "Invoicing": "invoicing",
+    "InvoicingEntity": "invoicing_entity",
     "InvoicingEntityId": "invoicing_entity_id",
-    "IssueLicenseRequest": "issue_license_request",
-    "IssueLicenseRequestParam": "issue_license_request",
-    "IssueLicenseResponse": "issue_license_response",
-    "IssueOfflineLicenseRequest": "issue_offline_license_request",
-    "IssueOfflineLicenseRequestParam": "issue_offline_license_request",
-    "JsonConfigValue": "json_config_value",
-    "JsonConfigValueParam": "json_config_value",
+    "InvoicingEntityList": "invoicing_entity_list",
+    "InvoicingInput": "invoicing_input",
+    "InvoicingInputParam": "invoicing_input",
+    "InvoicingPatch": "invoicing_patch",
+    "InvoicingPatchParam": "invoicing_patch",
+    "IssueCreditNote": "issue_credit_note",
+    "IssueCreditNoteParam": "issue_credit_note",
+    "IssuedLicenseResponse": "issued_license_response",
+    "IssuedStatus": "issued_status",
+    "IssuedStatusLiteral": "issued_status",
+    "JsonValue": "json_value",
+    "JsonValueParam": "json_value",
+    "LastSet": "last_set",
     "LedgerEntry": "ledger_entry",
     "LedgerEntryId": "ledger_entry_id",
+    "LedgerEntryList": "ledger_entry_list",
     "LedgerEntryType": "ledger_entry_type",
     "LedgerEntryTypeLiteral": "ledger_entry_type",
-    "LedgerListResponse": "ledger_list_response",
+    "LegacyModel": "legacy_model",
+    "LegacyModelParam": "legacy_model",
+    "Level": "level",
+    "LevelParam": "level",
     "LevelExplain": "level_explain",
+    "LevelKind": "level_kind",
+    "LevelKindLiteral": "level_kind",
+    "LevelResource": "level_resource",
+    "LevelsModel": "levels_model",
+    "LevelsModelParam": "levels_model",
+    "LevelsMore": "levels_more",
     "License": "license",
-    "LicenseActivationCode": "license_activation_code",
+    "LicenseCondition": "license_condition",
+    "LicenseConditionLiteral": "license_condition",
+    "LicenseDelivery": "license_delivery",
+    "LicenseDeliveryLiteral": "license_delivery",
     "LicenseId": "license_id",
-    "LicenseListResponse": "license_list_response",
-    "LicenseSigningKey": "license_signing_key",
-    "LicenseSigningKeyStatus": "license_signing_key_status",
-    "LicenseSigningKeyStatusLiteral": "license_signing_key_status",
-    "LicenseSigningKeysResponse": "license_signing_keys_response",
+    "LicenseList": "license_list",
     "LicenseStatus": "license_status",
     "LicenseStatusLiteral": "license_status",
     "LicensingEndpoints": "licensing_endpoints",
     "LimitCountedBy": "limit_counted_by",
     "LimitCountedByLiteral": "limit_counted_by",
-    "LinkedSegmentationMatrix": "linked_segmentation_matrix",
-    "LinkedSegmentationMatrixParam": "linked_segmentation_matrix",
-    "ListCheckoutSessionsResponse": "list_checkout_sessions_response",
-    "ListCustomerUsageCostsGranularity": "list_customer_usage_costs_granularity",
-    "ListCustomerUsageCostsGranularityLiteral": "list_customer_usage_costs_granularity",
-    "ListSubscriptionUsageCostsGranularity": "list_subscription_usage_costs_granularity",
-    "ListSubscriptionUsageCostsGranularityLiteral": "list_subscription_usage_costs_granularity",
-    "MatrixDimension": "matrix_dimension",
-    "MatrixDimensionParam": "matrix_dimension",
-    "MatrixPlanPricing": "matrix_plan_pricing",
-    "MatrixPlanPricingParam": "matrix_plan_pricing",
-    "MatrixPricing": "matrix_pricing",
-    "MatrixPricingParam": "matrix_pricing",
-    "MatrixRow": "matrix_row",
-    "MatrixRowParam": "matrix_row",
-    "MeteredEffectiveEntitlementValue": "metered_effective_entitlement_value",
-    "MeteredEntitlementSpec": "metered_entitlement_spec",
-    "MeteredEntitlementUsage": "metered_entitlement_usage",
-    "MeteredEntitlementValue": "metered_entitlement_value",
-    "MeteredEntitlementValueParam": "metered_entitlement_value",
-    "MeteredFeatureType": "metered_feature_type",
-    "MeteredFeatureTypeParam": "metered_feature_type",
-    "MeteredResolvedEntitlementValue": "metered_resolved_entitlement_value",
+    "LimitFeature": "limit_feature",
+    "LimitFeatureParam": "limit_feature",
+    "LimitValue": "limit_value",
+    "LimitValueParam": "limit_value",
+    "LineBilling": "line_billing",
+    "LineBillingLiteral": "line_billing",
+    "LineCredits": "line_credits",
+    "LineKind": "line_kind",
+    "LineKindLiteral": "line_kind",
+    "Listing": "listing",
+    "ListingPatch": "listing_patch",
+    "ListingPatchParam": "listing_patch",
+    "ManagedQuantity": "managed_quantity",
+    "ManagedQuantityId": "managed_quantity_id",
+    "ManagedQuantityList": "managed_quantity_list",
+    "ManagedQuantityRef": "managed_quantity_ref",
+    "ManagedQuantityRefParam": "managed_quantity_ref",
+    "MarkPaid": "mark_paid",
+    "MarkPaidParam": "mark_paid",
+    "MeInstance": "me_instance",
+    "MeKey": "me_key",
+    "MeKeyKind": "me_key_kind",
+    "MeKeyKindLiteral": "me_key_kind",
+    "MeLicense": "me_license",
+    "MeOrganization": "me_organization",
+    "MeTenant": "me_tenant",
+    "MeteredQuantity": "metered_quantity",
+    "MeteredQuantityParam": "metered_quantity",
     "Metric": "metric",
-    "MetricDimension": "metric_dimension",
-    "MetricDimensionParam": "metric_dimension",
-    "MetricEvent": "metric_event",
-    "MetricEventData": "metric_event_data",
-    "MetricFilter": "metric_filter",
-    "MetricFilterParam": "metric_filter",
-    "MetricFilterOperator": "metric_filter_operator",
-    "MetricFilterOperatorLiteral": "metric_filter_operator",
-    "MetricListResponse": "metric_list_response",
-    "MetricSegmentationMatrix": "metric_segmentation_matrix",
-    "MetricSummary": "metric_summary",
+    "MetricArchivedEvent": "metric_archived_event",
+    "MetricCreatedEvent": "metric_created_event",
+    "MetricFeeEstimate": "metric_fee_estimate",
+    "MetricList": "metric_list",
+    "MetricRef": "metric_ref",
+    "MetricUpdatedEvent": "metric_updated_event",
     "MetricUsage": "metric_usage",
-    "MinimumCommitment": "minimum_commitment",
-    "MinimumCommitmentParam": "minimum_commitment",
-    "MinimumCommitmentInput": "minimum_commitment_input",
-    "MinimumCommitmentInputParam": "minimum_commitment_input",
-    "MinimumCommitmentInputScope": "minimum_commitment_input_scope",
-    "MinimumCommitmentInputScopeParam": "minimum_commitment_input_scope",
-    "MinimumCommitmentScope": "minimum_commitment_scope",
-    "MinimumCommitmentScopeParam": "minimum_commitment_scope",
-    "NeverResetPeriod": "never_reset_period",
-    "NeverResetPeriodParam": "never_reset_period",
-    "NewProductRef": "new_product_ref",
-    "NewProductRefParam": "new_product_ref",
-    "NotEntitledEffectiveEntitlementValue": "not_entitled_effective_entitlement_value",
-    "NumberConfigValue": "number_config_value",
-    "NumberConfigValueParam": "number_config_value",
+    "Minimum": "minimum",
+    "MinimumParam": "minimum",
+    "MinimumOfThePlan": "minimum_of_the_plan",
+    "MinimumOfThePlanParam": "minimum_of_the_plan",
+    "Money": "money",
+    "MonthsDuration": "months_duration",
+    "MonthsDurationParam": "months_duration",
+    "NamedOffer": "named_offer",
+    "NamedOfferParam": "named_offer",
+    "NamedRef": "named_ref",
+    "NeverReset": "never_reset",
+    "NeverResetParam": "never_reset",
+    "NewInvoiceStatus": "new_invoice_status",
+    "NewInvoiceStatusLiteral": "new_invoice_status",
+    "NextInvoiceChange": "next_invoice_change",
+    "NoMinimum": "no_minimum",
+    "NoMinimumParam": "no_minimum",
+    "NoOffer": "no_offer",
+    "NoOfferParam": "no_offer",
+    "NoTrial": "no_trial",
+    "NoTrialParam": "no_trial",
+    "NoticeWaiverInput": "notice_waiver_input",
+    "NoticeWaiverInputParam": "notice_waiver_input",
+    "NotifyCustomer": "notify_customer",
+    "NotifyCustomerParam": "notify_customer",
+    "NumberValue": "number_value",
+    "NumberValueParam": "number_value",
     "OAuthApp": "o_auth_app",
     "OAuthAppId": "o_auth_app_id",
-    "OAuthAppWithSecret": "o_auth_app_with_secret",
-    "OAuthAppsResponse": "o_auth_apps_response",
-    "OAuthErrorCode": "o_auth_error_code",
-    "OAuthErrorCodeLiteral": "o_auth_error_code",
-    "OAuthErrorResponse": "o_auth_error_response",
-    "OfferApplicationSource": "offer_application_source",
-    "OfferApplicationSourceLiteral": "offer_application_source",
+    "OAuthAppList": "o_auth_app_list",
+    "OAuthAppSecret": "o_auth_app_secret",
+    "OffValue": "off_value",
+    "OffValueParam": "off_value",
+    "Offer": "offer",
+    "OfferAddOnGrant": "offer_add_on_grant",
+    "OfferAddOnGrantInput": "offer_add_on_grant_input",
+    "OfferAddOnGrantInputParam": "offer_add_on_grant_input",
+    "OfferAppliedEvent": "offer_applied_event",
     "OfferAppliedEventData": "offer_applied_event_data",
-    "OfferAppliedWebhookEvent": "offer_applied_webhook_event",
+    "OfferCreditGrant": "offer_credit_grant",
+    "OfferCreditGrantInput": "offer_credit_grant_input",
+    "OfferCreditGrantInputParam": "offer_credit_grant_input",
+    "OfferDiscountGrant": "offer_discount_grant",
+    "OfferDiscountGrantInput": "offer_discount_grant_input",
+    "OfferDiscountGrantInputParam": "offer_discount_grant_input",
+    "OfferEligibility": "offer_eligibility",
+    "OfferEligibilityParam": "offer_eligibility",
+    "OfferEntitlementGrant": "offer_entitlement_grant",
+    "OfferEntitlementGrantInput": "offer_entitlement_grant_input",
+    "OfferEntitlementGrantInputParam": "offer_entitlement_grant_input",
+    "OfferGrant": "offer_grant",
     "OfferGrantEndReason": "offer_grant_end_reason",
     "OfferGrantEndReasonLiteral": "offer_grant_end_reason",
+    "OfferGrantEndedEvent": "offer_grant_ended_event",
     "OfferGrantEndedEventData": "offer_grant_ended_event_data",
-    "OfferGrantEndedWebhookEvent": "offer_grant_ended_webhook_event",
+    "OfferGrantFrom": "offer_grant_from",
+    "OfferGrantFromLiteral": "offer_grant_from",
     "OfferGrantId": "offer_grant_id",
-    "OfferGrantType": "offer_grant_type",
-    "OfferGrantTypeLiteral": "offer_grant_type",
+    "OfferGrantInput": "offer_grant_input",
+    "OfferGrantInputParam": "offer_grant_input",
+    "OfferGrantSource": "offer_grant_source",
+    "OfferGrantSourceType": "offer_grant_source_type",
+    "OfferGrantSourceTypeLiteral": "offer_grant_source_type",
+    "OfferGrantWindow": "offer_grant_window",
+    "OfferGrantWindowInput": "offer_grant_window_input",
+    "OfferGrantWindowInputParam": "offer_grant_window_input",
     "OfferId": "offer_id",
+    "OfferList": "offer_list",
+    "OfferOfThePlan": "offer_of_the_plan",
+    "OfferOfThePlanParam": "offer_of_the_plan",
+    "OfferOncePer": "offer_once_per",
+    "OfferOncePerLiteral": "offer_once_per",
+    "OfferRef": "offer_ref",
+    "OfferTrial": "offer_trial",
+    "OfferTrialInput": "offer_trial_input",
+    "OfferTrialInputParam": "offer_trial_input",
+    "OfferTrialPatch": "offer_trial_patch",
+    "OfferTrialPatchParam": "offer_trial_patch",
+    "OfferUsedBy": "offer_used_by",
     "OfflineLicense": "offline_license",
-    "OnboardingLinkResponse": "onboarding_link_response",
+    "OnDecrease": "on_decrease",
+    "OnDecreaseLiteral": "on_decrease",
+    "OnIncrease": "on_increase",
+    "OnIncreaseLiteral": "on_increase",
+    "OnValue": "on_value",
+    "OnValueParam": "on_value",
+    "OnboardingLink": "onboarding_link",
     "OnboardingMode": "onboarding_mode",
     "OnboardingModeLiteral": "onboarding_mode",
-    "OneTimeFee": "one_time_fee",
-    "OneTimeFeeStructure": "one_time_fee_structure",
-    "OneTimeFeeStructureParam": "one_time_fee_structure",
-    "OneTimePlanFee": "one_time_plan_fee",
-    "OneTimePlanFeeParam": "one_time_plan_fee",
-    "OneTimePricing": "one_time_pricing",
-    "OneTimePricingParam": "one_time_pricing",
-    "OnlineMethodConfig": "online_method_config",
-    "OnlineMethodConfigParam": "online_method_config",
-    "OnlineMethodsConfig": "online_methods_config",
-    "OnlineMethodsConfigParam": "online_methods_config",
-    "OnlinePaymentMethodConfig": "online_payment_method_config",
-    "OnlinePaymentMethodConfigParam": "online_payment_method_config",
+    "OnlinePaymentMethods": "online_payment_methods",
+    "OnlinePaymentMethodsParam": "online_payment_methods",
+    "OptionInput": "option_input",
+    "OptionInputParam": "option_input",
+    "Order": "order",
+    "OrderLiteral": "order",
     "OrganizationId": "organization_id",
-    "PackagePlanPricing": "package_plan_pricing",
-    "PackagePlanPricingParam": "package_plan_pricing",
-    "PackagePricing": "package_pricing",
-    "PackagePricingParam": "package_pricing",
-    "PaginationResponse": "pagination_response",
-    "PatchPlanRequest": "patch_plan_request",
-    "PatchPlanRequestParam": "patch_plan_request",
-    "PatchWalletRequest": "patch_wallet_request",
-    "PatchWalletRequestParam": "patch_wallet_request",
-    "PaymentEvent": "payment_event",
-    "PaymentMethodInfo": "payment_method_info",
-    "PaymentMethodTypeEnum": "payment_method_type_enum",
-    "PaymentMethodTypeEnumLiteral": "payment_method_type_enum",
-    "PaymentMethodsConfig": "payment_methods_config",
-    "PaymentMethodsConfigParam": "payment_methods_config",
-    "PaymentStatusEnum": "payment_status_enum",
-    "PaymentStatusEnumLiteral": "payment_status_enum",
+    "Origin": "origin",
+    "OverrideEndingEventData": "override_ending_event_data",
+    "OwnGrant": "own_grant",
+    "OwnerType": "owner_type",
+    "OwnerTypeLiteral": "owner_type",
+    "PackageModel": "package_model",
+    "PackageModelParam": "package_model",
+    "PageOption": "page_option",
+    "PaymentCard": "payment_card",
+    "PaymentEventData": "payment_event_data",
+    "PaymentFailedEvent": "payment_failed_event",
+    "PaymentMethod": "payment_method",
+    "PaymentMethodList": "payment_method_list",
+    "PaymentMethodType": "payment_method_type",
+    "PaymentMethodTypeLiteral": "payment_method_type",
+    "PaymentMethods": "payment_methods",
+    "PaymentMethodsParam": "payment_methods",
+    "PaymentReinstatedEvent": "payment_reinstated_event",
+    "PaymentReversedEvent": "payment_reversed_event",
+    "PaymentState": "payment_state",
+    "PaymentStateLiteral": "payment_state",
+    "PaymentStatus": "payment_status",
+    "PaymentStatusLiteral": "payment_status",
+    "PaymentSucceededEvent": "payment_succeeded_event",
     "PaymentTransactionId": "payment_transaction_id",
-    "PaymentTypeEnum": "payment_type_enum",
-    "PaymentTypeEnumLiteral": "payment_type_enum",
-    "PendingScheduledEvent": "pending_scheduled_event",
-    "PerUnitPlanPricing": "per_unit_plan_pricing",
-    "PerUnitPlanPricingParam": "per_unit_plan_pricing",
-    "PerUnitPricing": "per_unit_pricing",
-    "PerUnitPricingParam": "per_unit_pricing",
+    "PaymentType": "payment_type",
+    "PaymentTypeLiteral": "payment_type",
+    "PendingQuantity": "pending_quantity",
+    "PerUnitModel": "per_unit_model",
+    "PerUnitModelParam": "per_unit_model",
     "PercentageDiscount": "percentage_discount",
     "PercentageDiscountParam": "percentage_discount",
-    "PercentagePricing": "percentage_pricing",
-    "PercentagePricingParam": "percentage_pricing",
+    "PercentageModel": "percentage_model",
+    "PercentageModelParam": "percentage_model",
+    "Phase": "phase",
+    "PhaseAddOn": "phase_add_on",
+    "PhaseAddOnParam": "phase_add_on",
+    "PhaseCharge": "phase_charge",
+    "PhaseChargeParam": "phase_charge",
+    "PhaseCredit": "phase_credit",
+    "PhaseCreditParam": "phase_credit",
+    "PhaseCreditInput": "phase_credit_input",
+    "PhaseCreditInputParam": "phase_credit_input",
+    "PhaseDiscount": "phase_discount",
+    "PhaseDiscountParam": "phase_discount",
+    "PhaseDiscountInput": "phase_discount_input",
+    "PhaseDiscountInputParam": "phase_discount_input",
+    "PhaseEntitlement": "phase_entitlement",
+    "PhaseEntitlementParam": "phase_entitlement",
+    "PhaseEntitlementInput": "phase_entitlement_input",
+    "PhaseEntitlementInputParam": "phase_entitlement_input",
+    "PhaseInput": "phase_input",
+    "PhaseInputParam": "phase_input",
+    "PhaseMinimum": "phase_minimum",
+    "PhaseMinimumParam": "phase_minimum",
+    "PhaseMinimumAmountVariant": "phase_minimum_amount_variant",
+    "PhaseMinimumAmountVariantParam": "phase_minimum_amount_variant",
+    "PhaseMinimumEndedVariant": "phase_minimum_ended_variant",
+    "PhaseMinimumEndedVariantParam": "phase_minimum_ended_variant",
+    "PhaseMinimumKeptVariant": "phase_minimum_kept_variant",
+    "PhaseMinimumKeptVariantParam": "phase_minimum_kept_variant",
+    "PhaseNewProduct": "phase_new_product",
+    "PhaseNewProductParam": "phase_new_product",
+    "PhasePlan": "phase_plan",
+    "PhasePlanParam": "phase_plan",
+    "PhasePromotion": "phase_promotion",
+    "PhasePromotionParam": "phase_promotion",
+    "PhasePromotionInput": "phase_promotion_input",
+    "PhasePromotionInputParam": "phase_promotion_input",
+    "PhaseSeatFloor": "phase_seat_floor",
+    "PhaseSeatFloorParam": "phase_seat_floor",
     "Plan": "plan",
-    "PlanAddOnInput": "plan_add_on_input",
-    "PlanAddOnInputParam": "plan_add_on_input",
-    "PlanEvent": "plan_event",
-    "PlanEventData": "plan_event_data",
-    "PlanFeeCreditUnit": "plan_fee_credit_unit",
-    "PlanFeeCreditUnitParam": "plan_fee_credit_unit",
+    "PlanArchivedEvent": "plan_archived_event",
+    "PlanCatalogOffer": "plan_catalog_offer",
+    "PlanCatalogOfferParam": "plan_catalog_offer",
+    "PlanCreatedEvent": "plan_created_event",
+    "PlanDraft": "plan_draft",
+    "PlanDraftParam": "plan_draft",
     "PlanId": "plan_id",
-    "PlanListResponse": "plan_list_response",
+    "PlanList": "plan_list",
+    "PlanOffer": "plan_offer",
+    "PlanOfferInput": "plan_offer_input",
+    "PlanOfferInputParam": "plan_offer_input",
     "PlanOption": "plan_option",
-    "PlanOptionId": "plan_option_id",
-    "PlanStatusEnum": "plan_status_enum",
-    "PlanStatusEnumLiteral": "plan_status_enum",
-    "PlanTypeEnum": "plan_type_enum",
-    "PlanTypeEnumLiteral": "plan_type_enum",
-    "PlanUsagePricingModel": "plan_usage_pricing_model",
-    "PlanUsagePricingModelParam": "plan_usage_pricing_model",
-    "PlanUsagePricingModelDynamic": "plan_usage_pricing_model_dynamic",
-    "PlanUsagePricingModelDynamicParam": "plan_usage_pricing_model_dynamic",
-    "PlanVersionId": "plan_version_id",
-    "PlanVersionListResponse": "plan_version_list_response",
+    "PlanOwnOffer": "plan_own_offer",
+    "PlanOwnOfferParam": "plan_own_offer",
+    "PlanPhase": "plan_phase",
+    "PlanPhaseParam": "plan_phase",
+    "PlanPhasesInput": "plan_phases_input",
+    "PlanPhasesInputParam": "plan_phases_input",
+    "PlanPublishedEvent": "plan_published_event",
+    "PlanRef": "plan_ref",
+    "PlanStatus": "plan_status",
+    "PlanStatusLiteral": "plan_status",
+    "PlanType": "plan_type",
+    "PlanTypeLiteral": "plan_type",
+    "PlanVersion": "plan_version",
+    "PlanVersionList": "plan_version_list",
     "PlanVersionSummary": "plan_version_summary",
-    "PolicyAtLimit": "policy_at_limit",
-    "PolicyAtLimitLiteral": "policy_at_limit",
-    "PolicyPeriod": "policy_period",
-    "PolicyPeriodParam": "policy_period",
-    "PolicyResets": "policy_resets",
-    "PolicyResetsLiteral": "policy_resets",
+    "Policy": "policy",
+    "PolicyParam": "policy",
+    "PortalAccess": "portal_access",
+    "PortalAccessLiteral": "portal_access",
+    "PortalActions": "portal_actions",
+    "PortalActionsParam": "portal_actions",
+    "PortalPolicyId": "portal_policy_id",
+    "PortalScope": "portal_scope",
+    "PortalScopeLiteral": "portal_scope",
+    "PortalToken": "portal_token",
+    "PresentedRetentionOffer": "presented_retention_offer",
+    "Preset": "preset",
+    "PresetLiteral": "preset",
+    "PreviewAttribution": "preview_attribution",
+    "PreviewAttributionParam": "preview_attribution",
+    "PreviewPart": "preview_part",
+    "PreviewPartLiteral": "preview_part",
+    "PreviousAttributes": "previous_attributes",
+    "PriceChange": "price_change",
     "PriceChangeEventData": "price_change_event_data",
     "PriceChangeLine": "price_change_line",
-    "PriceChangeWebhookEvent": "price_change_webhook_event",
-    "PriceComponent": "price_component",
+    "PriceChangeList": "price_change_list",
     "PriceComponentId": "price_component_id",
-    "PriceComponentInput": "price_component_input",
-    "PriceComponentInputParam": "price_component_input",
-    "PriceEntry": "price_entry",
-    "PriceEntryParam": "price_entry",
+    "PriceCreditUnit": "price_credit_unit",
+    "PriceCreditUnitParam": "price_credit_unit",
     "PriceId": "price_id",
-    "PriceInput": "price_input",
-    "PriceInputParam": "price_input",
     "PriceLineChange": "price_line_change",
     "PriceLineChangeLiteral": "price_line_change",
-    "Pricing": "pricing",
-    "PricingParam": "pricing",
+    "PriceModel": "price_model",
+    "PriceModelParam": "price_model",
+    "PricingCard": "pricing_card",
+    "PricingPage": "pricing_page",
+    "Problem": "problem",
+    "ProblemCode": "problem_code",
+    "ProblemCodeLiteral": "problem_code",
     "Product": "product",
-    "ProductEvent": "product_event",
-    "ProductEventData": "product_event_data",
+    "ProductArchivedEvent": "product_archived_event",
+    "ProductCreatedEvent": "product_created_event",
     "ProductFamily": "product_family",
-    "ProductFamilyCreateRequest": "product_family_create_request",
-    "ProductFamilyCreateRequestParam": "product_family_create_request",
     "ProductFamilyId": "product_family_id",
-    "ProductFamilyListResponse": "product_family_list_response",
-    "ProductFeeStructure": "product_fee_structure",
-    "ProductFeeStructureParam": "product_fee_structure",
-    "ProductFeeTypeEnum": "product_fee_type_enum",
-    "ProductFeeTypeEnumLiteral": "product_fee_type_enum",
+    "ProductFamilyList": "product_family_list",
+    "ProductFamilyRef": "product_family_ref",
     "ProductId": "product_id",
-    "ProductListResponse": "product_list_response",
+    "ProductList": "product_list",
     "ProductRef": "product_ref",
-    "ProductRefParam": "product_ref",
-    "ProductsScope": "products_scope",
-    "ProductsScopeParam": "products_scope",
-    "PropertyConfig": "property_config",
-    "PropertyConfigParam": "property_config",
-    "QuoteEvent": "quote_event",
+    "ProductUpdatedEvent": "product_updated_event",
+    "ProjectedInvoice": "projected_invoice",
+    "ProjectedLine": "projected_line",
+    "ProjectionOut": "projection_out",
+    "PutResource": "put_resource",
+    "PutResourceParam": "put_resource",
+    "Quantity": "quantity",
+    "QuantityParam": "quantity",
+    "QuantityState": "quantity_state",
+    "Quote": "quote",
+    "QuoteAcceptedEvent": "quote_accepted_event",
+    "QuoteApproval": "quote_approval",
+    "QuoteApprovalLiteral": "quote_approval",
+    "QuoteCancelledEvent": "quote_cancelled_event",
+    "QuoteCharge": "quote_charge",
+    "QuoteChargeOrigin": "quote_charge_origin",
+    "QuoteChargeOriginLiteral": "quote_charge_origin",
+    "QuoteConversionFailedEvent": "quote_conversion_failed_event",
+    "QuoteConvertedEvent": "quote_converted_event",
+    "QuoteCountersigner": "quote_countersigner",
+    "QuoteCountersignerParam": "quote_countersigner",
+    "QuoteDeclinedEvent": "quote_declined_event",
     "QuoteEventData": "quote_event_data",
+    "QuoteExpiredEvent": "quote_expired_event",
     "QuoteId": "quote_id",
-    "RateCardPlanPricing": "rate_card_plan_pricing",
-    "RateCardPlanPricingParam": "rate_card_plan_pricing",
-    "RateCardPricing": "rate_card_pricing",
-    "RateCardPricingParam": "rate_card_pricing",
-    "RateCardUnmatched": "rate_card_unmatched",
-    "RateCardUnmatchedLiteral": "rate_card_unmatched",
-    "RateFee": "rate_fee",
-    "RateFeeStructure": "rate_fee_structure",
-    "RateFeeStructureParam": "rate_fee_structure",
-    "RatePlanFee": "rate_plan_fee",
-    "RatePlanFeeParam": "rate_plan_fee",
-    "RatePricing": "rate_pricing",
-    "RatePricingParam": "rate_pricing",
-    "RecordInvoicePaymentRequest": "record_invoice_payment_request",
-    "RecordInvoicePaymentRequestParam": "record_invoice_payment_request",
-    "RecurringFee": "recurring_fee",
-    "RefundEventData": "refund_event_data",
-    "RefundMode": "refund_mode",
-    "RefundModeLiteral": "refund_mode",
+    "QuoteInvoicing": "quote_invoicing",
+    "QuoteInvoicingInput": "quote_invoicing_input",
+    "QuoteInvoicingInputParam": "quote_invoicing_input",
+    "QuoteList": "quote_list",
+    "QuoteMinimumInput": "quote_minimum_input",
+    "QuoteMinimumInputParam": "quote_minimum_input",
+    "QuoteOfferGrants": "quote_offer_grants",
+    "QuotePhase": "quote_phase",
+    "QuoteRecipient": "quote_recipient",
+    "QuoteRecipientParam": "quote_recipient",
+    "QuoteRecurringTotal": "quote_recurring_total",
+    "QuoteSection": "quote_section",
+    "QuoteSectionParam": "quote_section",
+    "QuoteSentEvent": "quote_sent_event",
+    "QuoteSignature": "quote_signature",
+    "QuoteSigners": "quote_signers",
+    "QuoteSignersParam": "quote_signers",
+    "QuoteStatus": "quote_status",
+    "QuoteStatusLiteral": "quote_status",
+    "QuoteTerm": "quote_term",
+    "QuoteTermParam": "quote_term",
+    "QuoteTotals": "quote_totals",
+    "QuoteTrial": "quote_trial",
+    "QuoteTrialParam": "quote_trial",
+    "QuoteTrialAtEnd": "quote_trial_at_end",
+    "QuoteTrialAtEndParam": "quote_trial_at_end",
+    "QuotedAddOn": "quoted_add_on",
+    "Rate": "rate",
+    "RateCard": "rate_card",
+    "RateCardChange": "rate_card_change",
+    "RateCardChangeKind": "rate_card_change_kind",
+    "RateCardChangeKindLiteral": "rate_card_change_kind",
+    "RateCardChangeList": "rate_card_change_list",
+    "RateCardId": "rate_card_id",
+    "RateCardList": "rate_card_list",
+    "RateCardModel": "rate_card_model",
+    "RateCardModelParam": "rate_card_model",
+    "RateCardSummary": "rate_card_summary",
+    "RateChange": "rate_change",
+    "RateInput": "rate_input",
+    "RateInputParam": "rate_input",
+    "RateRemoval": "rate_removal",
+    "RateRemovalParam": "rate_removal",
+    "RatesSet": "rates_set",
+    "RecordPayment": "record_payment",
+    "RecordPaymentParam": "record_payment",
+    "Recurrence": "recurrence",
+    "RecurrenceLiteral": "recurrence",
+    "RecurringAmount": "recurring_amount",
+    "RedeemCoupon": "redeem_coupon",
+    "RedeemCouponParam": "redeem_coupon",
+    "RefundFailedEvent": "refund_failed_event",
+    "RefundIssuedEvent": "refund_issued_event",
+    "RefundSettledEvent": "refund_settled_event",
+    "RemainingTermFee": "remaining_term_fee",
+    "RemainingTermFeeParam": "remaining_term_fee",
     "RenewalMode": "renewal_mode",
     "RenewalModeLiteral": "renewal_mode",
     "RenewalSource": "renewal_source",
     "RenewalSourceLiteral": "renewal_source",
+    "RenewalTerm": "renewal_term",
     "RenewalUpcomingEventData": "renewal_upcoming_event_data",
-    "RenewalUpcomingWebhookEvent": "renewal_upcoming_webhook_event",
-    "ReplacePlanRequest": "replace_plan_request",
-    "ReplacePlanRequestParam": "replace_plan_request",
-    "ResetPeriod": "reset_period",
-    "ResetPeriodParam": "reset_period",
-    "ResolvedEntitlement": "resolved_entitlement",
-    "ResolvedEntitlementListResponse": "resolved_entitlement_list_response",
-    "ResolvedEntitlementValue": "resolved_entitlement_value",
+    "ReorderRetentionReasons": "reorder_retention_reasons",
+    "ReorderRetentionReasonsParam": "reorder_retention_reasons",
+    "ReportMilestone": "report_milestone",
+    "ReportMilestoneParam": "report_milestone",
+    "ReportUsage": "report_usage",
+    "ReportUsageParam": "report_usage",
+    "ReportedMilestone": "reported_milestone",
+    "RequestAddOn": "request_add_on",
+    "RequestAddOnParam": "request_add_on",
+    "RequestFeature": "request_feature",
+    "RequestFeatureParam": "request_feature",
+    "RequestPlan": "request_plan",
+    "RequestPlanParam": "request_plan",
+    "RequestProduct": "request_product",
+    "RequestProductParam": "request_product",
+    "RequestedAddOn": "requested_add_on",
+    "RequestedFeature": "requested_feature",
+    "RequestedPlan": "requested_plan",
+    "RequestedProduct": "requested_product",
+    "Reset": "reset",
+    "ResetParam": "reset",
+    "Resource": "resource",
     "ResourceId": "resource_id",
+    "ResourceList": "resource_list",
+    "ResourceName": "resource_name",
+    "ResourceNameParam": "resource_name",
+    "ResourceRef": "resource_ref",
+    "ResourceType": "resource_type",
+    "ResourceTypeAttribution": "resource_type_attribution",
+    "ResourceTypeAttributionParam": "resource_type_attribution",
     "ResourceTypeId": "resource_type_id",
-    "RestErrorResponse": "rest_error_response",
-    "RetentionContactRequestEventData": "retention_contact_request_event_data",
-    "RetentionContactRequestWebhookEvent": "retention_contact_request_webhook_event",
+    "ResourceTypeList": "resource_type_list",
+    "ResourceTypeRef": "resource_type_ref",
+    "RetentionContactRequestedEvent": "retention_contact_requested_event",
+    "RetentionContactRequestedEventData": "retention_contact_requested_event_data",
+    "RetentionOffer": "retention_offer",
+    "RetentionOfferAccepted": "retention_offer_accepted",
+    "RetentionOfferDefinition": "retention_offer_definition",
+    "RetentionOfferId": "retention_offer_id",
     "RetentionOfferKind": "retention_offer_kind",
     "RetentionOfferKindLiteral": "retention_offer_kind",
+    "RetentionOfferKindInput": "retention_offer_kind_input",
+    "RetentionOfferKindInputLiteral": "retention_offer_kind_input",
+    "RetentionOfferList": "retention_offer_list",
     "RetentionOutcome": "retention_outcome",
     "RetentionOutcomeLiteral": "retention_outcome",
-    "RetentionSessionEventData": "retention_session_event_data",
+    "RetentionReason": "retention_reason",
+    "RetentionReasonId": "retention_reason_id",
+    "RetentionReasonList": "retention_reason_list",
+    "RetentionSessionCompletedEvent": "retention_session_completed_event",
+    "RetentionSessionCompletedEventData": "retention_session_completed_event_data",
     "RetentionSessionId": "retention_session_id",
-    "RetentionSessionWebhookEvent": "retention_session_webhook_event",
+    "RetentionSettings": "retention_settings",
     "ReversalKind": "reversal_kind",
     "ReversalKindLiteral": "reversal_kind",
-    "ReverseInvoicePaymentRequest": "reverse_invoice_payment_request",
-    "ReverseInvoicePaymentRequestParam": "reverse_invoice_payment_request",
-    "RevocationRequest": "revocation_request",
-    "RevocationRequestParam": "revocation_request",
-    "RevokeLicenseRequest": "revoke_license_request",
-    "RevokeLicenseRequestParam": "revoke_license_request",
-    "RolloutId": "rollout_id",
-    "RotatedSecret": "rotated_secret",
+    "ReversePayment": "reverse_payment",
+    "ReversePaymentParam": "reverse_payment",
+    "RevokeLicense": "revoke_license",
+    "RevokeLicenseParam": "revoke_license",
+    "Rollout": "rollout",
+    "RolloutContractCap": "rollout_contract_cap",
+    "RolloutContractCapLiteral": "rollout_contract_cap",
+    "RolloutCounts": "rollout_counts",
+    "RolloutCustomersInput": "rollout_customers_input",
+    "RolloutCustomersInputParam": "rollout_customers_input",
+    "RolloutKind": "rollout_kind",
+    "RolloutKindLiteral": "rollout_kind",
+    "RolloutList": "rollout_list",
+    "RolloutNegotiatedPrices": "rollout_negotiated_prices",
+    "RolloutNegotiatedPricesLiteral": "rollout_negotiated_prices",
+    "RolloutReview": "rollout_review",
+    "RolloutReviewLiteral": "rollout_review",
+    "RolloutReviewDefault": "rollout_review_default",
+    "RolloutReviewDefaultLiteral": "rollout_review_default",
+    "RolloutSalesLed": "rollout_sales_led",
+    "RolloutSalesLedLiteral": "rollout_sales_led",
+    "RolloutSegment": "rollout_segment",
+    "RolloutSegmentLiteral": "rollout_segment",
+    "RolloutSegmentReason": "rollout_segment_reason",
+    "RolloutSegmentReasonLiteral": "rollout_segment_reason",
+    "RolloutSettings": "rollout_settings",
+    "RolloutSettingsInput": "rollout_settings_input",
+    "RolloutSettingsInputParam": "rollout_settings_input",
+    "RolloutStatus": "rollout_status",
+    "RolloutStatusLiteral": "rollout_status",
+    "RolloutSubscription": "rollout_subscription",
+    "RolloutSubscriptionList": "rollout_subscription_list",
+    "RolloutSubscriptionStatus": "rollout_subscription_status",
+    "RolloutSubscriptionStatusLiteral": "rollout_subscription_status",
+    "RolloutTotal": "rollout_total",
+    "RolloutTrack": "rollout_track",
+    "RolloutTrackLiteral": "rollout_track",
+    "Rollover": "rollover",
+    "RolloverParam": "rollover",
+    "Rounding": "rounding",
+    "RoundingLiteral": "rounding",
+    "Schedule": "schedule",
+    "ScheduleRollout": "schedule_rollout",
+    "ScheduleRolloutParam": "schedule_rollout",
+    "ScheduledChange": "scheduled_change",
+    "ScheduledChangeType": "scheduled_change_type",
+    "ScheduledChangeTypeLiteral": "scheduled_change_type",
     "ScheduledEventId": "scheduled_event_id",
-    "ScheduledEventType": "scheduled_event_type",
-    "ScheduledEventTypeLiteral": "scheduled_event_type",
-    "SelectOption": "select_option",
-    "SelectOptionParam": "select_option",
+    "SeatActivation": "seat_activation",
+    "SeatActivationLiteral": "seat_activation",
+    "SectionPlacement": "section_placement",
+    "SectionPlacementLiteral": "section_placement",
+    "SegmentContext": "segment_context",
+    "SegmentContextParam": "segment_context",
+    "SegmentTrackEvent": "segment_track_event",
+    "SegmentTrackEventParam": "segment_track_event",
+    "SendQuote": "send_quote",
+    "SendQuoteParam": "send_quote",
+    "SentQuote": "sent_quote",
+    "SetRates": "set_rates",
+    "SetRatesParam": "set_rates",
     "ShippingAddress": "shipping_address",
     "ShippingAddressParam": "shipping_address",
-    "SlidingWindowResetPeriod": "sliding_window_reset_period",
-    "SlidingWindowResetPeriodParam": "sliding_window_reset_period",
-    "SlotDowngradePolicyEnum": "slot_downgrade_policy_enum",
-    "SlotDowngradePolicyEnumLiteral": "slot_downgrade_policy_enum",
-    "SlotFee": "slot_fee",
-    "SlotFeeStructure": "slot_fee_structure",
-    "SlotFeeStructureParam": "slot_fee_structure",
-    "SlotPlanFee": "slot_plan_fee",
-    "SlotPlanFeeParam": "slot_plan_fee",
-    "SlotPricing": "slot_pricing",
-    "SlotPricingParam": "slot_pricing",
-    "SlotUpgradePolicyEnum": "slot_upgrade_policy_enum",
-    "SlotUpgradePolicyEnumLiteral": "slot_upgrade_policy_enum",
-    "SnapshotEntitlement": "snapshot_entitlement",
-    "SnapshotLevel": "snapshot_level",
+    "SignOfflineLicense": "sign_offline_license",
+    "SignOfflineLicenseParam": "sign_offline_license",
+    "SignatureLevel": "signature_level",
+    "SignatureLevelLiteral": "signature_level",
+    "SignerRole": "signer_role",
+    "SignerRoleLiteral": "signer_role",
+    "SigningKey": "signing_key",
+    "SigningKeyStatus": "signing_key_status",
+    "SigningKeyStatusLiteral": "signing_key_status",
+    "SigningKeys": "signing_keys",
+    "SigningLink": "signing_link",
+    "SigningRole": "signing_role",
+    "SigningRoleLiteral": "signing_role",
+    "SignupInput": "signup_input",
+    "SignupInputParam": "signup_input",
+    "SlidingWindowReset": "sliding_window_reset",
+    "SlidingWindowResetParam": "sliding_window_reset",
+    "SnapshotResource": "snapshot_resource",
+    "SpendLimit": "spend_limit",
+    "SpendLimitAction": "spend_limit_action",
+    "SpendLimitActionLiteral": "spend_limit_action",
     "SpendLimitAlertEventData": "spend_limit_alert_event_data",
-    "SpendLimitAlertWebhookEvent": "spend_limit_alert_webhook_event",
+    "SpendLimitClearedEvent": "spend_limit_cleared_event",
     "SpendLimitId": "spend_limit_id",
-    "SubLineItem": "sub_line_item",
+    "SpendLimitList": "spend_limit_list",
+    "SpendLimitReached": "spend_limit_reached",
+    "SpendLimitReachedEvent": "spend_limit_reached_event",
+    "SpendLimitSetBy": "spend_limit_set_by",
+    "SpendLimitSetByLiteral": "spend_limit_set_by",
+    "SpendLimitStatus": "spend_limit_status",
+    "SpendLimitStatusLiteral": "spend_limit_status",
+    "SpendLimitThresholdReachedEvent": "spend_limit_threshold_reached_event",
+    "SubLine": "sub_line",
+    "SubLineTier": "sub_line_tier",
+    "SubscribedAddOn": "subscribed_add_on",
     "Subscription": "subscription",
-    "SubscriptionActivationConditionEnum": "subscription_activation_condition_enum",
-    "SubscriptionActivationConditionEnumLiteral": "subscription_activation_condition_enum",
-    "SubscriptionAddOn": "subscription_add_on",
-    "SubscriptionAddOnCustomization": "subscription_add_on_customization",
-    "SubscriptionAddOnCustomizationParam": "subscription_add_on_customization",
+    "SubscriptionAddOnGrant": "subscription_add_on_grant",
     "SubscriptionAddOnId": "subscription_add_on_id",
-    "SubscriptionAddOnParameterization": "subscription_add_on_parameterization",
-    "SubscriptionAddOnParameterizationParam": "subscription_add_on_parameterization",
-    "SubscriptionAddOnPriceOverride": "subscription_add_on_price_override",
-    "SubscriptionAddOnPriceOverrideParam": "subscription_add_on_price_override",
-    "SubscriptionComponent": "subscription_component",
-    "SubscriptionCoupon": "subscription_coupon",
-    "SubscriptionCreateRequest": "subscription_create_request",
-    "SubscriptionCreateRequestParam": "subscription_create_request",
+    "SubscriptionCancelledEvent": "subscription_cancelled_event",
+    "SubscriptionCharge": "subscription_charge",
+    "SubscriptionCheckout": "subscription_checkout",
+    "SubscriptionCreatedEvent": "subscription_created_event",
     "SubscriptionCredit": "subscription_credit",
-    "SubscriptionDetails": "subscription_details",
-    "SubscriptionEvent": "subscription_event",
-    "SubscriptionEventData": "subscription_event_data",
-    "SubscriptionFee": "subscription_fee",
-    "SubscriptionFeeBillingPeriodEnum": "subscription_fee_billing_period_enum",
-    "SubscriptionFeeBillingPeriodEnumLiteral": "subscription_fee_billing_period_enum",
+    "SubscriptionCreditGrant": "subscription_credit_grant",
+    "SubscriptionDiscountGrant": "subscription_discount_grant",
+    "SubscriptionEndedEvent": "subscription_ended_event",
+    "SubscriptionEntitlement": "subscription_entitlement",
+    "SubscriptionEntitlementGrant": "subscription_entitlement_grant",
+    "SubscriptionEntitlementList": "subscription_entitlement_list",
     "SubscriptionGrant": "subscription_grant",
+    "SubscriptionGrantStatus": "subscription_grant_status",
+    "SubscriptionGrantStatusLiteral": "subscription_grant_status",
     "SubscriptionId": "subscription_id",
-    "SubscriptionListResponse": "subscription_list_response",
-    "SubscriptionOrigin": "subscription_origin",
-    "SubscriptionOriginLiteral": "subscription_origin",
-    "SubscriptionStatusEnum": "subscription_status_enum",
-    "SubscriptionStatusEnumLiteral": "subscription_status_enum",
-    "SubscriptionUpdateRequest": "subscription_update_request",
-    "SubscriptionUpdateRequestParam": "subscription_update_request",
-    "SubscriptionUpdateResponse": "subscription_update_response",
-    "SubscriptionUpdateType": "subscription_update_type",
-    "SubscriptionUpdateTypeLiteral": "subscription_update_type",
-    "TaxBreakdownItem": "tax_breakdown_item",
-    "TaxExemptionType": "tax_exemption_type",
-    "TaxExemptionTypeLiteral": "tax_exemption_type",
+    "SubscriptionList": "subscription_list",
+    "SubscriptionMinimumInput": "subscription_minimum_input",
+    "SubscriptionMinimumInputParam": "subscription_minimum_input",
+    "SubscriptionOfferInput": "subscription_offer_input",
+    "SubscriptionOfferInputParam": "subscription_offer_input",
+    "SubscriptionPhaseId": "subscription_phase_id",
+    "SubscriptionPortal": "subscription_portal",
+    "SubscriptionPortalInput": "subscription_portal_input",
+    "SubscriptionPortalInputParam": "subscription_portal_input",
+    "SubscriptionPriceChangeAppliedEvent": "subscription_price_change_applied_event",
+    "SubscriptionPriceChangeScheduledEvent": "subscription_price_change_scheduled_event",
+    "SubscriptionPriceChangeWithdrawnEvent": "subscription_price_change_withdrawn_event",
+    "SubscriptionPriceComponentId": "subscription_price_component_id",
+    "SubscriptionRef": "subscription_ref",
+    "SubscriptionRenewalUpcomingEvent": "subscription_renewal_upcoming_event",
+    "SubscriptionStatus": "subscription_status",
+    "SubscriptionStatusLiteral": "subscription_status",
+    "SubscriptionSummary": "subscription_summary",
+    "SubscriptionTrial": "subscription_trial",
+    "SubscriptionTrialEndedEvent": "subscription_trial_ended_event",
+    "SubscriptionTrialEndingSoonEvent": "subscription_trial_ending_soon_event",
+    "SubscriptionTrialInput": "subscription_trial_input",
+    "SubscriptionTrialInputParam": "subscription_trial_input",
+    "SubscriptionUpdatedEvent": "subscription_updated_event",
+    "SwitchWithoutPaymentMethod": "switch_without_payment_method",
+    "SwitchWithoutPaymentMethodInput": "switch_without_payment_method_input",
+    "SwitchWithoutPaymentMethodInputParam": "switch_without_payment_method_input",
+    "TaxExemption": "tax_exemption",
+    "TaxExemptionLiteral": "tax_exemption",
+    "TaxStatus": "tax_status",
+    "TaxStatusLiteral": "tax_status",
+    "TenantEnvironment": "tenant_environment",
+    "TenantEnvironmentLiteral": "tenant_environment",
     "TenantId": "tenant_id",
-    "TermRate": "term_rate",
-    "TermRateParam": "term_rate",
-    "TextConfigValue": "text_config_value",
-    "TextConfigValueParam": "text_config_value",
-    "TierRow": "tier_row",
-    "TierRowParam": "tier_row",
-    "TieredPlanPricing": "tiered_plan_pricing",
-    "TieredPlanPricingParam": "tiered_plan_pricing",
-    "TieredPricing": "tiered_pricing",
-    "TieredPricingParam": "tiered_pricing",
-    "TokenIntrospectionResponse": "token_introspection_response",
-    "TokenRequest": "token_request",
-    "TokenRequestParam": "token_request",
-    "TokenResponse": "token_response",
+    "Term": "term",
+    "TermCancellation": "term_cancellation",
+    "TermCancellationParam": "term_cancellation",
+    "TermInput": "term_input",
+    "TermInputParam": "term_input",
+    "TerminationFee": "termination_fee",
+    "TerminationFeeParam": "termination_fee",
+    "TextValue": "text_value",
+    "TextValueParam": "text_value",
+    "Tier": "tier",
+    "TierParam": "tier",
+    "TierMode": "tier_mode",
+    "TierModeLiteral": "tier_mode",
+    "Timeline": "timeline",
+    "TimelineChangeEffect": "timeline_change_effect",
+    "TimelineChangeEffectLiteral": "timeline_change_effect",
+    "TimelineEdit": "timeline_edit",
+    "TimelineEditParam": "timeline_edit",
+    "TimelineEffect": "timeline_effect",
+    "TimelineEntry": "timeline_entry",
+    "TimelineInvoice": "timeline_invoice",
+    "TimelineItemId": "timeline_item_id",
+    "TimelineOp": "timeline_op",
+    "TimelineOpParam": "timeline_op",
+    "TimelineOpAddAddOnVariant": "timeline_op_add_add_on_variant",
+    "TimelineOpAddAddOnVariantParam": "timeline_op_add_add_on_variant",
+    "TimelineOpAddDiscountVariant": "timeline_op_add_discount_variant",
+    "TimelineOpAddDiscountVariantParam": "timeline_op_add_discount_variant",
+    "TimelineOpRemoveVariant": "timeline_op_remove_variant",
+    "TimelineOpRemoveVariantParam": "timeline_op_remove_variant",
+    "TimelineOpSetPhasesVariant": "timeline_op_set_phases_variant",
+    "TimelineOpSetPhasesVariantParam": "timeline_op_set_phases_variant",
+    "TimelineOpSetTermVariant": "timeline_op_set_term_variant",
+    "TimelineOpSetTermVariantParam": "timeline_op_set_term_variant",
+    "TimelineOwnerType": "timeline_owner_type",
+    "TimelineOwnerTypeLiteral": "timeline_owner_type",
+    "TimelinePreview": "timeline_preview",
+    "Timing": "timing",
+    "TimingParam": "timing",
+    "TopUp": "top_up",
     "TopUpCollection": "top_up_collection",
     "TopUpCollectionLiteral": "top_up_collection",
-    "TopUpResponse": "top_up_response",
     "TopUpStatus": "top_up_status",
     "TopUpStatusLiteral": "top_up_status",
-    "Transaction": "transaction",
-    "TrialConfig": "trial_config",
-    "TrialConfigParam": "trial_config",
-    "TrialEndOutcome": "trial_end_outcome",
-    "TrialEndOutcomeLiteral": "trial_end_outcome",
+    "TrialAtEnd": "trial_at_end",
+    "TrialAtEndInput": "trial_at_end_input",
+    "TrialAtEndInputParam": "trial_at_end_input",
+    "TrialAwaitsDecision": "trial_awaits_decision",
+    "TrialAwaitsDecisionParam": "trial_awaits_decision",
+    "TrialCancels": "trial_cancels",
+    "TrialCancelsParam": "trial_cancels",
+    "TrialConverts": "trial_converts",
+    "TrialConvertsParam": "trial_converts",
+    "TrialEndPreview": "trial_end_preview",
     "TrialEndedEventData": "trial_ended_event_data",
-    "TrialEndedWebhookEvent": "trial_ended_webhook_event",
     "TrialEndingEventData": "trial_ending_event_data",
-    "TrialEndingWebhookEvent": "trial_ending_webhook_event",
+    "TrialListParam": "trial_list_param",
+    "TrialListParamLiteral": "trial_list_param",
+    "TrialMissingPaymentMethod": "trial_missing_payment_method",
+    "TrialMissingPaymentMethodInput": "trial_missing_payment_method_input",
+    "TrialMissingPaymentMethodInputParam": "trial_missing_payment_method_input",
+    "TrialPaymentMethod": "trial_payment_method",
+    "TrialPaymentMethodLiteral": "trial_payment_method",
+    "TrialStatus": "trial_status",
+    "TrialStatusLiteral": "trial_status",
+    "TrialSwitches": "trial_switches",
+    "TrialSwitchesInput": "trial_switches_input",
+    "TrialSwitchesInputParam": "trial_switches_input",
     "UnattributedMetricUsage": "unattributed_metric_usage",
-    "UnattributedUsageResponse": "unattributed_usage_response",
+    "UnattributedUsage": "unattributed_usage",
+    "Unit": "unit",
+    "UnitLiteral": "unit",
     "UnitConversion": "unit_conversion",
     "UnitConversionParam": "unit_conversion",
-    "UnitConversionRoundingEnum": "unit_conversion_rounding_enum",
-    "UnitConversionRoundingEnumLiteral": "unit_conversion_rounding_enum",
-    "UpdateAddOnRequest": "update_add_on_request",
-    "UpdateAddOnRequestParam": "update_add_on_request",
-    "UpdateCouponRequest": "update_coupon_request",
-    "UpdateCouponRequestParam": "update_coupon_request",
-    "UpdateEntitlementRequest": "update_entitlement_request",
-    "UpdateEntitlementRequestParam": "update_entitlement_request",
-    "UpdateFeatureRequest": "update_feature_request",
-    "UpdateFeatureRequestParam": "update_feature_request",
-    "UpdateMetricRequest": "update_metric_request",
-    "UpdateMetricRequestParam": "update_metric_request",
-    "UpdateProductRequest": "update_product_request",
-    "UpdateProductRequestParam": "update_product_request",
-    "UpdateWebhookEndpointRequest": "update_webhook_endpoint_request",
-    "UpdateWebhookEndpointRequestParam": "update_webhook_endpoint_request",
+    "UnitPrice": "unit_price",
+    "UnlimitedValue": "unlimited_value",
+    "UnlimitedValueParam": "unlimited_value",
+    "Unmatched": "unmatched",
+    "UnmatchedLiteral": "unmatched",
+    "UntilBillingStartsDuration": "until_billing_starts_duration",
+    "UntilBillingStartsDurationParam": "until_billing_starts_duration",
+    "UpcomingCredit": "upcoming_credit",
+    "UpcomingInvoice": "upcoming_invoice",
+    "UpcomingInvoiceChange": "upcoming_invoice_change",
+    "UpcomingInvoiceChangeLiteral": "upcoming_invoice_change",
+    "UpdateAddOn": "update_add_on",
+    "UpdateAddOnParam": "update_add_on",
+    "UpdateCoupon": "update_coupon",
+    "UpdateCouponParam": "update_coupon",
+    "UpdateCreditNote": "update_credit_note",
+    "UpdateCreditNoteParam": "update_credit_note",
+    "UpdateCreditUnit": "update_credit_unit",
+    "UpdateCreditUnitParam": "update_credit_unit",
+    "UpdateCustomPropertyDefinition": "update_custom_property_definition",
+    "UpdateCustomPropertyDefinitionParam": "update_custom_property_definition",
+    "UpdateCustomer": "update_customer",
+    "UpdateCustomerParam": "update_customer",
+    "UpdateEntitlementOverride": "update_entitlement_override",
+    "UpdateEntitlementOverrideParam": "update_entitlement_override",
+    "UpdateFeature": "update_feature",
+    "UpdateFeatureParam": "update_feature",
+    "UpdateFeatureType": "update_feature_type",
+    "UpdateFeatureTypeParam": "update_feature_type",
+    "UpdateInvoice": "update_invoice",
+    "UpdateInvoiceParam": "update_invoice",
+    "UpdateManagedQuantity": "update_managed_quantity",
+    "UpdateManagedQuantityParam": "update_managed_quantity",
+    "UpdateMetric": "update_metric",
+    "UpdateMetricParam": "update_metric",
+    "UpdateOffer": "update_offer",
+    "UpdateOfferParam": "update_offer",
+    "UpdatePlan": "update_plan",
+    "UpdatePlanParam": "update_plan",
+    "UpdateProduct": "update_product",
+    "UpdateProductParam": "update_product",
+    "UpdateProductFamily": "update_product_family",
+    "UpdateProductFamilyParam": "update_product_family",
+    "UpdateRateCard": "update_rate_card",
+    "UpdateRateCardParam": "update_rate_card",
+    "UpdateResourceType": "update_resource_type",
+    "UpdateResourceTypeParam": "update_resource_type",
+    "UpdateRetentionOffer": "update_retention_offer",
+    "UpdateRetentionOfferParam": "update_retention_offer",
+    "UpdateRetentionReason": "update_retention_reason",
+    "UpdateRetentionReasonParam": "update_retention_reason",
+    "UpdateRetentionSettings": "update_retention_settings",
+    "UpdateRetentionSettingsParam": "update_retention_settings",
+    "UpdateSpendLimit": "update_spend_limit",
+    "UpdateSpendLimitParam": "update_spend_limit",
+    "UpdateSubscription": "update_subscription",
+    "UpdateSubscriptionParam": "update_subscription",
+    "UpdateWallet": "update_wallet",
+    "UpdateWalletParam": "update_wallet",
+    "UpdateWebhookEndpoint": "update_webhook_endpoint",
+    "UpdateWebhookEndpointParam": "update_webhook_endpoint",
+    "UsageAmount": "usage_amount",
     "UsageAtZero": "usage_at_zero",
     "UsageAtZeroLiteral": "usage_at_zero",
-    "UsageCost": "usage_cost",
-    "UsageCostListResponse": "usage_cost_list_response",
-    "UsageCostRow": "usage_cost_row",
-    "UsageCostUnit": "usage_cost_unit",
-    "UsageCostUnitLiteral": "usage_cost_unit",
+    "UsageCosts": "usage_costs",
+    "UsageEstimate": "usage_estimate",
     "UsageEvent": "usage_event",
-    "UsageEventListResponse": "usage_event_list_response",
-    "UsageFee": "usage_fee",
-    "UsageFeeStructure": "usage_fee_structure",
-    "UsageFeeStructureParam": "usage_fee_structure",
-    "UsageFilter": "usage_filter",
-    "UsageFilterParam": "usage_filter",
-    "UsageLimitId": "usage_limit_id",
-    "UsageModelEnum": "usage_model_enum",
-    "UsageModelEnumLiteral": "usage_model_enum",
-    "UsagePlanFee": "usage_plan_fee",
-    "UsagePlanFeeParam": "usage_plan_fee",
-    "UsagePricing": "usage_pricing",
-    "UsagePricingParam": "usage_pricing",
-    "UsagePricingModel": "usage_pricing_model",
-    "UsagePricingModelParam": "usage_pricing_model",
-    "UsagePricingModelDynamic": "usage_pricing_model_dynamic",
-    "UsagePricingModelDynamicParam": "usage_pricing_model_dynamic",
-    "UsageResponse": "usage_response",
+    "UsageEventList": "usage_event_list",
+    "UsageGroup": "usage_group",
+    "UsageReport": "usage_report",
     "UsageSource": "usage_source",
     "UsageSourceLiteral": "usage_source",
-    "VoidEventRequest": "void_event_request",
-    "VoidEventRequestParam": "void_event_request",
-    "VolumePlanPricing": "volume_plan_pricing",
-    "VolumePlanPricingParam": "volume_plan_pricing",
-    "VolumePricing": "volume_pricing",
-    "VolumePricingParam": "volume_pricing",
+    "UsageWindow": "usage_window",
+    "ValueFeature": "value_feature",
+    "ValueFeatureParam": "value_feature",
+    "VatNumberStatus": "vat_number_status",
+    "VatNumberStatusLiteral": "vat_number_status",
+    "VersionAddOn": "version_add_on",
+    "VersionAddOnParam": "version_add_on",
+    "VersionStatus": "version_status",
+    "VersionStatusLiteral": "version_status",
+    "VoidEvent": "void_event",
+    "VoidEventParam": "void_event",
+    "VolumeAgreementId": "volume_agreement_id",
+    "VolumeAgreementRef": "volume_agreement_ref",
+    "VolumeModel": "volume_model",
+    "VolumeModelParam": "volume_model",
     "Wallet": "wallet",
+    "WalletAutoTopUpCapReachedEvent": "wallet_auto_top_up_cap_reached_event",
+    "WalletAutoTopUpConsentChangedEvent": "wallet_auto_top_up_consent_changed_event",
+    "WalletAutoTopUpFailedEvent": "wallet_auto_top_up_failed_event",
+    "WalletAutoTopUpSuspendedEvent": "wallet_auto_top_up_suspended_event",
     "WalletBalanceLowEvent": "wallet_balance_low_event",
     "WalletBalanceLowEventData": "wallet_balance_low_event_data",
     "WalletCheck": "wallet_check",
@@ -1690,27 +2498,25 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "WalletDepletedEventData": "wallet_depleted_event_data",
     "WalletFundedEvent": "wallet_funded_event",
     "WalletFundedEventData": "wallet_funded_event_data",
-    "WalletListResponse": "wallet_list_response",
+    "WalletList": "wallet_list",
     "WalletRecoveredEvent": "wallet_recovered_event",
     "WalletRecoveredEventData": "wallet_recovered_event_data",
     "WebhookDelivery": "webhook_delivery",
     "WebhookDeliveryId": "webhook_delivery_id",
-    "WebhookDeliveryListResponse": "webhook_delivery_list_response",
-    "WebhookDeliveryStatus": "webhook_delivery_status",
-    "WebhookDeliveryStatusLiteral": "webhook_delivery_status",
+    "WebhookDeliveryList": "webhook_delivery_list",
     "WebhookEndpoint": "webhook_endpoint",
-    "WebhookEndpointDisabledReason": "webhook_endpoint_disabled_reason",
-    "WebhookEndpointDisabledReasonLiteral": "webhook_endpoint_disabled_reason",
     "WebhookEndpointId": "webhook_endpoint_id",
-    "WebhookEndpointListResponse": "webhook_endpoint_list_response",
-    "WebhookEndpointSecret": "webhook_endpoint_secret",
+    "WebhookEndpointList": "webhook_endpoint_list",
+    "WebhookEvent": "webhook_event",
+    "WebhookEventList": "webhook_event_list",
     "WebhookHeader": "webhook_header",
     "WebhookHeaderInput": "webhook_header_input",
     "WebhookHeaderInputParam": "webhook_header_input",
-    "WebhookOutSpendLimitAction": "webhook_out_spend_limit_action",
-    "WebhookOutSpendLimitActionLiteral": "webhook_out_spend_limit_action",
-    "WebhookOutSpendLimitSetBy": "webhook_out_spend_limit_set_by",
-    "WebhookOutSpendLimitSetByLiteral": "webhook_out_spend_limit_set_by",
+    "WebhookSecret": "webhook_secret",
+    "When": "when",
+    "WhenParam": "when",
+    "WhenType": "when_type",
+    "WhenTypeLiteral": "when_type",
 }
 
 
@@ -1731,826 +2537,1354 @@ __all__ = [
     "UNSET",
     "Unset",
     "UnknownVariant",
-    "Actor",
-    "ActorType",
-    "ActorTypeLiteral",
+    "AcceptFeatureRequest",
+    "AcceptFeatureRequestParam",
+    "AcceptQuote",
+    "AcceptQuoteParam",
+    "Acquisition",
+    "AcquisitionParam",
+    "AcquisitionMotion",
+    "AcquisitionMotionLiteral",
+    "Activation",
+    "ActivationLiteral",
+    "ActivationCode",
+    "ActorKind",
+    "ActorKindLiteral",
     "AddOn",
-    "AddOnEvent",
-    "AddOnEventData",
+    "AddOnChanges",
+    "AddOnChangesParam",
+    "AddOnEnd",
+    "AddOnEndInput",
+    "AddOnEndInputParam",
     "AddOnId",
-    "AddOnListResponse",
+    "AddOnKept",
+    "AddOnKeptParam",
+    "AddOnList",
+    "AddOnOverride",
+    "AddOnOverrideParam",
+    "AddOnPurchase",
+    "AddOnPurchaseParam",
+    "AddOnRef",
+    "AddOnRefParam",
+    "AddOnRemoved",
+    "AddOnRemovedParam",
+    "AddonArchivedEvent",
+    "AddonCreatedEvent",
+    "AddonUpdatedEvent",
     "Address",
     "AddressParam",
+    "AdoptionAccount",
+    "AdoptionAccountList",
+    "AdoptionMilestone",
+    "AfterTrial",
+    "Aggregation",
+    "AggregationLiteral",
     "AlertId",
+    "AlertPeriod",
+    "AlertTriggeredEvent",
     "AlertTriggeredEventData",
-    "AlertTriggeredWebhookEvent",
-    "AllComponentsScope",
-    "AllComponentsScopeParam",
-    "AmendEventRequest",
-    "AmendEventRequestParam",
+    "AmendEvent",
+    "AmendEventParam",
+    "AmendSubscription",
+    "AmendSubscriptionParam",
+    "AmendmentSummary",
+    "ApiTokenId",
+    "AppCount",
     "AppCountExplain",
-    "AppCountedEffectiveEntitlementValue",
     "AppliedCoupon",
-    "AppliedCouponDetailed",
     "AppliedCouponId",
+    "AppliedCouponStatus",
+    "AppliedCouponStatusLiteral",
+    "AppliesTo",
+    "AppliesToLiteral",
+    "ApplyOffer",
+    "ApplyOfferParam",
+    "AtLimit",
+    "AtLimitLiteral",
+    "AtZero",
+    "AtZeroLiteral",
     "AttributedTo",
     "AttributedToParam",
-    "AttributedToCustomerVariant",
-    "AttributedToCustomerVariantParam",
-    "AttributedToTypeVariant",
-    "AttributedToTypeVariantParam",
+    "AttributionPreview",
     "AutoTopUp",
-    "AutoTopUpCapReachedEvent",
     "AutoTopUpCapReachedEventData",
-    "AutoTopUpConsentChangedEvent",
     "AutoTopUpConsentChangedEventData",
-    "AutoTopUpEvent",
-    "AutoTopUpEventData",
+    "AutoTopUpFailedEventData",
+    "AutoTopUpInput",
+    "AutoTopUpInputParam",
     "AutoTopUpMethod",
     "AutoTopUpMethodLiteral",
     "AutoTopUpStatus",
     "AutoTopUpStatusLiteral",
-    "AutoTopUpWriteRequest",
-    "AutoTopUpWriteRequestParam",
-    "AvailableParameters",
-    "BankAccountId",
-    "BankTransferPaymentMethodConfig",
-    "BankTransferPaymentMethodConfigParam",
-    "BatchJobChunkId",
-    "BatchJobDetailResponse",
-    "BatchJobFailuresResponse",
-    "BatchJobId",
-    "BatchJobItemFailureResponse",
-    "BatchJobListResponse",
-    "BatchJobResponse",
-    "BatchJobStatus",
-    "BatchJobStatusLiteral",
-    "BatchJobType",
-    "BatchJobTypeLiteral",
+    "AwaitPayment",
+    "AwaitPaymentParam",
+    "BankTransferPayment",
+    "BankTransferPaymentParam",
     "BillableMetricId",
-    "BillingConfig",
-    "BillingConfigParam",
-    "BillingCycleResetPeriod",
-    "BillingCycleResetPeriodParam",
-    "BillingMetricAggregateEnum",
-    "BillingMetricAggregateEnumLiteral",
-    "BillingPeriodEnum",
-    "BillingPeriodEnumLiteral",
-    "BillingType",
-    "BillingTypeLiteral",
-    "BillingTypeEnum",
-    "BillingTypeEnumLiteral",
-    "BooleanConfigValue",
-    "BooleanConfigValueParam",
-    "BooleanEffectiveEntitlementValue",
-    "BooleanEntitlementValue",
-    "BooleanEntitlementValueParam",
-    "BooleanFeatureType",
-    "BooleanFeatureTypeParam",
-    "BooleanResolvedEntitlementValue",
-    "CalendarResetPeriod",
-    "CalendarResetPeriodParam",
-    "CalendarUnit",
-    "CalendarUnitLiteral",
-    "CancelCheckoutSessionResponse",
-    "CancelSubscriptionRequest",
-    "CancelSubscriptionRequestParam",
-    "CancelSubscriptionResponse",
-    "CapacityFee",
-    "CapacityFeeStructure",
-    "CapacityFeeStructureParam",
-    "CapacityPlanFee",
-    "CapacityPlanFeeParam",
-    "CapacityPricing",
-    "CapacityPricingParam",
-    "CapacityThreshold",
-    "CapacityThresholdParam",
-    "CheckoutPaymentKeptAsCreditEvent",
+    "BilledFirst",
+    "Billing",
+    "BillingLiteral",
+    "BillingCycleReset",
+    "BillingCycleResetParam",
+    "BooleanFeature",
+    "BooleanFeatureParam",
+    "Cadence",
+    "CadenceLiteral",
+    "CalendarReset",
+    "CalendarResetParam",
+    "Caller",
+    "CancelQuote",
+    "CancelQuoteParam",
+    "CancelRollout",
+    "CancelRolloutParam",
+    "CancelSubscription",
+    "CancelSubscriptionParam",
+    "CancelWithoutPaymentMethod",
+    "CancelWithoutPaymentMethodParam",
+    "CancellableAnytime",
+    "CancellableAnytimeParam",
+    "CancellableAtTermEnd",
+    "CancellableAtTermEndParam",
+    "CancellableWithFee",
+    "CancellableWithFeeParam",
+    "Cancellation",
+    "CancellationConfirmed",
+    "CancellationReason",
+    "CancellationReasonInput",
+    "CancellationReasonInputParam",
+    "CancellationReasonRecorded",
+    "CancellationSession",
+    "CardExtra",
+    "CardLevel",
+    "CardLevels",
+    "CardPrice",
+    "CatalogKey",
+    "CatalogRefInput",
+    "CatalogRefInputParam",
+    "ChangeActor",
+    "ChangeActorParam",
+    "ChangeCheckout",
+    "ChangeCheckoutInput",
+    "ChangeCheckoutInputParam",
+    "ChangeLevel",
+    "ChangeLevelParam",
+    "ChangePlan",
+    "ChangePlanParam",
+    "ChangePreview",
+    "ChangeQuantity",
+    "ChangeQuantityParam",
+    "ChangeResult",
+    "ChangeStatus",
+    "ChangeStatusLiteral",
+    "Charge",
+    "ChargeParam",
+    "ChargeChanges",
+    "ChargeChangesParam",
+    "ChargeOrigin",
+    "ChargeOriginLiteral",
+    "ChargeOverride",
+    "ChargeOverrideParam",
+    "ChargePrice",
+    "ChargePriceParam",
+    "CheckCoupon",
+    "CheckCouponParam",
+    "CheckEntitlement",
+    "CheckEntitlementParam",
+    "CheckHint",
+    "CheckHintLiteral",
+    "CheckLevel",
+    "CheckReason",
+    "CheckReasonLiteral",
+    "CheckReasonType",
+    "CheckReasonTypeLiteral",
+    "CheckoutAddOn",
+    "CheckoutInvoicing",
+    "CheckoutKind",
+    "CheckoutKindLiteral",
     "CheckoutPaymentKeptAsCreditEventData",
     "CheckoutSession",
     "CheckoutSessionId",
-    "CheckoutSessionStatus",
-    "CheckoutSessionStatusLiteral",
-    "CheckoutType",
-    "CheckoutTypeLiteral",
-    "ComponentOverride",
-    "ComponentOverrideParam",
-    "ComponentParameterization",
-    "ComponentParameterizationParam",
-    "ComponentParameters",
-    "ComponentParametersParam",
-    "ComponentsScope",
-    "ComponentsScopeParam",
-    "ConfigEffectiveEntitlementValue",
-    "ConfigEntitlementValue",
-    "ConfigEntitlementValueParam",
-    "ConfigFeatureType",
-    "ConfigFeatureTypeParam",
-    "ConfigResolvedEntitlementValue",
-    "ConfigValue",
-    "ConfigValueParam",
-    "ConfigValueType",
-    "ConfigValueTypeLiteral",
+    "CheckoutSessionList",
+    "CheckoutSessionPaymentKeptAsCreditEvent",
+    "CheckoutStatus",
+    "CheckoutStatusLiteral",
     "ConnectedAccount",
     "ConnectedAccountId",
-    "ConnectedAccountsResponse",
+    "ConnectedAccountList",
     "ConnectionStatus",
     "ConnectionStatusLiteral",
     "ConnectionType",
     "ConnectionTypeLiteral",
+    "ContractCharge",
+    "ContractChargeType",
+    "ContractChargeTypeLiteral",
+    "ContractValue",
+    "Contribution",
+    "ConversionError",
+    "ConvertWithoutPaymentMethod",
+    "ConvertWithoutPaymentMethodParam",
+    "CostBucket",
+    "CostInput",
+    "CostInputParam",
     "CountryCode",
     "Coupon",
-    "CouponCreditScope",
-    "CouponCreditScopeLiteral",
+    "CouponAppliesTo",
+    "CouponAppliesToParam",
+    "CouponAppliesToPatch",
+    "CouponAppliesToPatchParam",
+    "CouponArchivedEvent",
+    "CouponCheck",
+    "CouponCreatedEvent",
     "CouponDiscount",
     "CouponDiscountParam",
-    "CouponEvent",
-    "CouponEventData",
-    "CouponFilter",
-    "CouponFilterLiteral",
+    "CouponEligibility",
+    "CouponEligibilityParam",
     "CouponId",
-    "CouponLineItem",
-    "CouponListResponse",
-    "CreateAddOnRequest",
-    "CreateAddOnRequestParam",
-    "CreateCheckoutSessionRequest",
-    "CreateCheckoutSessionRequestParam",
-    "CreateCheckoutSessionResponse",
-    "CreateConnectedAccountRequest",
-    "CreateConnectedAccountRequestParam",
-    "CreateConnectedAccountResponse",
-    "CreateCouponRequest",
-    "CreateCouponRequestParam",
-    "CreateCreditGrantRequest",
-    "CreateCreditGrantRequestParam",
-    "CreateEntitlementsRequest",
-    "CreateEntitlementsRequestParam",
+    "CouponList",
+    "CouponPropertyMatch",
+    "CouponPropertyMatchParam",
+    "CouponRef",
+    "CouponRefusal",
+    "CouponRefusalCode",
+    "CouponRefusalCodeLiteral",
+    "CouponRefusalReason",
+    "CouponRefusalReasonLiteral",
+    "CouponStatus",
+    "CouponStatusLiteral",
+    "CouponUpdatedEvent",
+    "CreateAddOn",
+    "CreateAddOnParam",
+    "CreateCharges",
+    "CreateChargesParam",
+    "CreateCheckoutSession",
+    "CreateCheckoutSessionParam",
+    "CreateConnectedAccount",
+    "CreateConnectedAccountParam",
+    "CreateCoupon",
+    "CreateCouponParam",
+    "CreateCreditGrant",
+    "CreateCreditGrantParam",
+    "CreateCreditUnit",
+    "CreateCreditUnitParam",
+    "CreateCustomPropertyDefinition",
+    "CreateCustomPropertyDefinitionParam",
+    "CreateCustomer",
+    "CreateCustomerParam",
+    "CreateEntitlementOverride",
+    "CreateEntitlementOverrideParam",
+    "CreateFeature",
+    "CreateFeatureParam",
     "CreateFeatureRequest",
     "CreateFeatureRequestParam",
-    "CreateMetricRequest",
-    "CreateMetricRequestParam",
-    "CreateOAuthAppRequest",
-    "CreateOAuthAppRequestParam",
-    "CreateOnboardingLinkRequest",
-    "CreateOnboardingLinkRequestParam",
-    "CreatePlanRequest",
-    "CreatePlanRequestParam",
-    "CreateProductRequest",
-    "CreateProductRequestParam",
+    "CreateFeatureRequestItem",
+    "CreateFeatureRequestItemParam",
+    "CreateInvoice",
+    "CreateInvoiceParam",
+    "CreateLicense",
+    "CreateLicenseParam",
+    "CreateManagedQuantity",
+    "CreateManagedQuantityParam",
+    "CreateMetric",
+    "CreateMetricParam",
+    "CreateOAuthApp",
+    "CreateOAuthAppParam",
+    "CreateOffer",
+    "CreateOfferParam",
+    "CreateOnboardingLink",
+    "CreateOnboardingLinkParam",
+    "CreatePhase",
+    "CreatePhaseParam",
+    "CreatePlan",
+    "CreatePlanParam",
+    "CreatePortalToken",
+    "CreatePortalTokenParam",
+    "CreateProduct",
+    "CreateProductParam",
+    "CreateProductFamily",
+    "CreateProductFamilyParam",
+    "CreateQuote",
+    "CreateQuoteParam",
+    "CreateRateCard",
+    "CreateRateCardParam",
+    "CreateResourceType",
+    "CreateResourceTypeParam",
+    "CreateRetentionOffer",
+    "CreateRetentionOfferParam",
+    "CreateRetentionReason",
+    "CreateRetentionReasonParam",
+    "CreateRollout",
+    "CreateRolloutParam",
+    "CreateSpendLimit",
+    "CreateSpendLimitParam",
+    "CreateSubscription",
+    "CreateSubscriptionParam",
     "CreateSubscriptionAddOn",
     "CreateSubscriptionAddOnParam",
-    "CreateSubscriptionComponents",
-    "CreateSubscriptionComponentsParam",
-    "CreateTopUpRequest",
-    "CreateTopUpRequestParam",
-    "CreateWebhookEndpointRequest",
-    "CreateWebhookEndpointRequestParam",
+    "CreateTopUp",
+    "CreateTopUpParam",
+    "CreateWebhookEndpoint",
+    "CreateWebhookEndpointParam",
+    "CreatedConnectedAccount",
+    "CreatedOAuthApp",
     "CreatedWebhookEndpoint",
-    "CreditAppliesTo",
-    "CreditAppliesToLiteral",
-    "CreditBalanceEffectiveEntitlementValue",
     "CreditBalanceExplain",
-    "CreditCap",
-    "CreditCapParam",
-    "CreditCaps",
-    "CreditCapsParam",
-    "CreditCost",
-    "CreditCostRequest",
-    "CreditCostRequestParam",
     "CreditDiscount",
     "CreditDiscountParam",
-    "CreditExhaustedRule",
-    "CreditExhaustedRuleParam",
-    "CreditExhaustedRuleInvoice",
-    "CreditExhaustedRuleInvoiceParam",
-    "CreditExhaustedRulePause",
-    "CreditExhaustedRulePauseParam",
-    "CreditExpiryUnit",
-    "CreditExpiryUnitLiteral",
-    "CreditFee",
-    "CreditFeeStructure",
-    "CreditFeeStructureParam",
     "CreditGrant",
+    "CreditGrantParam",
     "CreditGrantExpiredEvent",
     "CreditGrantExpiredEventData",
     "CreditGrantId",
-    "CreditGrantKind",
-    "CreditGrantKindLiteral",
-    "CreditGrantLapseReason",
-    "CreditGrantLapseReasonLiteral",
-    "CreditGrantListResponse",
-    "CreditGrantSource",
-    "CreditGrantSourceLiteral",
-    "CreditGrantStatus",
-    "CreditGrantStatusLiteral",
-    "CreditGrantType",
-    "CreditGrantTypeLiteral",
     "CreditGrantUpdatedEvent",
     "CreditGrantUpdatedEventData",
     "CreditNote",
-    "CreditNoteCustomPropertiesRequest",
-    "CreditNoteCustomPropertiesRequestParam",
-    "CreditNoteEvent",
-    "CreditNoteEventData",
+    "CreditNoteCreatedEvent",
+    "CreditNoteFinalizedEvent",
     "CreditNoteId",
-    "CreditNoteListResponse",
+    "CreditNoteList",
+    "CreditNoteOrigin",
+    "CreditNoteOriginLiteral",
+    "CreditNoteRef",
     "CreditNoteStatus",
     "CreditNoteStatusLiteral",
-    "CreditPackExpiry",
-    "CreditPackExpiryParam",
-    "CreditPackRollover",
-    "CreditPackRolloverParam",
-    "CreditPackUnit",
-    "CreditPlanFee",
-    "CreditPlanFeeParam",
-    "CreditType",
-    "CreditTypeLiteral",
+    "CreditNoteType",
+    "CreditNoteTypeLiteral",
+    "CreditNoteVoidedEvent",
+    "CreditOveragePrice",
+    "CreditOveragePriceParam",
+    "CreditRule",
+    "CreditRuleParam",
+    "CreditScope",
+    "CreditScopeLiteral",
     "CreditUnit",
-    "CreditUnitCreateRequest",
-    "CreditUnitCreateRequestParam",
-    "CreditUnitListResponse",
-    "CreditUnitPrice",
-    "CreditUnitPriceListResponse",
-    "CreditUnitPriceSetRequest",
-    "CreditUnitPriceSetRequestParam",
-    "CreditUnitUpdateRequest",
-    "CreditUnitUpdateRequestParam",
-    "Currency",
-    "CurrencyLiteral",
+    "CreditUnitId",
+    "CreditUnitList",
+    "CreditUnitRef",
+    "CreditedLine",
+    "CreditedLineParam",
+    "CreditedSubLine",
+    "CreditedSubLineParam",
+    "CreditsLocked",
+    "CreditsLockedLiteral",
+    "CurrentPeriod",
+    "CustomMinimum",
+    "CustomMinimumParam",
+    "CustomPropertyConfig",
+    "CustomPropertyConfigParam",
     "CustomPropertyDefinition",
-    "CustomPropertyDefinitionCreateRequest",
-    "CustomPropertyDefinitionCreateRequestParam",
     "CustomPropertyDefinitionId",
-    "CustomPropertyDefinitionListResponse",
-    "CustomPropertyDefinitionUpdateRequest",
-    "CustomPropertyDefinitionUpdateRequestParam",
-    "CustomPropertyEntityType",
-    "CustomPropertyEntityTypeLiteral",
+    "CustomPropertyDefinitionList",
+    "CustomPropertyEntity",
+    "CustomPropertyEntityLiteral",
+    "CustomPropertyOption",
+    "CustomPropertyOptionParam",
     "CustomPropertyType",
     "CustomPropertyTypeLiteral",
     "CustomTaxRate",
     "CustomTaxRateParam",
+    "CustomTrial",
+    "CustomTrialParam",
     "Customer",
-    "CustomerCreateRequest",
-    "CustomerCreateRequestParam",
-    "CustomerDetails",
-    "CustomerEvent",
-    "CustomerEventData",
+    "CustomerActions",
+    "CustomerActionsParam",
+    "CustomerAdoption",
+    "CustomerAttribution",
+    "CustomerAttributionParam",
+    "CustomerCreatedEvent",
+    "CustomerCreditGrant",
+    "CustomerCreditGrantList",
+    "CustomerEntitlement",
+    "CustomerEntitlementRead",
     "CustomerId",
-    "CustomerListResponse",
-    "CustomerPatchRequest",
-    "CustomerPatchRequestParam",
+    "CustomerInvoicing",
+    "CustomerInvoicingInput",
+    "CustomerInvoicingInputParam",
+    "CustomerKind",
+    "CustomerKindLiteral",
+    "CustomerList",
     "CustomerPaymentMethodId",
-    "CustomerPortalScope",
-    "CustomerPortalScopeLiteral",
-    "CustomerPortalTokenRequest",
-    "CustomerPortalTokenRequestParam",
-    "CustomerPortalTokenResponse",
+    "CustomerRef",
+    "CustomerSignalEscalatedEvent",
     "CustomerSignalEventData",
-    "CustomerSignalWebhookEvent",
-    "CustomerType",
-    "CustomerTypeLiteral",
-    "CustomerUpdateRequest",
-    "CustomerUpdateRequestParam",
+    "CustomerSignalRaisedEvent",
+    "CustomerSignalResolvedEvent",
+    "CustomerSignalSummary",
+    "CustomerTax",
+    "CustomerTaxInput",
+    "CustomerTaxInputParam",
+    "CustomerUpdatedEvent",
+    "DatedAddOn",
+    "DatedDiscount",
+    "Dates",
+    "DaysDuration",
+    "DaysDurationParam",
     "DecidingCandidate",
-    "DeclineKind",
-    "DeclineKindLiteral",
+    "DeclineFeatureRequest",
+    "DeclineFeatureRequestParam",
+    "DefaultReach",
+    "DefaultReachLiteral",
+    "DeletedInvoice",
+    "DeliveryStatus",
+    "DeliveryStatusLiteral",
+    "Denomination",
+    "DenominationLiteral",
+    "DenominationInput",
+    "DenominationInputLiteral",
     "DimensionRate",
     "DimensionRateParam",
-    "DimensionRatesPlanPricing",
-    "DimensionRatesPlanPricingParam",
+    "DimensionRatesModel",
+    "DimensionRatesModelParam",
+    "Direction",
+    "DirectionLiteral",
+    "DisabledReason",
+    "DisabledReasonLiteral",
     "DiscardReason",
     "DiscardReasonLiteral",
-    "DoubleSegmentationMatrix",
-    "DoubleSegmentationMatrixParam",
-    "EInvoicingFinding",
+    "DiscountValue",
+    "DiscountValueParam",
+    "Document",
+    "DocumentCoupon",
+    "DocumentCustomer",
+    "DocumentFiles",
+    "DocumentLine",
+    "DocumentTax",
+    "DocumentType",
+    "DocumentTypeLiteral",
+    "DuplicateQuote",
+    "DuplicateQuoteParam",
+    "Duration",
+    "DurationInput",
+    "DurationInputParam",
+    "DynamicModel",
+    "DynamicModelParam",
     "EInvoicingStatus",
     "EInvoicingStatusLiteral",
-    "EffectiveEntitlement",
-    "EffectiveEntitlementListResponse",
-    "EffectiveEntitlementValue",
+    "EarlyTermination",
+    "Edition",
+    "EditionLiteral",
     "ElectronicAddress",
     "ElectronicAddressParam",
+    "EndTermEarly",
+    "EndTermEarlyParam",
     "Entitlement",
+    "EntitlementAlertEventData",
     "EntitlementCheck",
-    "EntitlementCheckFeature",
-    "EntitlementCheckLimit",
-    "EntitlementCheckLimitBehavior",
-    "EntitlementCheckLimitBehaviorLiteral",
-    "EntitlementCheckPeriod",
-    "EntitlementCheckReason",
-    "EntitlementCheckReasonLiteral",
-    "EntitlementCheckReasonType",
-    "EntitlementCheckReasonTypeLiteral",
-    "EntitlementCondition",
-    "EntitlementContribution",
     "EntitlementEffect",
     "EntitlementEffectLiteral",
+    "EntitlementHistory",
     "EntitlementId",
+    "EntitlementInput",
+    "EntitlementInputParam",
     "EntitlementLevel",
-    "EntitlementLevelLiteral",
-    "EntitlementLevelState",
-    "EntitlementListResponse",
-    "EntitlementOverageBehavior",
-    "EntitlementOverageBehaviorLiteral",
-    "EntitlementProductRef",
+    "EntitlementLimitReachedEvent",
+    "EntitlementOverrideEndedEvent",
+    "EntitlementOverrideEndingSoonEvent",
+    "EntitlementOverrideList",
+    "EntitlementOwner",
+    "EntitlementOwnerParam",
     "EntitlementSnapshot",
-    "EntitlementSpecRequest",
-    "EntitlementSpecRequestParam",
     "EntitlementTier",
     "EntitlementTierLiteral",
+    "EntitlementUsageThresholdReachedEvent",
     "EntitlementValue",
     "EntitlementValueParam",
-    "ErrorCode",
-    "ErrorCodeLiteral",
-    "Event",
-    "EventParam",
-    "EventChangeResponse",
+    "EntityActivityId",
+    "EstimateUsage",
+    "EstimateUsageParam",
+    "EventActor",
+    "EventActorType",
+    "EventActorTypeLiteral",
+    "EventChange",
+    "EventCost",
     "EventId",
+    "EventPropertyValue",
     "EventType",
     "EventTypeLiteral",
-    "ExistingPriceRef",
-    "ExistingPriceRefParam",
-    "ExistingProductRef",
-    "ExistingProductRefParam",
-    "ExternalPaymentMethodConfig",
-    "ExternalPaymentMethodConfigParam",
-    "ExtraComponent",
-    "ExtraComponentParam",
-    "ExtraRecurringBillingTypeEnum",
-    "ExtraRecurringBillingTypeEnumLiteral",
-    "ExtraRecurringFeeStructure",
-    "ExtraRecurringFeeStructureParam",
-    "ExtraRecurringPlanFee",
-    "ExtraRecurringPlanFeeParam",
-    "ExtraRecurringPricing",
-    "ExtraRecurringPricingParam",
+    "Expiry",
+    "ExpiryParam",
+    "ExpiryUnit",
+    "ExpiryUnitLiteral",
+    "ExtendTrial",
+    "ExtendTrialParam",
+    "ExternalPayment",
+    "ExternalPaymentParam",
+    "ExtraKind",
+    "ExtraKindLiteral",
     "Feature",
     "FeatureId",
     "FeatureKind",
     "FeatureKindLiteral",
-    "FeatureLimitSpec",
-    "FeatureLimitSpecParam",
-    "FeatureListResponse",
-    "FeaturePolicy",
-    "FeaturePolicyParam",
+    "FeatureList",
     "FeatureRef",
-    "FeatureScope",
-    "FeatureScopeLiteral",
+    "FeatureRefParam",
+    "FeatureRequest",
+    "FeatureRequestCreatedEvent",
+    "FeatureRequestGrantInput",
+    "FeatureRequestGrantInputParam",
+    "FeatureRequestItem",
+    "FeatureRequestList",
+    "FeatureRequestResolvedEvent",
+    "FeatureRequestSource",
+    "FeatureRequestSourceLiteral",
+    "FeatureRequestStatus",
+    "FeatureRequestStatusLiteral",
     "FeatureStatus",
     "FeatureStatusLiteral",
     "FeatureType",
     "FeatureTypeParam",
-    "FeatureValueSpec",
-    "FeatureValueSpecParam",
     "FeatureValueType",
     "FeatureValueTypeLiteral",
-    "Fee",
-    "FeeParam",
-    "FeeCreditUnit",
+    "FieldError",
+    "FieldErrorCode",
+    "FieldErrorCodeLiteral",
+    "Filter",
+    "FilterParam",
+    "FilterOp",
+    "FilterOpLiteral",
+    "FirstChargeEstimate",
     "FixedDiscount",
     "FixedDiscountParam",
-    "FixedWindowResetPeriod",
-    "FixedWindowResetPeriodParam",
-    "GetCheckoutSessionResponse",
-    "GroupedUsage",
-    "IngestEventsRequest",
-    "IngestEventsRequestParam",
-    "IngestEventsResponse",
-    "IngestFailure",
-    "IntrospectionRequest",
-    "IntrospectionRequestParam",
+    "FixedQuantity",
+    "FixedQuantityParam",
+    "FixedTerminationFee",
+    "FixedTerminationFeeParam",
+    "FixedWindowReset",
+    "FixedWindowResetParam",
+    "FlatModel",
+    "FlatModelParam",
+    "ForeverDuration",
+    "ForeverDurationParam",
+    "GetPlanVersion",
+    "GetPlanVersionLiteral",
+    "GraduatedModel",
+    "GraduatedModelParam",
+    "GrantDates",
+    "GrantKind",
+    "GrantKindLiteral",
+    "GrantLapseReason",
+    "GrantLapseReasonLiteral",
+    "GrantSource",
+    "GrantSourceLiteral",
+    "GrantStatus",
+    "GrantStatusLiteral",
+    "GrantType",
+    "GrantTypeLiteral",
+    "GrantedCreditAmount",
+    "GrantedCreditAmountParam",
+    "GrantedCredits",
+    "GrantedCreditsParam",
+    "Granularity",
+    "GranularityLiteral",
+    "IncludedBy",
+    "IncludedByLiteral",
+    "IngestEvent",
+    "IngestEventParam",
+    "IngestEvents",
+    "IngestEventsParam",
+    "IngestEventsResult",
+    "IngestRejection",
+    "IngestSegmentEventsCustomer",
+    "IngestSegmentEventsCustomerLiteral",
+    "Invitation",
     "Invoice",
-    "InvoiceCustomPropertiesRequest",
-    "InvoiceCustomPropertiesRequestParam",
-    "InvoiceDocumentsEvent",
-    "InvoiceDocumentsEventData",
-    "InvoiceEvent",
-    "InvoiceEventData",
+    "InvoiceAccountingPdfGeneratedEvent",
+    "InvoiceClosedEvent",
+    "InvoiceConsolidatedEvent",
+    "InvoiceCreatedEvent",
+    "InvoiceDeletedEvent",
+    "InvoiceFinalizedEvent",
     "InvoiceId",
-    "InvoiceLineCreditUnit",
-    "InvoiceLineItem",
-    "InvoiceLineUsageBreakdown",
-    "InvoiceLineUsageBreakdownItem",
-    "InvoiceListResponse",
-    "InvoicePaymentStatus",
-    "InvoicePaymentStatusLiteral",
+    "InvoiceLineInput",
+    "InvoiceLineInputParam",
+    "InvoiceList",
+    "InvoicePaidEvent",
+    "InvoicePayment",
+    "InvoicePaymentLink",
+    "InvoiceRef",
     "InvoiceStatus",
     "InvoiceStatusLiteral",
     "InvoiceType",
     "InvoiceTypeLiteral",
+    "InvoiceVoidedEvent",
+    "InvoicesDuration",
+    "Invoicing",
+    "InvoicingEntity",
     "InvoicingEntityId",
-    "IssueLicenseRequest",
-    "IssueLicenseRequestParam",
-    "IssueLicenseResponse",
-    "IssueOfflineLicenseRequest",
-    "IssueOfflineLicenseRequestParam",
-    "JsonConfigValue",
-    "JsonConfigValueParam",
+    "InvoicingEntityList",
+    "InvoicingInput",
+    "InvoicingInputParam",
+    "InvoicingPatch",
+    "InvoicingPatchParam",
+    "IssueCreditNote",
+    "IssueCreditNoteParam",
+    "IssuedLicenseResponse",
+    "IssuedStatus",
+    "IssuedStatusLiteral",
+    "JsonValue",
+    "JsonValueParam",
+    "LastSet",
     "LedgerEntry",
     "LedgerEntryId",
+    "LedgerEntryList",
     "LedgerEntryType",
     "LedgerEntryTypeLiteral",
-    "LedgerListResponse",
+    "LegacyModel",
+    "LegacyModelParam",
+    "Level",
+    "LevelParam",
     "LevelExplain",
+    "LevelKind",
+    "LevelKindLiteral",
+    "LevelResource",
+    "LevelsModel",
+    "LevelsModelParam",
+    "LevelsMore",
     "License",
-    "LicenseActivationCode",
+    "LicenseCondition",
+    "LicenseConditionLiteral",
+    "LicenseDelivery",
+    "LicenseDeliveryLiteral",
     "LicenseId",
-    "LicenseListResponse",
-    "LicenseSigningKey",
-    "LicenseSigningKeyStatus",
-    "LicenseSigningKeyStatusLiteral",
-    "LicenseSigningKeysResponse",
+    "LicenseList",
     "LicenseStatus",
     "LicenseStatusLiteral",
     "LicensingEndpoints",
     "LimitCountedBy",
     "LimitCountedByLiteral",
-    "LinkedSegmentationMatrix",
-    "LinkedSegmentationMatrixParam",
-    "ListCheckoutSessionsResponse",
-    "ListCustomerUsageCostsGranularity",
-    "ListCustomerUsageCostsGranularityLiteral",
-    "ListSubscriptionUsageCostsGranularity",
-    "ListSubscriptionUsageCostsGranularityLiteral",
-    "MatrixDimension",
-    "MatrixDimensionParam",
-    "MatrixPlanPricing",
-    "MatrixPlanPricingParam",
-    "MatrixPricing",
-    "MatrixPricingParam",
-    "MatrixRow",
-    "MatrixRowParam",
-    "MeteredEffectiveEntitlementValue",
-    "MeteredEntitlementSpec",
-    "MeteredEntitlementUsage",
-    "MeteredEntitlementValue",
-    "MeteredEntitlementValueParam",
-    "MeteredFeatureType",
-    "MeteredFeatureTypeParam",
-    "MeteredResolvedEntitlementValue",
+    "LimitFeature",
+    "LimitFeatureParam",
+    "LimitValue",
+    "LimitValueParam",
+    "LineBilling",
+    "LineBillingLiteral",
+    "LineCredits",
+    "LineKind",
+    "LineKindLiteral",
+    "Listing",
+    "ListingPatch",
+    "ListingPatchParam",
+    "ManagedQuantity",
+    "ManagedQuantityId",
+    "ManagedQuantityList",
+    "ManagedQuantityRef",
+    "ManagedQuantityRefParam",
+    "MarkPaid",
+    "MarkPaidParam",
+    "MeInstance",
+    "MeKey",
+    "MeKeyKind",
+    "MeKeyKindLiteral",
+    "MeLicense",
+    "MeOrganization",
+    "MeTenant",
+    "MeteredQuantity",
+    "MeteredQuantityParam",
     "Metric",
-    "MetricDimension",
-    "MetricDimensionParam",
-    "MetricEvent",
-    "MetricEventData",
-    "MetricFilter",
-    "MetricFilterParam",
-    "MetricFilterOperator",
-    "MetricFilterOperatorLiteral",
-    "MetricListResponse",
-    "MetricSegmentationMatrix",
-    "MetricSummary",
+    "MetricArchivedEvent",
+    "MetricCreatedEvent",
+    "MetricFeeEstimate",
+    "MetricList",
+    "MetricRef",
+    "MetricUpdatedEvent",
     "MetricUsage",
-    "MinimumCommitment",
-    "MinimumCommitmentParam",
-    "MinimumCommitmentInput",
-    "MinimumCommitmentInputParam",
-    "MinimumCommitmentInputScope",
-    "MinimumCommitmentInputScopeParam",
-    "MinimumCommitmentScope",
-    "MinimumCommitmentScopeParam",
-    "NeverResetPeriod",
-    "NeverResetPeriodParam",
-    "NewProductRef",
-    "NewProductRefParam",
-    "NotEntitledEffectiveEntitlementValue",
-    "NumberConfigValue",
-    "NumberConfigValueParam",
+    "Minimum",
+    "MinimumParam",
+    "MinimumOfThePlan",
+    "MinimumOfThePlanParam",
+    "Money",
+    "MonthsDuration",
+    "MonthsDurationParam",
+    "NamedOffer",
+    "NamedOfferParam",
+    "NamedRef",
+    "NeverReset",
+    "NeverResetParam",
+    "NewInvoiceStatus",
+    "NewInvoiceStatusLiteral",
+    "NextInvoiceChange",
+    "NoMinimum",
+    "NoMinimumParam",
+    "NoOffer",
+    "NoOfferParam",
+    "NoTrial",
+    "NoTrialParam",
+    "NoticeWaiverInput",
+    "NoticeWaiverInputParam",
+    "NotifyCustomer",
+    "NotifyCustomerParam",
+    "NumberValue",
+    "NumberValueParam",
     "OAuthApp",
     "OAuthAppId",
-    "OAuthAppWithSecret",
-    "OAuthAppsResponse",
-    "OAuthErrorCode",
-    "OAuthErrorCodeLiteral",
-    "OAuthErrorResponse",
-    "OfferApplicationSource",
-    "OfferApplicationSourceLiteral",
+    "OAuthAppList",
+    "OAuthAppSecret",
+    "OffValue",
+    "OffValueParam",
+    "Offer",
+    "OfferAddOnGrant",
+    "OfferAddOnGrantInput",
+    "OfferAddOnGrantInputParam",
+    "OfferAppliedEvent",
     "OfferAppliedEventData",
-    "OfferAppliedWebhookEvent",
+    "OfferCreditGrant",
+    "OfferCreditGrantInput",
+    "OfferCreditGrantInputParam",
+    "OfferDiscountGrant",
+    "OfferDiscountGrantInput",
+    "OfferDiscountGrantInputParam",
+    "OfferEligibility",
+    "OfferEligibilityParam",
+    "OfferEntitlementGrant",
+    "OfferEntitlementGrantInput",
+    "OfferEntitlementGrantInputParam",
+    "OfferGrant",
     "OfferGrantEndReason",
     "OfferGrantEndReasonLiteral",
+    "OfferGrantEndedEvent",
     "OfferGrantEndedEventData",
-    "OfferGrantEndedWebhookEvent",
+    "OfferGrantFrom",
+    "OfferGrantFromLiteral",
     "OfferGrantId",
-    "OfferGrantType",
-    "OfferGrantTypeLiteral",
+    "OfferGrantInput",
+    "OfferGrantInputParam",
+    "OfferGrantSource",
+    "OfferGrantSourceType",
+    "OfferGrantSourceTypeLiteral",
+    "OfferGrantWindow",
+    "OfferGrantWindowInput",
+    "OfferGrantWindowInputParam",
     "OfferId",
+    "OfferList",
+    "OfferOfThePlan",
+    "OfferOfThePlanParam",
+    "OfferOncePer",
+    "OfferOncePerLiteral",
+    "OfferRef",
+    "OfferTrial",
+    "OfferTrialInput",
+    "OfferTrialInputParam",
+    "OfferTrialPatch",
+    "OfferTrialPatchParam",
+    "OfferUsedBy",
     "OfflineLicense",
-    "OnboardingLinkResponse",
+    "OnDecrease",
+    "OnDecreaseLiteral",
+    "OnIncrease",
+    "OnIncreaseLiteral",
+    "OnValue",
+    "OnValueParam",
+    "OnboardingLink",
     "OnboardingMode",
     "OnboardingModeLiteral",
-    "OneTimeFee",
-    "OneTimeFeeStructure",
-    "OneTimeFeeStructureParam",
-    "OneTimePlanFee",
-    "OneTimePlanFeeParam",
-    "OneTimePricing",
-    "OneTimePricingParam",
-    "OnlineMethodConfig",
-    "OnlineMethodConfigParam",
-    "OnlineMethodsConfig",
-    "OnlineMethodsConfigParam",
-    "OnlinePaymentMethodConfig",
-    "OnlinePaymentMethodConfigParam",
+    "OnlinePaymentMethods",
+    "OnlinePaymentMethodsParam",
+    "OptionInput",
+    "OptionInputParam",
+    "Order",
+    "OrderLiteral",
     "OrganizationId",
-    "PackagePlanPricing",
-    "PackagePlanPricingParam",
-    "PackagePricing",
-    "PackagePricingParam",
-    "PaginationResponse",
-    "PatchPlanRequest",
-    "PatchPlanRequestParam",
-    "PatchWalletRequest",
-    "PatchWalletRequestParam",
-    "PaymentEvent",
-    "PaymentMethodInfo",
-    "PaymentMethodTypeEnum",
-    "PaymentMethodTypeEnumLiteral",
-    "PaymentMethodsConfig",
-    "PaymentMethodsConfigParam",
-    "PaymentStatusEnum",
-    "PaymentStatusEnumLiteral",
+    "Origin",
+    "OverrideEndingEventData",
+    "OwnGrant",
+    "OwnerType",
+    "OwnerTypeLiteral",
+    "PackageModel",
+    "PackageModelParam",
+    "PageOption",
+    "PaymentCard",
+    "PaymentEventData",
+    "PaymentFailedEvent",
+    "PaymentMethod",
+    "PaymentMethodList",
+    "PaymentMethodType",
+    "PaymentMethodTypeLiteral",
+    "PaymentMethods",
+    "PaymentMethodsParam",
+    "PaymentReinstatedEvent",
+    "PaymentReversedEvent",
+    "PaymentState",
+    "PaymentStateLiteral",
+    "PaymentStatus",
+    "PaymentStatusLiteral",
+    "PaymentSucceededEvent",
     "PaymentTransactionId",
-    "PaymentTypeEnum",
-    "PaymentTypeEnumLiteral",
-    "PendingScheduledEvent",
-    "PerUnitPlanPricing",
-    "PerUnitPlanPricingParam",
-    "PerUnitPricing",
-    "PerUnitPricingParam",
+    "PaymentType",
+    "PaymentTypeLiteral",
+    "PendingQuantity",
+    "PerUnitModel",
+    "PerUnitModelParam",
     "PercentageDiscount",
     "PercentageDiscountParam",
-    "PercentagePricing",
-    "PercentagePricingParam",
+    "PercentageModel",
+    "PercentageModelParam",
+    "Phase",
+    "PhaseAddOn",
+    "PhaseAddOnParam",
+    "PhaseCharge",
+    "PhaseChargeParam",
+    "PhaseCredit",
+    "PhaseCreditParam",
+    "PhaseCreditInput",
+    "PhaseCreditInputParam",
+    "PhaseDiscount",
+    "PhaseDiscountParam",
+    "PhaseDiscountInput",
+    "PhaseDiscountInputParam",
+    "PhaseEntitlement",
+    "PhaseEntitlementParam",
+    "PhaseEntitlementInput",
+    "PhaseEntitlementInputParam",
+    "PhaseInput",
+    "PhaseInputParam",
+    "PhaseMinimum",
+    "PhaseMinimumParam",
+    "PhaseMinimumAmountVariant",
+    "PhaseMinimumAmountVariantParam",
+    "PhaseMinimumEndedVariant",
+    "PhaseMinimumEndedVariantParam",
+    "PhaseMinimumKeptVariant",
+    "PhaseMinimumKeptVariantParam",
+    "PhaseNewProduct",
+    "PhaseNewProductParam",
+    "PhasePlan",
+    "PhasePlanParam",
+    "PhasePromotion",
+    "PhasePromotionParam",
+    "PhasePromotionInput",
+    "PhasePromotionInputParam",
+    "PhaseSeatFloor",
+    "PhaseSeatFloorParam",
     "Plan",
-    "PlanAddOnInput",
-    "PlanAddOnInputParam",
-    "PlanEvent",
-    "PlanEventData",
-    "PlanFeeCreditUnit",
-    "PlanFeeCreditUnitParam",
+    "PlanArchivedEvent",
+    "PlanCatalogOffer",
+    "PlanCatalogOfferParam",
+    "PlanCreatedEvent",
+    "PlanDraft",
+    "PlanDraftParam",
     "PlanId",
-    "PlanListResponse",
+    "PlanList",
+    "PlanOffer",
+    "PlanOfferInput",
+    "PlanOfferInputParam",
     "PlanOption",
-    "PlanOptionId",
-    "PlanStatusEnum",
-    "PlanStatusEnumLiteral",
-    "PlanTypeEnum",
-    "PlanTypeEnumLiteral",
-    "PlanUsagePricingModel",
-    "PlanUsagePricingModelParam",
-    "PlanUsagePricingModelDynamic",
-    "PlanUsagePricingModelDynamicParam",
-    "PlanVersionId",
-    "PlanVersionListResponse",
+    "PlanOwnOffer",
+    "PlanOwnOfferParam",
+    "PlanPhase",
+    "PlanPhaseParam",
+    "PlanPhasesInput",
+    "PlanPhasesInputParam",
+    "PlanPublishedEvent",
+    "PlanRef",
+    "PlanStatus",
+    "PlanStatusLiteral",
+    "PlanType",
+    "PlanTypeLiteral",
+    "PlanVersion",
+    "PlanVersionList",
     "PlanVersionSummary",
-    "PolicyAtLimit",
-    "PolicyAtLimitLiteral",
-    "PolicyPeriod",
-    "PolicyPeriodParam",
-    "PolicyResets",
-    "PolicyResetsLiteral",
+    "Policy",
+    "PolicyParam",
+    "PortalAccess",
+    "PortalAccessLiteral",
+    "PortalActions",
+    "PortalActionsParam",
+    "PortalPolicyId",
+    "PortalScope",
+    "PortalScopeLiteral",
+    "PortalToken",
+    "PresentedRetentionOffer",
+    "Preset",
+    "PresetLiteral",
+    "PreviewAttribution",
+    "PreviewAttributionParam",
+    "PreviewPart",
+    "PreviewPartLiteral",
+    "PreviousAttributes",
+    "PriceChange",
     "PriceChangeEventData",
     "PriceChangeLine",
-    "PriceChangeWebhookEvent",
-    "PriceComponent",
+    "PriceChangeList",
     "PriceComponentId",
-    "PriceComponentInput",
-    "PriceComponentInputParam",
-    "PriceEntry",
-    "PriceEntryParam",
+    "PriceCreditUnit",
+    "PriceCreditUnitParam",
     "PriceId",
-    "PriceInput",
-    "PriceInputParam",
     "PriceLineChange",
     "PriceLineChangeLiteral",
-    "Pricing",
-    "PricingParam",
+    "PriceModel",
+    "PriceModelParam",
+    "PricingCard",
+    "PricingPage",
+    "Problem",
+    "ProblemCode",
+    "ProblemCodeLiteral",
     "Product",
-    "ProductEvent",
-    "ProductEventData",
+    "ProductArchivedEvent",
+    "ProductCreatedEvent",
     "ProductFamily",
-    "ProductFamilyCreateRequest",
-    "ProductFamilyCreateRequestParam",
     "ProductFamilyId",
-    "ProductFamilyListResponse",
-    "ProductFeeStructure",
-    "ProductFeeStructureParam",
-    "ProductFeeTypeEnum",
-    "ProductFeeTypeEnumLiteral",
+    "ProductFamilyList",
+    "ProductFamilyRef",
     "ProductId",
-    "ProductListResponse",
+    "ProductList",
     "ProductRef",
-    "ProductRefParam",
-    "ProductsScope",
-    "ProductsScopeParam",
-    "PropertyConfig",
-    "PropertyConfigParam",
-    "QuoteEvent",
+    "ProductUpdatedEvent",
+    "ProjectedInvoice",
+    "ProjectedLine",
+    "ProjectionOut",
+    "PutResource",
+    "PutResourceParam",
+    "Quantity",
+    "QuantityParam",
+    "QuantityState",
+    "Quote",
+    "QuoteAcceptedEvent",
+    "QuoteApproval",
+    "QuoteApprovalLiteral",
+    "QuoteCancelledEvent",
+    "QuoteCharge",
+    "QuoteChargeOrigin",
+    "QuoteChargeOriginLiteral",
+    "QuoteConversionFailedEvent",
+    "QuoteConvertedEvent",
+    "QuoteCountersigner",
+    "QuoteCountersignerParam",
+    "QuoteDeclinedEvent",
     "QuoteEventData",
+    "QuoteExpiredEvent",
     "QuoteId",
-    "RateCardPlanPricing",
-    "RateCardPlanPricingParam",
-    "RateCardPricing",
-    "RateCardPricingParam",
-    "RateCardUnmatched",
-    "RateCardUnmatchedLiteral",
-    "RateFee",
-    "RateFeeStructure",
-    "RateFeeStructureParam",
-    "RatePlanFee",
-    "RatePlanFeeParam",
-    "RatePricing",
-    "RatePricingParam",
-    "RecordInvoicePaymentRequest",
-    "RecordInvoicePaymentRequestParam",
-    "RecurringFee",
-    "RefundEventData",
-    "RefundMode",
-    "RefundModeLiteral",
+    "QuoteInvoicing",
+    "QuoteInvoicingInput",
+    "QuoteInvoicingInputParam",
+    "QuoteList",
+    "QuoteMinimumInput",
+    "QuoteMinimumInputParam",
+    "QuoteOfferGrants",
+    "QuotePhase",
+    "QuoteRecipient",
+    "QuoteRecipientParam",
+    "QuoteRecurringTotal",
+    "QuoteSection",
+    "QuoteSectionParam",
+    "QuoteSentEvent",
+    "QuoteSignature",
+    "QuoteSigners",
+    "QuoteSignersParam",
+    "QuoteStatus",
+    "QuoteStatusLiteral",
+    "QuoteTerm",
+    "QuoteTermParam",
+    "QuoteTotals",
+    "QuoteTrial",
+    "QuoteTrialParam",
+    "QuoteTrialAtEnd",
+    "QuoteTrialAtEndParam",
+    "QuotedAddOn",
+    "Rate",
+    "RateCard",
+    "RateCardChange",
+    "RateCardChangeKind",
+    "RateCardChangeKindLiteral",
+    "RateCardChangeList",
+    "RateCardId",
+    "RateCardList",
+    "RateCardModel",
+    "RateCardModelParam",
+    "RateCardSummary",
+    "RateChange",
+    "RateInput",
+    "RateInputParam",
+    "RateRemoval",
+    "RateRemovalParam",
+    "RatesSet",
+    "RecordPayment",
+    "RecordPaymentParam",
+    "Recurrence",
+    "RecurrenceLiteral",
+    "RecurringAmount",
+    "RedeemCoupon",
+    "RedeemCouponParam",
+    "RefundFailedEvent",
+    "RefundIssuedEvent",
+    "RefundSettledEvent",
+    "RemainingTermFee",
+    "RemainingTermFeeParam",
     "RenewalMode",
     "RenewalModeLiteral",
     "RenewalSource",
     "RenewalSourceLiteral",
+    "RenewalTerm",
     "RenewalUpcomingEventData",
-    "RenewalUpcomingWebhookEvent",
-    "ReplacePlanRequest",
-    "ReplacePlanRequestParam",
-    "ResetPeriod",
-    "ResetPeriodParam",
-    "ResolvedEntitlement",
-    "ResolvedEntitlementListResponse",
-    "ResolvedEntitlementValue",
+    "ReorderRetentionReasons",
+    "ReorderRetentionReasonsParam",
+    "ReportMilestone",
+    "ReportMilestoneParam",
+    "ReportUsage",
+    "ReportUsageParam",
+    "ReportedMilestone",
+    "RequestAddOn",
+    "RequestAddOnParam",
+    "RequestFeature",
+    "RequestFeatureParam",
+    "RequestPlan",
+    "RequestPlanParam",
+    "RequestProduct",
+    "RequestProductParam",
+    "RequestedAddOn",
+    "RequestedFeature",
+    "RequestedPlan",
+    "RequestedProduct",
+    "Reset",
+    "ResetParam",
+    "Resource",
     "ResourceId",
+    "ResourceList",
+    "ResourceName",
+    "ResourceNameParam",
+    "ResourceRef",
+    "ResourceType",
+    "ResourceTypeAttribution",
+    "ResourceTypeAttributionParam",
     "ResourceTypeId",
-    "RestErrorResponse",
-    "RetentionContactRequestEventData",
-    "RetentionContactRequestWebhookEvent",
+    "ResourceTypeList",
+    "ResourceTypeRef",
+    "RetentionContactRequestedEvent",
+    "RetentionContactRequestedEventData",
+    "RetentionOffer",
+    "RetentionOfferAccepted",
+    "RetentionOfferDefinition",
+    "RetentionOfferId",
     "RetentionOfferKind",
     "RetentionOfferKindLiteral",
+    "RetentionOfferKindInput",
+    "RetentionOfferKindInputLiteral",
+    "RetentionOfferList",
     "RetentionOutcome",
     "RetentionOutcomeLiteral",
-    "RetentionSessionEventData",
+    "RetentionReason",
+    "RetentionReasonId",
+    "RetentionReasonList",
+    "RetentionSessionCompletedEvent",
+    "RetentionSessionCompletedEventData",
     "RetentionSessionId",
-    "RetentionSessionWebhookEvent",
+    "RetentionSettings",
     "ReversalKind",
     "ReversalKindLiteral",
-    "ReverseInvoicePaymentRequest",
-    "ReverseInvoicePaymentRequestParam",
-    "RevocationRequest",
-    "RevocationRequestParam",
-    "RevokeLicenseRequest",
-    "RevokeLicenseRequestParam",
-    "RolloutId",
-    "RotatedSecret",
+    "ReversePayment",
+    "ReversePaymentParam",
+    "RevokeLicense",
+    "RevokeLicenseParam",
+    "Rollout",
+    "RolloutContractCap",
+    "RolloutContractCapLiteral",
+    "RolloutCounts",
+    "RolloutCustomersInput",
+    "RolloutCustomersInputParam",
+    "RolloutKind",
+    "RolloutKindLiteral",
+    "RolloutList",
+    "RolloutNegotiatedPrices",
+    "RolloutNegotiatedPricesLiteral",
+    "RolloutReview",
+    "RolloutReviewLiteral",
+    "RolloutReviewDefault",
+    "RolloutReviewDefaultLiteral",
+    "RolloutSalesLed",
+    "RolloutSalesLedLiteral",
+    "RolloutSegment",
+    "RolloutSegmentLiteral",
+    "RolloutSegmentReason",
+    "RolloutSegmentReasonLiteral",
+    "RolloutSettings",
+    "RolloutSettingsInput",
+    "RolloutSettingsInputParam",
+    "RolloutStatus",
+    "RolloutStatusLiteral",
+    "RolloutSubscription",
+    "RolloutSubscriptionList",
+    "RolloutSubscriptionStatus",
+    "RolloutSubscriptionStatusLiteral",
+    "RolloutTotal",
+    "RolloutTrack",
+    "RolloutTrackLiteral",
+    "Rollover",
+    "RolloverParam",
+    "Rounding",
+    "RoundingLiteral",
+    "Schedule",
+    "ScheduleRollout",
+    "ScheduleRolloutParam",
+    "ScheduledChange",
+    "ScheduledChangeType",
+    "ScheduledChangeTypeLiteral",
     "ScheduledEventId",
-    "ScheduledEventType",
-    "ScheduledEventTypeLiteral",
-    "SelectOption",
-    "SelectOptionParam",
+    "SeatActivation",
+    "SeatActivationLiteral",
+    "SectionPlacement",
+    "SectionPlacementLiteral",
+    "SegmentContext",
+    "SegmentContextParam",
+    "SegmentTrackEvent",
+    "SegmentTrackEventParam",
+    "SendQuote",
+    "SendQuoteParam",
+    "SentQuote",
+    "SetRates",
+    "SetRatesParam",
     "ShippingAddress",
     "ShippingAddressParam",
-    "SlidingWindowResetPeriod",
-    "SlidingWindowResetPeriodParam",
-    "SlotDowngradePolicyEnum",
-    "SlotDowngradePolicyEnumLiteral",
-    "SlotFee",
-    "SlotFeeStructure",
-    "SlotFeeStructureParam",
-    "SlotPlanFee",
-    "SlotPlanFeeParam",
-    "SlotPricing",
-    "SlotPricingParam",
-    "SlotUpgradePolicyEnum",
-    "SlotUpgradePolicyEnumLiteral",
-    "SnapshotEntitlement",
-    "SnapshotLevel",
+    "SignOfflineLicense",
+    "SignOfflineLicenseParam",
+    "SignatureLevel",
+    "SignatureLevelLiteral",
+    "SignerRole",
+    "SignerRoleLiteral",
+    "SigningKey",
+    "SigningKeyStatus",
+    "SigningKeyStatusLiteral",
+    "SigningKeys",
+    "SigningLink",
+    "SigningRole",
+    "SigningRoleLiteral",
+    "SignupInput",
+    "SignupInputParam",
+    "SlidingWindowReset",
+    "SlidingWindowResetParam",
+    "SnapshotResource",
+    "SpendLimit",
+    "SpendLimitAction",
+    "SpendLimitActionLiteral",
     "SpendLimitAlertEventData",
-    "SpendLimitAlertWebhookEvent",
+    "SpendLimitClearedEvent",
     "SpendLimitId",
-    "SubLineItem",
+    "SpendLimitList",
+    "SpendLimitReached",
+    "SpendLimitReachedEvent",
+    "SpendLimitSetBy",
+    "SpendLimitSetByLiteral",
+    "SpendLimitStatus",
+    "SpendLimitStatusLiteral",
+    "SpendLimitThresholdReachedEvent",
+    "SubLine",
+    "SubLineTier",
+    "SubscribedAddOn",
     "Subscription",
-    "SubscriptionActivationConditionEnum",
-    "SubscriptionActivationConditionEnumLiteral",
-    "SubscriptionAddOn",
-    "SubscriptionAddOnCustomization",
-    "SubscriptionAddOnCustomizationParam",
+    "SubscriptionAddOnGrant",
     "SubscriptionAddOnId",
-    "SubscriptionAddOnParameterization",
-    "SubscriptionAddOnParameterizationParam",
-    "SubscriptionAddOnPriceOverride",
-    "SubscriptionAddOnPriceOverrideParam",
-    "SubscriptionComponent",
-    "SubscriptionCoupon",
-    "SubscriptionCreateRequest",
-    "SubscriptionCreateRequestParam",
+    "SubscriptionCancelledEvent",
+    "SubscriptionCharge",
+    "SubscriptionCheckout",
+    "SubscriptionCreatedEvent",
     "SubscriptionCredit",
-    "SubscriptionDetails",
-    "SubscriptionEvent",
-    "SubscriptionEventData",
-    "SubscriptionFee",
-    "SubscriptionFeeBillingPeriodEnum",
-    "SubscriptionFeeBillingPeriodEnumLiteral",
+    "SubscriptionCreditGrant",
+    "SubscriptionDiscountGrant",
+    "SubscriptionEndedEvent",
+    "SubscriptionEntitlement",
+    "SubscriptionEntitlementGrant",
+    "SubscriptionEntitlementList",
     "SubscriptionGrant",
+    "SubscriptionGrantStatus",
+    "SubscriptionGrantStatusLiteral",
     "SubscriptionId",
-    "SubscriptionListResponse",
-    "SubscriptionOrigin",
-    "SubscriptionOriginLiteral",
-    "SubscriptionStatusEnum",
-    "SubscriptionStatusEnumLiteral",
-    "SubscriptionUpdateRequest",
-    "SubscriptionUpdateRequestParam",
-    "SubscriptionUpdateResponse",
-    "SubscriptionUpdateType",
-    "SubscriptionUpdateTypeLiteral",
-    "TaxBreakdownItem",
-    "TaxExemptionType",
-    "TaxExemptionTypeLiteral",
+    "SubscriptionList",
+    "SubscriptionMinimumInput",
+    "SubscriptionMinimumInputParam",
+    "SubscriptionOfferInput",
+    "SubscriptionOfferInputParam",
+    "SubscriptionPhaseId",
+    "SubscriptionPortal",
+    "SubscriptionPortalInput",
+    "SubscriptionPortalInputParam",
+    "SubscriptionPriceChangeAppliedEvent",
+    "SubscriptionPriceChangeScheduledEvent",
+    "SubscriptionPriceChangeWithdrawnEvent",
+    "SubscriptionPriceComponentId",
+    "SubscriptionRef",
+    "SubscriptionRenewalUpcomingEvent",
+    "SubscriptionStatus",
+    "SubscriptionStatusLiteral",
+    "SubscriptionSummary",
+    "SubscriptionTrial",
+    "SubscriptionTrialEndedEvent",
+    "SubscriptionTrialEndingSoonEvent",
+    "SubscriptionTrialInput",
+    "SubscriptionTrialInputParam",
+    "SubscriptionUpdatedEvent",
+    "SwitchWithoutPaymentMethod",
+    "SwitchWithoutPaymentMethodInput",
+    "SwitchWithoutPaymentMethodInputParam",
+    "TaxExemption",
+    "TaxExemptionLiteral",
+    "TaxStatus",
+    "TaxStatusLiteral",
+    "TenantEnvironment",
+    "TenantEnvironmentLiteral",
     "TenantId",
-    "TermRate",
-    "TermRateParam",
-    "TextConfigValue",
-    "TextConfigValueParam",
-    "TierRow",
-    "TierRowParam",
-    "TieredPlanPricing",
-    "TieredPlanPricingParam",
-    "TieredPricing",
-    "TieredPricingParam",
-    "TokenIntrospectionResponse",
-    "TokenRequest",
-    "TokenRequestParam",
-    "TokenResponse",
+    "Term",
+    "TermCancellation",
+    "TermCancellationParam",
+    "TermInput",
+    "TermInputParam",
+    "TerminationFee",
+    "TerminationFeeParam",
+    "TextValue",
+    "TextValueParam",
+    "Tier",
+    "TierParam",
+    "TierMode",
+    "TierModeLiteral",
+    "Timeline",
+    "TimelineChangeEffect",
+    "TimelineChangeEffectLiteral",
+    "TimelineEdit",
+    "TimelineEditParam",
+    "TimelineEffect",
+    "TimelineEntry",
+    "TimelineInvoice",
+    "TimelineItemId",
+    "TimelineOp",
+    "TimelineOpParam",
+    "TimelineOpAddAddOnVariant",
+    "TimelineOpAddAddOnVariantParam",
+    "TimelineOpAddDiscountVariant",
+    "TimelineOpAddDiscountVariantParam",
+    "TimelineOpRemoveVariant",
+    "TimelineOpRemoveVariantParam",
+    "TimelineOpSetPhasesVariant",
+    "TimelineOpSetPhasesVariantParam",
+    "TimelineOpSetTermVariant",
+    "TimelineOpSetTermVariantParam",
+    "TimelineOwnerType",
+    "TimelineOwnerTypeLiteral",
+    "TimelinePreview",
+    "Timing",
+    "TimingParam",
+    "TopUp",
     "TopUpCollection",
     "TopUpCollectionLiteral",
-    "TopUpResponse",
     "TopUpStatus",
     "TopUpStatusLiteral",
-    "Transaction",
-    "TrialConfig",
-    "TrialConfigParam",
-    "TrialEndOutcome",
-    "TrialEndOutcomeLiteral",
+    "TrialAtEnd",
+    "TrialAtEndInput",
+    "TrialAtEndInputParam",
+    "TrialAwaitsDecision",
+    "TrialAwaitsDecisionParam",
+    "TrialCancels",
+    "TrialCancelsParam",
+    "TrialConverts",
+    "TrialConvertsParam",
+    "TrialEndPreview",
     "TrialEndedEventData",
-    "TrialEndedWebhookEvent",
     "TrialEndingEventData",
-    "TrialEndingWebhookEvent",
+    "TrialListParam",
+    "TrialListParamLiteral",
+    "TrialMissingPaymentMethod",
+    "TrialMissingPaymentMethodInput",
+    "TrialMissingPaymentMethodInputParam",
+    "TrialPaymentMethod",
+    "TrialPaymentMethodLiteral",
+    "TrialStatus",
+    "TrialStatusLiteral",
+    "TrialSwitches",
+    "TrialSwitchesInput",
+    "TrialSwitchesInputParam",
     "UnattributedMetricUsage",
-    "UnattributedUsageResponse",
+    "UnattributedUsage",
+    "Unit",
+    "UnitLiteral",
     "UnitConversion",
     "UnitConversionParam",
-    "UnitConversionRoundingEnum",
-    "UnitConversionRoundingEnumLiteral",
-    "UpdateAddOnRequest",
-    "UpdateAddOnRequestParam",
-    "UpdateCouponRequest",
-    "UpdateCouponRequestParam",
-    "UpdateEntitlementRequest",
-    "UpdateEntitlementRequestParam",
-    "UpdateFeatureRequest",
-    "UpdateFeatureRequestParam",
-    "UpdateMetricRequest",
-    "UpdateMetricRequestParam",
-    "UpdateProductRequest",
-    "UpdateProductRequestParam",
-    "UpdateWebhookEndpointRequest",
-    "UpdateWebhookEndpointRequestParam",
+    "UnitPrice",
+    "UnlimitedValue",
+    "UnlimitedValueParam",
+    "Unmatched",
+    "UnmatchedLiteral",
+    "UntilBillingStartsDuration",
+    "UntilBillingStartsDurationParam",
+    "UpcomingCredit",
+    "UpcomingInvoice",
+    "UpcomingInvoiceChange",
+    "UpcomingInvoiceChangeLiteral",
+    "UpdateAddOn",
+    "UpdateAddOnParam",
+    "UpdateCoupon",
+    "UpdateCouponParam",
+    "UpdateCreditNote",
+    "UpdateCreditNoteParam",
+    "UpdateCreditUnit",
+    "UpdateCreditUnitParam",
+    "UpdateCustomPropertyDefinition",
+    "UpdateCustomPropertyDefinitionParam",
+    "UpdateCustomer",
+    "UpdateCustomerParam",
+    "UpdateEntitlementOverride",
+    "UpdateEntitlementOverrideParam",
+    "UpdateFeature",
+    "UpdateFeatureParam",
+    "UpdateFeatureType",
+    "UpdateFeatureTypeParam",
+    "UpdateInvoice",
+    "UpdateInvoiceParam",
+    "UpdateManagedQuantity",
+    "UpdateManagedQuantityParam",
+    "UpdateMetric",
+    "UpdateMetricParam",
+    "UpdateOffer",
+    "UpdateOfferParam",
+    "UpdatePlan",
+    "UpdatePlanParam",
+    "UpdateProduct",
+    "UpdateProductParam",
+    "UpdateProductFamily",
+    "UpdateProductFamilyParam",
+    "UpdateRateCard",
+    "UpdateRateCardParam",
+    "UpdateResourceType",
+    "UpdateResourceTypeParam",
+    "UpdateRetentionOffer",
+    "UpdateRetentionOfferParam",
+    "UpdateRetentionReason",
+    "UpdateRetentionReasonParam",
+    "UpdateRetentionSettings",
+    "UpdateRetentionSettingsParam",
+    "UpdateSpendLimit",
+    "UpdateSpendLimitParam",
+    "UpdateSubscription",
+    "UpdateSubscriptionParam",
+    "UpdateWallet",
+    "UpdateWalletParam",
+    "UpdateWebhookEndpoint",
+    "UpdateWebhookEndpointParam",
+    "UsageAmount",
     "UsageAtZero",
     "UsageAtZeroLiteral",
-    "UsageCost",
-    "UsageCostListResponse",
-    "UsageCostRow",
-    "UsageCostUnit",
-    "UsageCostUnitLiteral",
+    "UsageCosts",
+    "UsageEstimate",
     "UsageEvent",
-    "UsageEventListResponse",
-    "UsageFee",
-    "UsageFeeStructure",
-    "UsageFeeStructureParam",
-    "UsageFilter",
-    "UsageFilterParam",
-    "UsageLimitId",
-    "UsageModelEnum",
-    "UsageModelEnumLiteral",
-    "UsagePlanFee",
-    "UsagePlanFeeParam",
-    "UsagePricing",
-    "UsagePricingParam",
-    "UsagePricingModel",
-    "UsagePricingModelParam",
-    "UsagePricingModelDynamic",
-    "UsagePricingModelDynamicParam",
-    "UsageResponse",
+    "UsageEventList",
+    "UsageGroup",
+    "UsageReport",
     "UsageSource",
     "UsageSourceLiteral",
-    "VoidEventRequest",
-    "VoidEventRequestParam",
-    "VolumePlanPricing",
-    "VolumePlanPricingParam",
-    "VolumePricing",
-    "VolumePricingParam",
+    "UsageWindow",
+    "ValueFeature",
+    "ValueFeatureParam",
+    "VatNumberStatus",
+    "VatNumberStatusLiteral",
+    "VersionAddOn",
+    "VersionAddOnParam",
+    "VersionStatus",
+    "VersionStatusLiteral",
+    "VoidEvent",
+    "VoidEventParam",
+    "VolumeAgreementId",
+    "VolumeAgreementRef",
+    "VolumeModel",
+    "VolumeModelParam",
     "Wallet",
+    "WalletAutoTopUpCapReachedEvent",
+    "WalletAutoTopUpConsentChangedEvent",
+    "WalletAutoTopUpFailedEvent",
+    "WalletAutoTopUpSuspendedEvent",
     "WalletBalanceLowEvent",
     "WalletBalanceLowEventData",
     "WalletCheck",
@@ -2564,25 +3898,23 @@ __all__ = [
     "WalletDepletedEventData",
     "WalletFundedEvent",
     "WalletFundedEventData",
-    "WalletListResponse",
+    "WalletList",
     "WalletRecoveredEvent",
     "WalletRecoveredEventData",
     "WebhookDelivery",
     "WebhookDeliveryId",
-    "WebhookDeliveryListResponse",
-    "WebhookDeliveryStatus",
-    "WebhookDeliveryStatusLiteral",
+    "WebhookDeliveryList",
     "WebhookEndpoint",
-    "WebhookEndpointDisabledReason",
-    "WebhookEndpointDisabledReasonLiteral",
     "WebhookEndpointId",
-    "WebhookEndpointListResponse",
-    "WebhookEndpointSecret",
+    "WebhookEndpointList",
+    "WebhookEvent",
+    "WebhookEventList",
     "WebhookHeader",
     "WebhookHeaderInput",
     "WebhookHeaderInputParam",
-    "WebhookOutSpendLimitAction",
-    "WebhookOutSpendLimitActionLiteral",
-    "WebhookOutSpendLimitSetBy",
-    "WebhookOutSpendLimitSetByLiteral",
+    "WebhookSecret",
+    "When",
+    "WhenParam",
+    "WhenType",
+    "WhenTypeLiteral",
 ]

@@ -5,12 +5,12 @@ from ..serialization import StrEnum
 
 
 class LimitCountedBy(StrEnum):
-    """The values of `LimitCountedBy`; others are kept as received."""
+    """What counts a limit's usage."""
 
-    EVENTS = "EVENTS"
-    APP = "APP"
-    CREDITS = "CREDITS"
+    EVENTS = "events"
+    APP = "app"
+    CREDITS = "credits"
 
 
-LimitCountedByLiteral: t.TypeAlias = t.Literal["EVENTS", "APP", "CREDITS"]
+LimitCountedByLiteral: t.TypeAlias = t.Literal["events", "app", "credits"]
 """The values of :class:`LimitCountedBy`, which arguments take as plain strings too."""

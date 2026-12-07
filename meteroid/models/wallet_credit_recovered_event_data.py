@@ -7,45 +7,30 @@ import typing as t
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .credit_note_id import CreditNoteId
-    from .customer_id import CustomerId
-    from .invoice_id import InvoiceId
+    from .credit_note_ref import CreditNoteRef
+    from .customer_ref import CustomerRef
+    from .invoice_ref import InvoiceRef
     from .payment_transaction_id import PaymentTransactionId
+    from .wallet import Wallet
 
 
 @dataclasses.dataclass(kw_only=True)
 class WalletCreditRecoveredEventData(BaseModel):
-    """Spent credit reported by `wallet.credit_unrecovered` is backed again."""
+    """Credit left unrecovered was taken back since. Amounts in minor units of the wallet."""
 
     cause: str
-    """Cause of the loss this recovers: `PAYMENT_DISPUTED`, `PAYMENT_REVERSED`,
-    `PAYMENT_REFUNDED` or `CREDIT_NOTE_REFUNDED`."""
 
     credit_recovered: int
-    """Spent credit an earlier `wallet.credit_unrecovered` reported that is backed again, in
-    minor units: the money came back, or the credit was returned and taken back."""
 
     credit_unrecovered_total: int
-    """The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-    this event applies."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
-    credit_note_id: CreditNoteId | None = None
-    """The refund credit note behind the loss; absent for a reversed payment."""
+    wallet: Wallet
+    """The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it."""
 
-    credit_unit: str | None = None
-    """The credit unit (its code) the amounts are in; absent for a currency."""
+    credit_note: CreditNoteRef | None = None
 
-    credit_unit_precision: int | None = None
-    """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
+    invoice: InvoiceRef | None = None
 
-    currency: str | None = None
-    """Absent when the amounts are in a credit unit."""
-
-    invoice_id: InvoiceId | None = None
-    """The invoice whose money bought the credit; absent for a payment no invoice took."""
-
-    payment_id: PaymentTransactionId | None = None
-    """The payment whose reinstatement recovered it, if one did; always set when `invoice_id`
-    is absent."""
+    payment: PaymentTransactionId | None = None

@@ -8,30 +8,30 @@ from datetime import date
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
-    from .subscription_id import SubscriptionId
+    from .customer_ref import CustomerRef
+    from .first_charge_estimate import FirstChargeEstimate
+    from .subscription import Subscription
 
 
 @dataclasses.dataclass(kw_only=True)
 class TrialEndingEventData(BaseModel):
-    """A subscription's trial ends soon."""
+    """A subscription's trial ends within 7 days, once per trial end (at its start when it is
+    shorter)."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
-    free: bool
-    """Whether the trial billed nothing: always for a trial started now."""
-
-    subscription_id: SubscriptionId
-
-    trial_end: date
+    end_date: date
     """The trial's end, exclusive."""
 
-    billing_starts_on: date | None = None
-    """When billing starts, the trial converting at its end; absent when its end cancels the
-    subscription or waits for a decision."""
-
-    has_payment_method: bool | None = None
+    has_payment_method: bool
     """Whether the subscription has a payment method it is charged or invoiced with."""
 
-    trial_offer_id: str | None = None
-    """The trial offer it was redeemed from."""
+    subscription: Subscription
+    """The subscription, as `GET /subscriptions/{id}` reads it."""
+
+    billing_start_date: date | None = None
+    """When billing starts, the trial converting at its end; absent when its end cancels the
+    subscription, switches plan or waits for a decision."""
+
+    first_charge_estimate: FirstChargeEstimate | None = None
+    """What the trial's end is estimated to charge first, when it converts."""

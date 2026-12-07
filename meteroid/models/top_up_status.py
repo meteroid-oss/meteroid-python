@@ -5,15 +5,17 @@ from ..serialization import StrEnum
 
 
 class TopUpStatus(StrEnum):
-    """The values of `TopUpStatus`; others are kept as received."""
+    """Where a top-up stands: `succeeded` (paid, the credit granted), `pending` (the charge is
+    settling), `requires_customer_action` (the customer authenticates or pays at `checkout_url`)
+    or `awaiting_payment` (the invoice is issued; the credit is granted once it is paid)."""
 
-    SUCCEEDED = "SUCCEEDED"
-    PENDING = "PENDING"
-    REQUIRES_CUSTOMER_ACTION = "REQUIRES_CUSTOMER_ACTION"
-    AWAITING_PAYMENT = "AWAITING_PAYMENT"
+    SUCCEEDED = "succeeded"
+    PENDING = "pending"
+    REQUIRES_CUSTOMER_ACTION = "requires_customer_action"
+    AWAITING_PAYMENT = "awaiting_payment"
 
 
 TopUpStatusLiteral: t.TypeAlias = t.Literal[
-    "SUCCEEDED", "PENDING", "REQUIRES_CUSTOMER_ACTION", "AWAITING_PAYMENT"
+    "succeeded", "pending", "requires_customer_action", "awaiting_payment"
 ]
 """The values of :class:`TopUpStatus`, which arguments take as plain strings too."""

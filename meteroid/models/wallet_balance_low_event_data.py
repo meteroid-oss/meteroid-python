@@ -7,35 +7,24 @@ import typing as t
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .customer_id import CustomerId
+    from .customer_ref import CustomerRef
+    from .wallet import Wallet
 
 
 @dataclasses.dataclass(kw_only=True)
 class WalletBalanceLowEventData(BaseModel):
-    """A wallet's balance fell below one of its low-balance thresholds."""
+    """A wallet's balance (credit on account net of usage not invoiced yet) fell below one of its
+    low-balance thresholds. Amounts in minor units of the wallet."""
 
     balance: int
-    """The balance when it fell below `threshold`, in minor units: the wallet's `balance`, all
-    its credit on account net of the unbilled usage it pays, including credit that belongs to
-    a subscription or is limited to usage or products. Sent once per crossing, for the lowest
-    threshold crossed; it re-arms once the balance is back at the threshold. Because that
-    credit counts here and not in `wallet.depleted`, a wallet can be depleted without this
-    event firing."""
+    """The balance that crossed the threshold."""
 
-    customer_id: CustomerId
+    customer: CustomerRef
 
     threshold: int
-    """The low-balance threshold crossed, in the same minor units."""
 
-    credit_unit: str | None = None
-    """The credit unit (its code) the amounts are in; absent for a currency."""
-
-    credit_unit_precision: int | None = None
-    """Decimal places of `credit_unit`: amounts are integers of 10^-precision credit."""
-
-    currency: str | None = None
-    """Absent when the amounts are in a credit unit."""
+    wallet: Wallet
+    """The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it."""
 
     shared_balance: int | None = None
-    """The part of `balance` that pays any charge of any subscription: what automatic top-ups
-    refill and `wallet.depleted` watches. Absent on events recorded before it was reported."""
+    """The balance any subscription can use, when only part of `balance` is."""

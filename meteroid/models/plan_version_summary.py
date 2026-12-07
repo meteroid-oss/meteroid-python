@@ -8,20 +8,23 @@ from datetime import datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .currency import Currency
-    from .plan_version_id import PlanVersionId
+    from .version_status import VersionStatus
 
 
 @dataclasses.dataclass(kw_only=True)
 class PlanVersionSummary(BaseModel):
-    """The `PlanVersionSummary` object."""
+    """A version of a plan as listed, without its charges: read it whole with
+    `GET /plans/{id_or_code}?version=<number>`."""
 
     created_at: datetime
+    """When the version was first written, as a draft."""
 
-    currency: Currency
+    currency: str
+    """The version's default currency (ISO 4217). Unused for a plan that bills nothing (free,
+    or nothing priced): it is sold in every currency."""
 
-    id: PlanVersionId
+    number: int
+    """1 for the first version, counting up."""
 
-    is_draft: bool
-
-    version: int
+    status: VersionStatus
+    """Draft, active or superseded."""

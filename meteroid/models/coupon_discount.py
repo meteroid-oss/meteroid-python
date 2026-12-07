@@ -13,13 +13,17 @@ CouponDiscount: t.TypeAlias = t.Annotated[
     Discriminator(
         "type",
         {
-            "PERCENTAGE": PercentageDiscount,
-            "FIXED": FixedDiscount,
-            "CREDIT": CreditDiscount,
+            "percentage": PercentageDiscount,
+            "fixed": FixedDiscount,
+            "credit": CreditDiscount,
         },
     ),
 ]
-"""Told apart by `type`; a variant this SDK version does not know is an `UnknownVariant`."""
+"""What a coupon takes off: a `percentage` or a `fixed` amount off each invoice it discounts (the
+subscription's period invoices, never a change's adjustment invoice: an add-on, seats or a
+plan change bought mid-period), or promotional `credit` added to the customer's balance.
+
+Told apart by `type`; a variant this SDK version does not know is an `UnknownVariant`."""
 
 CouponDiscountParam: t.TypeAlias = (
     PercentageDiscountParam | FixedDiscountParam | CreditDiscountParam

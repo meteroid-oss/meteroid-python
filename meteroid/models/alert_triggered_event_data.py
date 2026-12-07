@@ -14,15 +14,15 @@ if t.TYPE_CHECKING:
 
 @dataclasses.dataclass(kw_only=True)
 class AlertTriggeredEventData(BaseModel):
-    """The `AlertTriggeredEventData` object."""
+    """A monitor crossed its condition, or customers entered a signal's segment."""
 
-    alert_id: AlertId
+    alert: AlertId
 
-    customer_ids: list[CustomerId]
+    customers: list[CustomerId]
     """The customers a signal flagged, at most 100."""
 
     kind: str
-    """`monitor` (a metric crossing its condition) or `signal` (customers entering a segment)."""
+    """`monitor` or `signal`."""
 
     metric_key: str
 

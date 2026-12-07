@@ -5,12 +5,12 @@ from ..serialization import StrEnum
 
 
 class EInvoicingStatus(StrEnum):
-    """Whether the structured e-invoice was produced with the accounting PDF. Absent when the
-    invoicing entity had not opted in at the time the invoice was issued."""
+    """Whether the structured e-invoice was produced with the PDF: `generated`, or `failed` when
+    the document did not satisfy the standard (the PDF was issued all the same)."""
 
-    GENERATED = "GENERATED"
-    FAILED = "FAILED"
+    GENERATED = "generated"
+    FAILED = "failed"
 
 
-EInvoicingStatusLiteral: t.TypeAlias = t.Literal["GENERATED", "FAILED"]
+EInvoicingStatusLiteral: t.TypeAlias = t.Literal["generated", "failed"]
 """The values of :class:`EInvoicingStatus`, which arguments take as plain strings too."""

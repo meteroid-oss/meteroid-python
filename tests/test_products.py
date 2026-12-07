@@ -2,7 +2,7 @@
 # ruff: noqa: I001  (where the package sorts depends on whether it is generated yet)
 import unittest
 
-from meteroid.models import CreateProductRequest, UpdateProductRequest
+from meteroid.models import CreateProduct, UpdateProduct
 
 from perseid_mock import call, decode, mock
 
@@ -12,54 +12,52 @@ class ProductsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"catalog":false,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_47","name":"sample","product_family_id":"product_family_id_39"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+            '{"data":[{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"raise_to","feature":"sample","id":"entitlement_id_94","level":"resource_type","owner":{"id":"sample","type":"feature_everyone"},"updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_23"},"id":"product_id_47","name":"sample"}],"has_more":true,"next_cursor":"sample"}',
         )
         call(client.products.list)
-        self.assertEqual(requests, ["GET /api/v1/products"])
+        self.assertEqual(requests, ["GET /api/v2/products"])
 
     def test_create(self) -> None:
         client, requests = mock(
             200,
             "application/json",
-            '{"catalog":true,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_99","name":"sample","product_family_id":"product_family_id_1"}',
+            '{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}',
         )
-        call(
-            client.products.create,
-            body=decode(
-                CreateProductRequest,
-                '{"name":"sample","product_family_id":"product_family_id_47"}',
-            ),
-        )
-        self.assertEqual(requests, ["POST /api/v1/products"])
+        call(client.products.create, body=decode(CreateProduct, '{"name":"sample"}'))
+        self.assertEqual(requests, ["POST /api/v2/products"])
 
     def test_retrieve(self) -> None:
         client, requests = mock(
             200,
             "application/json",
-            '{"catalog":true,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_99","name":"sample","product_family_id":"product_family_id_1"}',
+            '{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}',
         )
-        call(client.products.retrieve, "product_id")
-        self.assertEqual(requests, ["GET /api/v1/products/product_id"])
+        call(client.products.retrieve, "id_or_code")
+        self.assertEqual(requests, ["GET /api/v2/products/id_or_code"])
 
     def test_update(self) -> None:
         client, requests = mock(
             200,
             "application/json",
-            '{"catalog":true,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_99","name":"sample","product_family_id":"product_family_id_1"}',
+            '{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}',
         )
-        call(
-            client.products.update,
-            "product_id",
-            body=decode(UpdateProductRequest, "{}"),
-        )
-        self.assertEqual(requests, ["PATCH /api/v1/products/product_id"])
+        call(client.products.update, "id_or_code", body=decode(UpdateProduct, "{}"))
+        self.assertEqual(requests, ["PATCH /api/v2/products/id_or_code"])
 
     def test_archive(self) -> None:
-        client, requests = mock(204, None, "")
-        call(client.products.archive, "product_id")
-        self.assertEqual(requests, ["POST /api/v1/products/product_id/archive"])
+        client, requests = mock(
+            200,
+            "application/json",
+            '{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}',
+        )
+        call(client.products.archive, "id_or_code")
+        self.assertEqual(requests, ["POST /api/v2/products/id_or_code/archive"])
 
     def test_unarchive(self) -> None:
-        client, requests = mock(204, None, "")
-        call(client.products.unarchive, "product_id")
-        self.assertEqual(requests, ["POST /api/v1/products/product_id/unarchive"])
+        client, requests = mock(
+            200,
+            "application/json",
+            '{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}',
+        )
+        call(client.products.unarchive, "id_or_code")
+        self.assertEqual(requests, ["POST /api/v2/products/id_or_code/unarchive"])

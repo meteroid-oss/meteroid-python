@@ -9,26 +9,33 @@ from decimal import Decimal
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .billable_metric_id import BillableMetricId
+    from .metric_ref import MetricRef
+    from .subscription_ref import SubscriptionRef
 
 
 @dataclasses.dataclass(kw_only=True)
 class UnattributedMetricUsage(BaseModel):
-    """A metric's usage over `[from, until)` that no subscription bills: only subscriptions for
-    resources price the metric, and the usage is attributed to none of their resources."""
+    """A stretch of a metric's usage no subscription bills."""
 
     _JSON_KEYS: t.ClassVar[t.Mapping[str, str]] = {
         "from_": "from",
     }
 
     from_: datetime
+    """The stretch's start, inclusive."""
 
-    metric_code: str
+    metric: MetricRef
+    """The metric."""
 
-    metric_id: BillableMetricId
+    name: str
+    """The metric's name."""
 
-    metric_name: str
+    quantity: Decimal
+    """The usage no subscription bills, aggregated as the metric aggregates."""
 
-    total_value: Decimal
+    subscriptions: list[SubscriptionRef]
+    """The subscriptions for a resource pricing the metric then, none of whose resources the
+    usage is attributed to."""
 
-    until: datetime
+    to: datetime
+    """The stretch's end, exclusive."""

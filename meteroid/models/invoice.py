@@ -8,128 +8,162 @@ from datetime import date, datetime
 from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
-    from .coupon_line_item import CouponLineItem
-    from .currency import Currency
-    from .customer_details import CustomerDetails
-    from .customer_id import CustomerId
+    from .credit_note_ref import CreditNoteRef
+    from .customer_ref import CustomerRef
+    from .document_coupon import DocumentCoupon
+    from .document_customer import DocumentCustomer
+    from .document_files import DocumentFiles
+    from .document_line import DocumentLine
+    from .document_tax import DocumentTax
     from .e_invoicing_status import EInvoicingStatus
     from .invoice_id import InvoiceId
-    from .invoice_line_item import InvoiceLineItem
-    from .invoice_payment_status import InvoicePaymentStatus
+    from .invoice_payment import InvoicePayment
+    from .invoice_ref import InvoiceRef
     from .invoice_status import InvoiceStatus
     from .invoice_type import InvoiceType
-    from .subscription_id import SubscriptionId
-    from .tax_breakdown_item import TaxBreakdownItem
-    from .transaction import Transaction
+    from .payment_status import PaymentStatus
+    from .subscription_ref import SubscriptionRef
 
 
 @dataclasses.dataclass(kw_only=True)
 class Invoice(BaseModel):
-    """The `Invoice` object."""
+    """An invoice, its amounts in minor units of its currency. Lists carry what the invoice itself
+    holds; `lines`, `payments` and `credit_notes` are read on a single one."""
 
     amount_due: int
+    """`total + carried_balance - applied_credits - amount_paid`."""
+
+    amount_paid: int
+    """What payments (and credit notes cancelling its debt) settled of it."""
 
     applied_credits: int
-    """Paid credit applied after tax, in minor units of the invoice currency: it settles part of
-    `total` like a payment, and `amount_due` is net of it."""
+    """Paid credit drawn on it, after tax."""
 
-    coupons: list[CouponLineItem]
+    carried_balance: int
+    """Debts carried in from earlier invoices, less a debt it carried to a later one."""
+
+    coupons: list[DocumentCoupon]
+    """The coupons it applied."""
 
     created_at: datetime
+    """When it was created, as a draft or issued at once."""
 
-    currency: Currency
+    currency: str
+    """ISO 4217: every amount of the invoice is in its minor units."""
 
-    custom_properties: t.Any
-    """User-defined custom property values, keyed by definition `key`."""
+    custom_properties: dict[str, t.Any]
+    """Values of the tenant's invoice properties, by key."""
 
-    customer_details: CustomerDetails
+    customer: CustomerRef
+    """The customer billed."""
 
-    customer_id: CustomerId
+    customer_details: DocumentCustomer
+    """The customer as the invoice prints it."""
+
+    discount: int
+    """What coupons and discounts took off, before tax."""
+
+    files: DocumentFiles
+    """Which of its files (PDF, e-invoice XML) are ready to download."""
 
     id: InvoiceId
+    """The invoice's id, `inv_…`."""
 
     invoice_date: date
-
-    invoice_number: str
-
-    invoice_type: InvoiceType
-
-    line_items: list[InvoiceLineItem]
+    """When it is issued; a draft's, the date finalizing it today would stamp."""
 
     net_terms: int
+    """Days it is due after it is issued."""
 
-    payment_status: InvoicePaymentStatus
+    payment_status: PaymentStatus
+    """What is paid of it."""
 
-    settled_by_credit_notes: bool
-    """True when the invoice is `PAID` without any payment: finalized credit notes cancelled its
-    whole total. Nothing was collected, so it books no cash."""
+    period_start: date
+    """The first day its lines bill (a renewal billing usage in arrears starts on the period it
+    closes), or its own date for an invoice of no period."""
+
+    promotional_credits: int
+    """Promotional credit taken off before tax."""
 
     status: InvoiceStatus
+    """Where it is in its life."""
 
     subtotal: int
+    """Before discounts, credit and tax."""
 
-    subtotal_recurring: int
-    """The part of `subtotal` billing no metered usage."""
-
-    tax_amount: int
-
-    tax_breakdown: list[TaxBreakdownItem]
+    tax: int
+    """The tax, the sum of `taxes`."""
 
     tax_inclusive: bool
-    """The prices billed were quoted tax-included. Amounts are net regardless: the tax was
-    carved out of the quoted price, so `total` is that price to the unit."""
+    """Its prices were quoted tax included. Amounts are net all the same: the tax was carved out."""
+
+    taxes: list[DocumentTax]
+    """Its tax, one entry per rate."""
 
     total: int
+    """`subtotal - discount - promotional_credits + tax`."""
 
-    transactions: list[Transaction]
+    type: InvoiceType
+    """Why it was issued."""
 
-    billing_period_start: date | None = None
-    """The period/moment this invoice is about — the subscription period start, or the invoice's
-    own date for manual/one-off. Stable and always present, distinct from `invoice_date` (the
-    emission date). Shown as "Invoice date"."""
+    updated_at: datetime
+    """When it last changed: any edit of a draft (its lines, its customer's details, its annexes),
+    its issue, its payment, its custom properties. What `updated_after` filters on."""
 
-    carried_balance: int | None = None
-    """Debts carried in from earlier invoices (amounts due below the payment providers' minimum
-    charge, never collected on their own) less the one this invoice carried to a later
-    invoice, in minor units. Included in `amount_due`:
-    `amount_due = total + carried_balance - applied_credits - paid`."""
+    consolidated_into: InvoiceRef | None = None
+    """The consolidated invoice this draft was merged into, which bills it in its place."""
 
-    child_invoice_id: InvoiceId | None = None
-    """Set on a cancelled invoice that has been reissued: the corrective invoice replacing it."""
+    corrected_by: InvoiceRef | None = None
+    """The invoice reissued in place of this one."""
+
+    corrects: InvoiceRef | None = None
+    """The invoice this one corrects (cancelled by a credit note and reissued as this one)."""
+
+    credit_notes: list[CreditNoteRef] | None = None
+    """The credit notes issued against it: `GET /api/v2/credit-notes/{id}`."""
 
     due_date: date | None = None
+    """When it is due: `invoice_date` plus `net_terms`, unless set by hand; absent on a draft
+    whose due date is computed when it is issued."""
 
     einvoicing_status: EInvoicingStatus | None = None
-    """Absent when the invoicing entity had not opted in to e-invoicing."""
+    """Whether the structured e-invoice was produced; none when e-invoicing was off."""
 
     finalized_at: datetime | None = None
+    """When it was issued."""
 
-    marked_as_uncollectible_at: datetime | None = None
+    lines: list[DocumentLine] | None = None
+    """Its lines, as issued; read on a single invoice, absent from lists."""
+
+    marked_uncollectible_at: datetime | None = None
+    """When it was written off."""
 
     memo: str | None = None
+    """A note printed on the invoice."""
+
+    number: str | None = None
+    """Its number as printed, from the invoicing entity's sequence when it is finalized; absent
+    until then, and on an invoice closed or voided without being finalized."""
 
     paid_at: datetime | None = None
+    """When it was paid in full."""
 
-    parent_invoice_id: InvoiceId | None = None
-    """Set on a corrective invoice: the cancelled invoice this one replaces
-    ("cancels and replaces"). The original is credited in full by a credit note."""
+    payments: list[InvoicePayment] | None = None
+    """Its payments and refunds, by when they were processed (those not processed yet first)."""
 
-    payment_disputed_at: datetime | None = None
-    """When a dispute or chargeback first took money still lost on this invoice's payments. The
-    invoice stays paid; absent when nothing is disputed."""
-
-    promotional_credits: int | None = None
-    """Promotional credit applied before tax (credit included with the plan, coupon credit, bonus
-    credit), in minor units of the invoice currency. Like a discount, it reduces the taxable
-    amount: `tax_amount` and `total` already exclude it, `subtotal` does not. Unlike
-    `applied_credits`, which settles part of the `total` after tax."""
+    period_end: date | None = None
+    """The day after the last its lines bill, exclusive (`[period_start, period_end)`); absent on
+    an invoice of no period. Dates are UTC days."""
 
     purchase_order: str | None = None
+    """The customer's purchase order number, printed on the invoice."""
 
     reference: str | None = None
+    """The payment reference a transfer quotes: the number's letters and digits, set when it is
+    finalized."""
 
-    subscription_id: SubscriptionId | None = None
-
-    updated_at: datetime | None = None
+    subscription: SubscriptionRef | None = None
+    """The subscription it bills; absent on a one-off invoice."""
 
     voided_at: datetime | None = None
+    """When it was voided."""
