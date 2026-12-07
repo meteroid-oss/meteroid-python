@@ -1,5 +1,44 @@
 # Changelog
 
+## [1.0.0](https://github.com/meteroid-oss/meteroid-python/compare/v0.32.0...v1.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#35](https://github.com/meteroid-oss/meteroid-python/issues/35))
+* **api:** `DELETE /api/v1/connected-accounts/{id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/credit-units/{id}/prices/{currency}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/custom-property-definitions/{id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/customers/{id_or_alias}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/entitlements/{entitlement_id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/oauth-apps/{id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/plans/versions/{plan_version_id}/minimum`: api path removed without deprecation
+* **api:** `DELETE /api/v1/webhooks/endpoints/{endpoint_id}`: api path removed without deprecation
+* **api:** `GET /api/v1/addons`: api path removed without deprecation
+* **api:** `GET /api/v1/addons/{addon_id}`: api path removed without deprecation
+* **api:** 90 more breaking changes
+
+### Features
+
+* **api:** `DELETE /api/v1/connected-accounts/{id}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/credit-units/{id}/prices/{currency}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/custom-property-definitions/{id}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/customers/{id_or_alias}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/entitlements/{entitlement_id}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/oauth-apps/{id}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/plans/versions/{plan_version_id}/minimum`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `DELETE /api/v1/webhooks/endpoints/{endpoint_id}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `GET /api/v1/addons/{addon_id}`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** `GET /api/v1/addons`: api path removed without deprecation ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** 90 more breaking changes ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#35](https://github.com/meteroid-oss/meteroid-python/issues/35)) ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+* **api:** update the API definitions ([373e296](https://github.com/meteroid-oss/meteroid-python/commit/373e296c6a19455cf8e0be1f870c2d1ad0e06fbf))
+
+
+### Documentation
+
+* the README of the API v2 SDK ([#36](https://github.com/meteroid-oss/meteroid-python/issues/36)) ([3b99cb1](https://github.com/meteroid-oss/meteroid-python/commit/3b99cb1f99ce1a2ab3af87b6d1f4b5ba58481c0e))
+
 ## [0.32.0](https://github.com/meteroid-oss/meteroid-python/compare/v0.31.7...v0.32.0) (2026-12-03)
 
 
