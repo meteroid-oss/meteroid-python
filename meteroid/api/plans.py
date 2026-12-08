@@ -53,6 +53,12 @@ from .plans_draft import (
     PlansDraft,
     PlansDraftWithRawResponse,
 )
+from .plans_entitlements import (
+    AsyncPlansEntitlements,
+    AsyncPlansEntitlementsWithRawResponse,
+    PlansEntitlements,
+    PlansEntitlementsWithRawResponse,
+)
 
 if t.TYPE_CHECKING:
     from ..models import (
@@ -74,6 +80,11 @@ class AsyncPlans(ApiBaseAsync):
     def draft(self) -> AsyncPlansDraft:
         """The draft API."""
         return AsyncPlansDraft(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def entitlements(self) -> AsyncPlansEntitlements:
+        """The entitlements API."""
+        return AsyncPlansEntitlements(self._cfg, self._httpx_client)
 
     def list(
         self,
@@ -443,6 +454,11 @@ class AsyncPlansWithRawResponse:
         """The draft API."""
         return AsyncPlansDraftWithRawResponse(self._resource.draft)
 
+    @property
+    def entitlements(self) -> AsyncPlansEntitlementsWithRawResponse:
+        """The entitlements API."""
+        return AsyncPlansEntitlementsWithRawResponse(self._resource.entitlements)
+
 
 class Plans(ApiBaseSync):
     """Plans API."""
@@ -456,6 +472,11 @@ class Plans(ApiBaseSync):
     def draft(self) -> PlansDraft:
         """The draft API."""
         return PlansDraft(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def entitlements(self) -> PlansEntitlements:
+        """The entitlements API."""
+        return PlansEntitlements(self._cfg, self._httpx_client)
 
     def list(
         self,
@@ -822,3 +843,8 @@ class PlansWithRawResponse:
     def draft(self) -> PlansDraftWithRawResponse:
         """The draft API."""
         return PlansDraftWithRawResponse(self._resource.draft)
+
+    @property
+    def entitlements(self) -> PlansEntitlementsWithRawResponse:
+        """The entitlements API."""
+        return PlansEntitlementsWithRawResponse(self._resource.entitlements)

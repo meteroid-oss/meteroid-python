@@ -69,6 +69,7 @@ if _t.TYPE_CHECKING:
         AsyncMetricsListPage,
         AsyncOauthAppsListPage,
         AsyncOffersListPage,
+        AsyncPlansEntitlementsListPage,
         AsyncPlansListPage,
         AsyncPlansListVersionsPage,
         AsyncProductFamiliesListPage,
@@ -107,6 +108,7 @@ if _t.TYPE_CHECKING:
         MetricsListPage,
         OauthAppsListPage,
         OffersListPage,
+        PlansEntitlementsListPage,
         PlansListPage,
         PlansListVersionsPage,
         ProductFamiliesListPage,
@@ -127,6 +129,7 @@ if _t.TYPE_CHECKING:
     )
     from .add_ons import AddOns, AsyncAddOns
     from .adoption import Adoption, AsyncAdoption
+    from .ai import Ai, AsyncAi
     from .cancellation_flow import AsyncCancellationFlow, CancellationFlow
     from .cancellation_flow_retention_offers import (
         AsyncCancellationFlowRetentionOffers,
@@ -172,6 +175,7 @@ if _t.TYPE_CHECKING:
     from .offers import AsyncOffers, Offers
     from .plans import AsyncPlans, Plans
     from .plans_draft import AsyncPlansDraft, PlansDraft
+    from .plans_entitlements import AsyncPlansEntitlements, PlansEntitlements
     from .pricing_pages import AsyncPricingPages, PricingPages
     from .product_families import AsyncProductFamilies, ProductFamilies
     from .products import AsyncProducts, Products
@@ -216,6 +220,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "AddOns": "add_ons",
     "AsyncAdoption": "adoption",
     "Adoption": "adoption",
+    "AsyncAi": "ai",
+    "Ai": "ai",
     "AsyncCancellationFlow": "cancellation_flow",
     "CancellationFlow": "cancellation_flow",
     "AsyncCancellationFlowRetentionOffers": "cancellation_flow_retention_offers",
@@ -276,6 +282,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "Plans": "plans",
     "AsyncPlansDraft": "plans_draft",
     "PlansDraft": "plans_draft",
+    "AsyncPlansEntitlements": "plans_entitlements",
+    "PlansEntitlements": "plans_entitlements",
     "AsyncPricingPages": "pricing_pages",
     "PricingPages": "pricing_pages",
     "AsyncProductFamilies": "product_families",
@@ -376,6 +384,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "PlansListPage": "_pages",
     "AsyncPlansListVersionsPage": "_pages",
     "PlansListVersionsPage": "_pages",
+    "AsyncPlansEntitlementsListPage": "_pages",
+    "PlansEntitlementsListPage": "_pages",
     "AsyncProductFamiliesListPage": "_pages",
     "ProductFamiliesListPage": "_pages",
     "AsyncProductsListPage": "_pages",
@@ -456,6 +466,8 @@ __all__ = [
     "AddOns",
     "AsyncAdoption",
     "Adoption",
+    "AsyncAi",
+    "Ai",
     "AsyncCancellationFlow",
     "CancellationFlow",
     "AsyncCancellationFlowRetentionOffers",
@@ -516,6 +528,8 @@ __all__ = [
     "Plans",
     "AsyncPlansDraft",
     "PlansDraft",
+    "AsyncPlansEntitlements",
+    "PlansEntitlements",
     "AsyncPricingPages",
     "PricingPages",
     "AsyncProductFamilies",
@@ -616,6 +630,8 @@ __all__ = [
     "PlansListPage",
     "AsyncPlansListVersionsPage",
     "PlansListVersionsPage",
+    "AsyncPlansEntitlementsListPage",
+    "PlansEntitlementsListPage",
     "AsyncProductFamiliesListPage",
     "ProductFamiliesListPage",
     "AsyncProductsListPage",

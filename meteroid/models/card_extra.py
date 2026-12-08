@@ -37,6 +37,10 @@ class CardExtra(BaseModel):
     included: Decimal | None = None
     """Units free before `price` applies ("3 seats included"), a whole decimal string."""
 
+    percent: Decimal | None = None
+    """A share of the amount the usage sums, a decimal string: `"0.7"` for 0.7% of it. `price`
+    is then absent."""
+
     price: Decimal | None = None
     """A decimal string in the page's currency: the base price; per seat or unit; once; a
     pack's. Absent for usage at a rate card's or by-dimension rates, and levels whose overage

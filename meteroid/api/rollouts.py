@@ -252,7 +252,7 @@ class AsyncRollouts(ApiBaseAsync):
 
         A draft is dropped. A scheduled rollout withdraws every change not live yet, its subscriptions
         staying on their current prices; a customer already told is told it will not happen. Changes
-        already live stay.
+        already live stay. A source plan the rollout archived is unarchived.
 
         :param reason: Why, kept in its activity.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
@@ -642,7 +642,7 @@ class Rollouts(ApiBaseSync):
 
         A draft is dropped. A scheduled rollout withdraws every change not live yet, its subscriptions
         staying on their current prices; a customer already told is told it will not happen. Changes
-        already live stay.
+        already live stay. A source plan the rollout archived is unarchived.
 
         :param reason: Why, kept in its activity.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""

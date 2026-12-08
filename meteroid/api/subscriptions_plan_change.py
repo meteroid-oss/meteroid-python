@@ -65,8 +65,9 @@ class AsyncSubscriptionsPlanChange(ApiBaseAsync):
         plan default to those held. An `Idempotency-Key` is required. Which `when` each direction takes:
 
         - `upgrade` or `lateral`: `immediate` (prorated) or `period_end`.
-        - `downgrade` (any fixed fee, credit pack or billing period lower or dropped): `period_end`
-          only; `immediate` answers 422 `when_refused`.
+        - `downgrade` (any fixed fee, credit pack or billing period lower or dropped, or a plan billing
+          nothing): `period_end` only; `immediate` answers 422 `when_refused`. From a plan billing
+          nothing to one that bills is always an `upgrade`.
         - Under a minimum commitment, any direction: `period_end` only.
         - On a given date: a phase from that date (`POST …/phases`, Enterprise), not a `when`.
 
@@ -224,8 +225,9 @@ class SubscriptionsPlanChange(ApiBaseSync):
         plan default to those held. An `Idempotency-Key` is required. Which `when` each direction takes:
 
         - `upgrade` or `lateral`: `immediate` (prorated) or `period_end`.
-        - `downgrade` (any fixed fee, credit pack or billing period lower or dropped): `period_end`
-          only; `immediate` answers 422 `when_refused`.
+        - `downgrade` (any fixed fee, credit pack or billing period lower or dropped, or a plan billing
+          nothing): `period_end` only; `immediate` answers 422 `when_refused`. From a plan billing
+          nothing to one that bills is always an `upgrade`.
         - Under a minimum commitment, any direction: `period_end` only.
         - On a given date: a phase from that date (`POST …/phases`, Enterprise), not a `when`.
 

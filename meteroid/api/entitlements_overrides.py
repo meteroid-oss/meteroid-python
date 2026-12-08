@@ -153,7 +153,7 @@ class AsyncEntitlementsOverrides(ApiBaseAsync):
 
         :param effect: `raise_to` (the default), `set` or `cap_at`. A text, json or unordered select value takes `set` only.
         :param feature: The feature, by code or id.
-        :param level: Left out, the feature's level: per resource of its `applies_per`, else the customer.
+        :param level: Left out, the feature's level: per resource of its `applies_per`, else the customer. An on/off feature takes none: the override applies to each resource.
         :param policy: A limit's `set` override only: its own policy, in place of the feature's.
         :param resource: A stored resource of the customer, `{"id": …}` or `{"type": …, "key": …}`: the override applies to it alone.
         :param resource_type: With `level: resource_type`: the type, by code or id.
@@ -435,7 +435,7 @@ class EntitlementsOverrides(ApiBaseSync):
 
         :param effect: `raise_to` (the default), `set` or `cap_at`. A text, json or unordered select value takes `set` only.
         :param feature: The feature, by code or id.
-        :param level: Left out, the feature's level: per resource of its `applies_per`, else the customer.
+        :param level: Left out, the feature's level: per resource of its `applies_per`, else the customer. An on/off feature takes none: the override applies to each resource.
         :param policy: A limit's `set` override only: its own policy, in place of the feature's.
         :param resource: A stored resource of the customer, `{"id": …}` or `{"type": …, "key": …}`: the override applies to it alone.
         :param resource_type: With `level: resource_type`: the type, by code or id.

@@ -32,7 +32,8 @@ class CreateEntitlementOverride(BaseModel):
     takes `set` only."""
 
     level: LevelKind | LevelKindLiteral | str | None | Unset = UNSET
-    """Left out, the feature's level: per resource of its `applies_per`, else the customer."""
+    """Left out, the feature's level: per resource of its `applies_per`, else the customer. An
+    on/off feature takes none: the override applies to each resource."""
 
     policy: Policy | PolicyParam | None | Unset = UNSET
     """A limit's `set` override only: its own policy, in place of the feature's."""
@@ -70,7 +71,8 @@ class CreateEntitlementOverrideParam(
     takes `set` only."""
 
     level: LevelKind | LevelKindLiteral | str | None
-    """Left out, the feature's level: per resource of its `applies_per`, else the customer."""
+    """Left out, the feature's level: per resource of its `applies_per`, else the customer. An
+    on/off feature takes none: the override applies to each resource."""
 
     policy: Policy | PolicyParam | None
     """A limit's `set` override only: its own policy, in place of the feature's."""

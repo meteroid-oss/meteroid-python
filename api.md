@@ -13,7 +13,7 @@ A method answering a file returns a `BinaryResponse` (`AsyncBinaryResponse`), it
 `read()` gives the bytes, `iter_bytes()` the chunks as they arrive and `write_to_file(path)`
 streams them to disk. Use it in a `with` block when the body may be left unread.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -38,6 +38,15 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | `client.adoption.retrieve(id_or_external_id: str) -> CustomerAdoption` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](meteroid/models/customer_adoption.py) |
 | `client.adoption.report_milestone(id_or_external_id: str, body: ReportMilestone, *, idempotency_key=...) -> ReportedMilestone` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](meteroid/models/reported_milestone.py) |
 | `client.adoption.delete_milestone(id_or_external_id: str, code: str) -> None` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Ai
+
+[`client.ai`](meteroid/api/ai.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.ai.ingest_litellm_logs(body: list[dict[str, t.Any]], *, idempotency_key=...) -> LitellmIngestResult` | `POST /api/v2/events/litellm` | [`LitellmIngestResult`](meteroid/models/litellm_ingest_result.py) |
+| `client.ai.export_traces(body: OtlpTraces, *, idempotency_key=...) -> OtlpTracesResponse` | `POST /api/v2/events/otlp/v1/traces` | [`OtlpTracesResponse`](meteroid/models/otlp_traces_response.py) |
 
 ## Cancellation flow
 
@@ -412,6 +421,18 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | `client.plans.draft.publish(id_or_code: str, *, idempotency_key=...) -> Plan` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](meteroid/models/plan.py) |
 | `client.plans.draft.update_term(id_or_code: str, *, term_months: int, auto_renew=..., cancellation=..., notice_days=..., renewal_months=..., uplift_percent=...) -> Plan` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](meteroid/models/plan.py) |
 | `client.plans.draft.delete_term(id_or_code: str) -> Plan` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](meteroid/models/plan.py) |
+
+### Plans entitlements
+
+[`client.plans.entitlements`](meteroid/api/plans_entitlements.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.plans.entitlements.list(id_or_code: str, *, feature=..., limit=..., after=..., order=...) -> PlansEntitlementsListPage` | `GET /api/v2/plans/{id_or_code}/entitlements` | [`PlanEntitlementList`](meteroid/models/plan_entitlement_list.py) pages of [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.plans.entitlements.create(id_or_code: str, *, feature: str, value: EntitlementValue, condition=..., level=..., policy=..., reason=..., resource_type=..., valid_from=..., valid_until=..., idempotency_key=...) -> Entitlement` | `POST /api/v2/plans/{id_or_code}/entitlements` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.plans.entitlements.retrieve(id_or_code: str, id: str) -> Entitlement` | `GET /api/v2/plans/{id_or_code}/entitlements/{id}` | [`Entitlement`](meteroid/models/entitlement.py) |
+| `client.plans.entitlements.delete(id_or_code: str, id: str) -> None` | `DELETE /api/v2/plans/{id_or_code}/entitlements/{id}` | nothing |
+| `client.plans.entitlements.update(id_or_code: str, id: str, *, condition=..., policy=..., reason=..., valid_from=..., valid_until=..., value=...) -> Entitlement` | `PATCH /api/v2/plans/{id_or_code}/entitlements/{id}` | [`Entitlement`](meteroid/models/entitlement.py) |
 
 ## Pricing pages
 

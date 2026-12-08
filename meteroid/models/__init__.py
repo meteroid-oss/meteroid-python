@@ -157,6 +157,7 @@ if _t.TYPE_CHECKING:
     from .coupon_applies_to import CouponAppliesTo, CouponAppliesToParam
     from .coupon_applies_to_patch import CouponAppliesToPatch, CouponAppliesToPatchParam
     from .coupon_archived_event import CouponArchivedEvent
+    from .coupon_charge_kind import CouponChargeKind, CouponChargeKindLiteral
     from .coupon_check import CouponCheck
     from .coupon_created_event import CouponCreatedEvent
     from .coupon_discount import CouponDiscount, CouponDiscountParam
@@ -210,6 +211,10 @@ if _t.TYPE_CHECKING:
     from .create_onboarding_link import CreateOnboardingLink, CreateOnboardingLinkParam
     from .create_phase import CreatePhase, CreatePhaseParam
     from .create_plan import CreatePlan, CreatePlanParam
+    from .create_plan_entitlement import (
+        CreatePlanEntitlement,
+        CreatePlanEntitlementParam,
+    )
     from .create_portal_token import CreatePortalToken, CreatePortalTokenParam
     from .create_product import CreateProduct, CreateProductParam
     from .create_product_family import CreateProductFamily, CreateProductFamilyParam
@@ -490,6 +495,8 @@ if _t.TYPE_CHECKING:
     from .line_kind import LineKind, LineKindLiteral
     from .listing import Listing
     from .listing_patch import ListingPatch, ListingPatchParam
+    from .litellm_ingest_result import LitellmIngestResult
+    from .litellm_rejection import LitellmRejection
     from .managed_quantity import ManagedQuantity
     from .managed_quantity_id import ManagedQuantityId
     from .managed_quantity_list import ManagedQuantityList
@@ -591,6 +598,8 @@ if _t.TYPE_CHECKING:
     from .order import Order, OrderLiteral
     from .organization_id import OrganizationId
     from .origin import Origin
+    from .otlp_traces import OtlpTraces
+    from .otlp_traces_response import OtlpTracesResponse
     from .override_ending_event_data import OverrideEndingEventData
     from .own_grant import OwnGrant
     from .owner_type import OwnerType, OwnerTypeLiteral
@@ -650,6 +659,7 @@ if _t.TYPE_CHECKING:
     from .plan_catalog_offer import PlanCatalogOffer, PlanCatalogOfferParam
     from .plan_created_event import PlanCreatedEvent
     from .plan_draft import PlanDraft, PlanDraftParam
+    from .plan_entitlement_list import PlanEntitlementList
     from .plan_id import PlanId
     from .plan_list import PlanList
     from .plan_offer import PlanOffer
@@ -1061,6 +1071,10 @@ if _t.TYPE_CHECKING:
     from .update_metric import UpdateMetric, UpdateMetricParam
     from .update_offer import UpdateOffer, UpdateOfferParam
     from .update_plan import UpdatePlan, UpdatePlanParam
+    from .update_plan_entitlement import (
+        UpdatePlanEntitlement,
+        UpdatePlanEntitlementParam,
+    )
     from .update_product import UpdateProduct, UpdateProductParam
     from .update_product_family import UpdateProductFamily, UpdateProductFamilyParam
     from .update_rate_card import UpdateRateCard, UpdateRateCardParam
@@ -1333,6 +1347,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "CouponAppliesToPatch": "coupon_applies_to_patch",
     "CouponAppliesToPatchParam": "coupon_applies_to_patch",
     "CouponArchivedEvent": "coupon_archived_event",
+    "CouponChargeKind": "coupon_charge_kind",
+    "CouponChargeKindLiteral": "coupon_charge_kind",
     "CouponCheck": "coupon_check",
     "CouponCreatedEvent": "coupon_created_event",
     "CouponDiscount": "coupon_discount",
@@ -1396,6 +1412,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "CreatePhaseParam": "create_phase",
     "CreatePlan": "create_plan",
     "CreatePlanParam": "create_plan",
+    "CreatePlanEntitlement": "create_plan_entitlement",
+    "CreatePlanEntitlementParam": "create_plan_entitlement",
     "CreatePortalToken": "create_portal_token",
     "CreatePortalTokenParam": "create_portal_token",
     "CreateProduct": "create_product",
@@ -1763,6 +1781,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "Listing": "listing",
     "ListingPatch": "listing_patch",
     "ListingPatchParam": "listing_patch",
+    "LitellmIngestResult": "litellm_ingest_result",
+    "LitellmRejection": "litellm_rejection",
     "ManagedQuantity": "managed_quantity",
     "ManagedQuantityId": "managed_quantity_id",
     "ManagedQuantityList": "managed_quantity_list",
@@ -1884,6 +1904,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "OrderLiteral": "order",
     "OrganizationId": "organization_id",
     "Origin": "origin",
+    "OtlpTraces": "otlp_traces",
+    "OtlpTracesResponse": "otlp_traces_response",
     "OverrideEndingEventData": "override_ending_event_data",
     "OwnGrant": "own_grant",
     "OwnerType": "owner_type",
@@ -1961,6 +1983,7 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "PlanCreatedEvent": "plan_created_event",
     "PlanDraft": "plan_draft",
     "PlanDraftParam": "plan_draft",
+    "PlanEntitlementList": "plan_entitlement_list",
     "PlanId": "plan_id",
     "PlanList": "plan_list",
     "PlanOffer": "plan_offer",
@@ -2432,6 +2455,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "UpdateOfferParam": "update_offer",
     "UpdatePlan": "update_plan",
     "UpdatePlanParam": "update_plan",
+    "UpdatePlanEntitlement": "update_plan_entitlement",
+    "UpdatePlanEntitlementParam": "update_plan_entitlement",
     "UpdateProduct": "update_product",
     "UpdateProductParam": "update_product",
     "UpdateProductFamily": "update_product_family",
@@ -2733,6 +2758,8 @@ __all__ = [
     "CouponAppliesToPatch",
     "CouponAppliesToPatchParam",
     "CouponArchivedEvent",
+    "CouponChargeKind",
+    "CouponChargeKindLiteral",
     "CouponCheck",
     "CouponCreatedEvent",
     "CouponDiscount",
@@ -2796,6 +2823,8 @@ __all__ = [
     "CreatePhaseParam",
     "CreatePlan",
     "CreatePlanParam",
+    "CreatePlanEntitlement",
+    "CreatePlanEntitlementParam",
     "CreatePortalToken",
     "CreatePortalTokenParam",
     "CreateProduct",
@@ -3163,6 +3192,8 @@ __all__ = [
     "Listing",
     "ListingPatch",
     "ListingPatchParam",
+    "LitellmIngestResult",
+    "LitellmRejection",
     "ManagedQuantity",
     "ManagedQuantityId",
     "ManagedQuantityList",
@@ -3284,6 +3315,8 @@ __all__ = [
     "OrderLiteral",
     "OrganizationId",
     "Origin",
+    "OtlpTraces",
+    "OtlpTracesResponse",
     "OverrideEndingEventData",
     "OwnGrant",
     "OwnerType",
@@ -3361,6 +3394,7 @@ __all__ = [
     "PlanCreatedEvent",
     "PlanDraft",
     "PlanDraftParam",
+    "PlanEntitlementList",
     "PlanId",
     "PlanList",
     "PlanOffer",
@@ -3832,6 +3866,8 @@ __all__ = [
     "UpdateOfferParam",
     "UpdatePlan",
     "UpdatePlanParam",
+    "UpdatePlanEntitlement",
+    "UpdatePlanEntitlementParam",
     "UpdateProduct",
     "UpdateProductParam",
     "UpdateProductFamily",
