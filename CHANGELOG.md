@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/meteroid-oss/meteroid-python/compare/v1.0.0...v1.1.0) (2026-12-08)
+
+
+### Features
+
+* **api:** add `DELETE /api/v2/plans/{id_or_code}/entitlements/{id}`, `GET /api/v2/plans/{id_or_code}/entitlements`, `GET /api/v2/plans/{id_or_code}/entitlements/{id}`, `PATCH /api/v2/plans/{id_or_code}/entitlements/{id}`, `POST /api/v2/events/litellm` and 2 more ([3f106d1](https://github.com/meteroid-oss/meteroid-python/commit/3f106d12433fbf570c52184d63b493438277cfee))
+* **api:** update `GET /api/v2/coupons`, `GET /api/v2/coupons/{id_or_code}`, `GET /api/v2/pricing-pages/{family}`, `GET /api/v2/test_clock`, `GET /api/v2/webhooks/events` and 12 more ([3f106d1](https://github.com/meteroid-oss/meteroid-python/commit/3f106d12433fbf570c52184d63b493438277cfee))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#40](https://github.com/meteroid-oss/meteroid-python/issues/40)) ([3f106d1](https://github.com/meteroid-oss/meteroid-python/commit/3f106d12433fbf570c52184d63b493438277cfee))
+
 ## [1.0.0](https://github.com/meteroid-oss/meteroid-python/compare/v0.32.0...v1.0.0) (2026-12-07)
 
 
