@@ -16,6 +16,11 @@ class UpdateInvoice(BaseModel):
     """A JSON merge patch of an invoice: its custom properties at any status; its lines, memo,
     purchase order and due date while it is a draft."""
 
+    auto_collection: bool | None | Unset = UNSET
+    """A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its
+    first nor a retry; set back to `true`, its next attempt is planned as the dunning policy
+    would have."""
+
     custom_properties: dict[str, t.Any] | None | Unset = UNSET
     """Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's
     invoice custom property definitions."""
@@ -37,6 +42,11 @@ class UpdateInvoice(BaseModel):
 
 class UpdateInvoiceParam(t.TypedDict, total=False):
     """The JSON of :class:`UpdateInvoice` as a dict, keyed by its JSON names: methods take either."""
+
+    auto_collection: bool | None
+    """A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its
+    first nor a retry; set back to `true`, its next attempt is planned as the dunning policy
+    would have."""
 
     custom_properties: dict[str, t.Any] | None
     """Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's

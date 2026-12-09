@@ -9,6 +9,7 @@ from ..serialization import BaseModel
 if t.TYPE_CHECKING:
     from .after_trial import AfterTrial
     from .card_price import CardPrice
+    from .custom_card_price import CustomCardPrice
     from .plan_ref import PlanRef
 
 
@@ -57,6 +58,10 @@ class PricingCard(BaseModel):
     `included` of the level picked. Append the visitor's `utm_*` parameters too, so the
     purchase is attributed to its campaign. Absent on a sales-led card (see `contact_url`), or
     while the product family has no sign-up URL."""
+
+    custom_price: CustomCardPrice | None = None
+    """The price as the operator wrote it, to show in place of `price` (and of "Custom pricing"
+    when the price is hidden)."""
 
     includes_plan_name: str | None = None
     """"Everything in <plan>, plus"."""

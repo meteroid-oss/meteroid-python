@@ -206,6 +206,7 @@ if _t.TYPE_CHECKING:
         SubscriptionsSchedule,
     )
     from .subscriptions_trial import AsyncSubscriptionsTrial, SubscriptionsTrial
+    from .tenant_api import AsyncTenantApi, TenantApi
     from .usage import AsyncUsage, Usage
     from .usage_costs_api import AsyncUsageCostsApi, UsageCostsApi
     from .usage_events import AsyncUsageEvents, UsageEvents
@@ -320,6 +321,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "SubscriptionsSchedule": "subscriptions_schedule",
     "AsyncSubscriptionsTrial": "subscriptions_trial",
     "SubscriptionsTrial": "subscriptions_trial",
+    "AsyncTenantApi": "tenant_api",
+    "TenantApi": "tenant_api",
     "AsyncUsage": "usage",
     "Usage": "usage",
     "AsyncUsageCostsApi": "usage_costs_api",
@@ -566,6 +569,8 @@ __all__ = [
     "SubscriptionsSchedule",
     "AsyncSubscriptionsTrial",
     "SubscriptionsTrial",
+    "AsyncTenantApi",
+    "TenantApi",
     "AsyncUsage",
     "Usage",
     "AsyncUsageCostsApi",

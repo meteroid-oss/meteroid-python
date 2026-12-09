@@ -262,6 +262,7 @@ class AsyncInvoices(ApiBaseAsync):
         self,
         id: str,
         *,
+        auto_collection: bool | None | Unset = UNSET,
         custom_properties: dict[str, t.Any] | None | Unset = UNSET,
         due_date: date | None | Unset = UNSET,
         lines: t.Sequence[InvoiceLineInput | InvoiceLineInputParam]
@@ -277,12 +278,13 @@ class AsyncInvoices(ApiBaseAsync):
     ) -> Invoice:
         """Update an invoice
 
-        A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
-        purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
-        each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
-        from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
-        in credits.
+        A JSON merge patch. Custom properties change at any status, `auto_collection` on a draft or
+        an unpaid issued invoice. On a draft, the lines, memo, purchase order and due date change too:
+        `lines` is the whole list, kept lines named by `id`, each priced as `quantity × unit_price`.
+        The draft then finalizes from these lines, no longer from usage. Refused while a payment of
+        the draft is in progress, and on a draft billing usage in credits.
 
+        :param auto_collection: A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its first nor a retry; set back to `true`, its next attempt is planned as the dunning policy would have.
         :param custom_properties: Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's invoice custom property definitions.
         :param due_date: A draft's; `null`: its net terms from the day it is issued.
         :param lines: A draft's lines, all of them (a list replaces): a line kept is named by its `id`, a line left out is removed, a line without an `id` is added. The draft then finalizes from these lines as written, no longer priced again from the usage.
@@ -297,6 +299,7 @@ class AsyncInvoices(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     UpdateInvoice(
+                        auto_collection=auto_collection,
                         custom_properties=custom_properties,
                         due_date=due_date,
                         lines=lines,
@@ -372,7 +375,7 @@ class AsyncInvoices(ApiBaseAsync):
         """Mark an invoice paid
 
         Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
-        is paid. A part of it is recorded with `POST …/payments`.
+        is paid, a written-off one `finalized` again. A part of it is recorded with `POST …/payments`.
 
         :param paid_at: When it was received, at most a day ahead; now when left out.
         :param reference: The transfer's reference.
@@ -526,8 +529,10 @@ class AsyncInvoices(ApiBaseAsync):
         """Refresh a draft
 
         Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
-        also refreshed in the background; this forces it, after late events for instance). Refused
-        while a payment of it is in progress, or once it is merged into a consolidated invoice.
+        also refreshed in the background; this forces it, after late events for instance). A one-off
+        draft keeps its lines as written: its customer details (unless overridden), its tax (by the
+        customer's tax status) and its totals are computed again. Refused while a payment of it is in
+        progress, or once it is merged into a consolidated invoice.
 
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
@@ -855,6 +860,7 @@ class Invoices(ApiBaseSync):
         self,
         id: str,
         *,
+        auto_collection: bool | None | Unset = UNSET,
         custom_properties: dict[str, t.Any] | None | Unset = UNSET,
         due_date: date | None | Unset = UNSET,
         lines: t.Sequence[InvoiceLineInput | InvoiceLineInputParam]
@@ -870,12 +876,13 @@ class Invoices(ApiBaseSync):
     ) -> Invoice:
         """Update an invoice
 
-        A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
-        purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
-        each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
-        from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
-        in credits.
+        A JSON merge patch. Custom properties change at any status, `auto_collection` on a draft or
+        an unpaid issued invoice. On a draft, the lines, memo, purchase order and due date change too:
+        `lines` is the whole list, kept lines named by `id`, each priced as `quantity × unit_price`.
+        The draft then finalizes from these lines, no longer from usage. Refused while a payment of
+        the draft is in progress, and on a draft billing usage in credits.
 
+        :param auto_collection: A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its first nor a retry; set back to `true`, its next attempt is planned as the dunning policy would have.
         :param custom_properties: Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's invoice custom property definitions.
         :param due_date: A draft's; `null`: its net terms from the day it is issued.
         :param lines: A draft's lines, all of them (a list replaces): a line kept is named by its `id`, a line left out is removed, a line without an `id` is added. The draft then finalizes from these lines as written, no longer priced again from the usage.
@@ -890,6 +897,7 @@ class Invoices(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     UpdateInvoice(
+                        auto_collection=auto_collection,
                         custom_properties=custom_properties,
                         due_date=due_date,
                         lines=lines,
@@ -965,7 +973,7 @@ class Invoices(ApiBaseSync):
         """Mark an invoice paid
 
         Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
-        is paid. A part of it is recorded with `POST …/payments`.
+        is paid, a written-off one `finalized` again. A part of it is recorded with `POST …/payments`.
 
         :param paid_at: When it was received, at most a day ahead; now when left out.
         :param reference: The transfer's reference.
@@ -1119,8 +1127,10 @@ class Invoices(ApiBaseSync):
         """Refresh a draft
 
         Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
-        also refreshed in the background; this forces it, after late events for instance). Refused
-        while a payment of it is in progress, or once it is merged into a consolidated invoice.
+        also refreshed in the background; this forces it, after late events for instance). A one-off
+        draft keeps its lines as written: its customer details (unless overridden), its tax (by the
+        customer's tax status) and its totals are computed again. Refused while a payment of it is in
+        progress, or once it is merged into a consolidated invoice.
 
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(

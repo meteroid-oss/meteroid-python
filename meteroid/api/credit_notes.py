@@ -20,6 +20,7 @@ from ..models import (
     IssuedStatusLiteral,
     Order,
     OrderLiteral,
+    RefundInput,
     UpdateCreditNote,
 )
 from ..serialization import UNSET, Unset, to_json_value
@@ -49,6 +50,7 @@ from .common import (
 if t.TYPE_CHECKING:
     from ..models import (
         CreditedLineParam,
+        RefundInputParam,
     )
 
 
@@ -142,6 +144,7 @@ class AsyncCreditNotes(ApiBaseAsync):
         lines: t.Sequence[CreditedLine | CreditedLineParam] | None = None,
         memo: str | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
+        refund: RefundInput | RefundInputParam | None | Unset = UNSET,
         status: IssuedStatus | IssuedStatusLiteral | None = None,
         type: CreditNoteType | CreditNoteTypeLiteral | str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -155,7 +158,9 @@ class AsyncCreditNotes(ApiBaseAsync):
         Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
         the dashboard does: the credit goes back as `type` says (to the customer's
         balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
-        Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+        Finalized at once unless `status: draft`. A refund note gives its money back as it is issued
+        when `refund` says how: through the payment provider, or recorded as refunded outside
+        Meteroid; its `refund_status` follows. An `Idempotency-Key` is required: a retry never
         credits twice.
 
         :param correction: True when it corrects what was billed (days refunded by hand): counted like the notes Meteroid issues for changes, so no later change gives it back again; it reads `origin: correction`. False (by default), a goodwill credit, `origin: manual`, which caps what a later change takes back.
@@ -164,6 +169,7 @@ class AsyncCreditNotes(ApiBaseAsync):
         :param lines: The lines credited; none: every line of the invoice in full.
         :param memo: A note printed on it.
         :param reason: Why it is issued.
+        :param refund: With `type: refund` and `status: finalized`: the note's `refunded` amount given back as it is issued. Without it, no money moves (`refund_status: not_started`) until it is refunded from the dashboard.
         :param status: `finalized` by default.
         :param type: How the credit goes back: to the customer's balance (by default), refunded, or the invoice's debt cancelled.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
@@ -182,6 +188,7 @@ class AsyncCreditNotes(ApiBaseAsync):
                         lines=lines,
                         memo=memo,
                         reason=reason,
+                        refund=refund,
                         status=status,
                         type=type,
                     ),
@@ -272,6 +279,45 @@ class AsyncCreditNotes(ApiBaseAsync):
         )
         return decode_response(response, CreditNote)
 
+    async def finalize(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CreditNote:
+        """Finalize a draft credit note
+
+        Issues it now: numbered and dated, its credit applied as its `type` says (to the customer's
+        balance, refunded, or the invoice's debt cancelled), as the dashboard issues a draft.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/credit-notes/{id}/finalize",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CreditNote)
+
     async def download_pdf(
         self,
         id: str,
@@ -304,6 +350,47 @@ class AsyncCreditNotes(ApiBaseAsync):
             )
         )
         return AsyncBinaryResponse(response)
+
+    async def void(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CreditNote:
+        """Void a credit note
+
+        Cancels a finalized credit note: the credit it returned to the customer's balance is taken
+        back and its invoice owes again what the note credited. A `credit_note.voided` webhook follows.
+        Refused for the note of a voided invoice, and for one whose money was refunded or whose
+        cancelled debt was carried to a later invoice.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/credit-notes/{id}/void",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CreditNote)
 
     async def download_xml(
         self,
@@ -347,7 +434,9 @@ class AsyncCreditNotesWithRawResponse:
         self.create = async_to_raw_response_wrapper(resource.create)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.update = async_to_raw_response_wrapper(resource.update)
+        self.finalize = async_to_raw_response_wrapper(resource.finalize)
         self.download_pdf = async_to_raw_response_wrapper(resource.download_pdf)
+        self.void = async_to_raw_response_wrapper(resource.void)
         self.download_xml = async_to_raw_response_wrapper(resource.download_xml)
 
 
@@ -439,6 +528,7 @@ class CreditNotes(ApiBaseSync):
         lines: t.Sequence[CreditedLine | CreditedLineParam] | None = None,
         memo: str | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
+        refund: RefundInput | RefundInputParam | None | Unset = UNSET,
         status: IssuedStatus | IssuedStatusLiteral | None = None,
         type: CreditNoteType | CreditNoteTypeLiteral | str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -452,7 +542,9 @@ class CreditNotes(ApiBaseSync):
         Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
         the dashboard does: the credit goes back as `type` says (to the customer's
         balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
-        Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+        Finalized at once unless `status: draft`. A refund note gives its money back as it is issued
+        when `refund` says how: through the payment provider, or recorded as refunded outside
+        Meteroid; its `refund_status` follows. An `Idempotency-Key` is required: a retry never
         credits twice.
 
         :param correction: True when it corrects what was billed (days refunded by hand): counted like the notes Meteroid issues for changes, so no later change gives it back again; it reads `origin: correction`. False (by default), a goodwill credit, `origin: manual`, which caps what a later change takes back.
@@ -461,6 +553,7 @@ class CreditNotes(ApiBaseSync):
         :param lines: The lines credited; none: every line of the invoice in full.
         :param memo: A note printed on it.
         :param reason: Why it is issued.
+        :param refund: With `type: refund` and `status: finalized`: the note's `refunded` amount given back as it is issued. Without it, no money moves (`refund_status: not_started`) until it is refunded from the dashboard.
         :param status: `finalized` by default.
         :param type: How the credit goes back: to the customer's balance (by default), refunded, or the invoice's debt cancelled.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
@@ -479,6 +572,7 @@ class CreditNotes(ApiBaseSync):
                         lines=lines,
                         memo=memo,
                         reason=reason,
+                        refund=refund,
                         status=status,
                         type=type,
                     ),
@@ -569,6 +663,45 @@ class CreditNotes(ApiBaseSync):
         )
         return decode_response(response, CreditNote)
 
+    def finalize(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CreditNote:
+        """Finalize a draft credit note
+
+        Issues it now: numbered and dated, its credit applied as its `type` says (to the customer's
+        balance, refunded, or the invoice's debt cancelled), as the dashboard issues a draft.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/credit-notes/{id}/finalize",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CreditNote)
+
     def download_pdf(
         self,
         id: str,
@@ -601,6 +734,47 @@ class CreditNotes(ApiBaseSync):
             )
         )
         return BinaryResponse(response)
+
+    def void(
+        self,
+        id: str,
+        *,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> CreditNote:
+        """Void a credit note
+
+        Cancels a finalized credit note: the credit it returned to the customer's balance is taken
+        back and its invoice owes again what the note credited. A `credit_note.voided` webhook follows.
+        Refused for the note of a voided invoice, and for one whose money was refunded or whose
+        cancelled debt was carried to a later invoice.
+
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/credit-notes/{id}/void",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, CreditNote)
 
     def download_xml(
         self,
@@ -644,5 +818,7 @@ class CreditNotesWithRawResponse:
         self.create = to_raw_response_wrapper(resource.create)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.update = to_raw_response_wrapper(resource.update)
+        self.finalize = to_raw_response_wrapper(resource.finalize)
         self.download_pdf = to_raw_response_wrapper(resource.download_pdf)
+        self.void = to_raw_response_wrapper(resource.void)
         self.download_xml = to_raw_response_wrapper(resource.download_xml)

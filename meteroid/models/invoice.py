@@ -15,6 +15,7 @@ if t.TYPE_CHECKING:
     from .document_files import DocumentFiles
     from .document_line import DocumentLine
     from .document_tax import DocumentTax
+    from .dunning_status import DunningStatus
     from .e_invoicing_status import EInvoicingStatus
     from .invoice_id import InvoiceId
     from .invoice_payment import InvoicePayment
@@ -38,6 +39,10 @@ class Invoice(BaseModel):
 
     applied_credits: int
     """Paid credit drawn on it, after tax."""
+
+    auto_collection: bool
+    """Whether it is charged automatically to its subscription's payment method, first and on
+    each retry; `false`: never, until set back (`dunning_status: paused` while it is due)."""
 
     carried_balance: int
     """Debts carried in from earlier invoices, less a debt it carried to a later one."""
@@ -126,6 +131,10 @@ class Invoice(BaseModel):
     """When it is due: `invoice_date` plus `net_terms`, unless set by hand; absent on a draft
     whose due date is computed when it is issued."""
 
+    dunning_status: DunningStatus | None = None
+    """Where the automatic charge's retries stand; read on a single invoice, absent from lists
+    and outside dunning (no automatic charge failed and none is paused, or nothing is due)."""
+
     einvoicing_status: EInvoicingStatus | None = None
     """Whether the structured e-invoice was produced; none when e-invoicing was off."""
 
@@ -141,12 +150,20 @@ class Invoice(BaseModel):
     memo: str | None = None
     """A note printed on the invoice."""
 
+    next_payment_attempt_at: datetime | None = None
+    """When the automatic charge is retried next, as the dunning policy plans it; absent once
+    none is planned."""
+
     number: str | None = None
     """Its number as printed, from the invoicing entity's sequence when it is finalized; absent
     until then, and on an invoice closed or voided without being finalized."""
 
     paid_at: datetime | None = None
     """When it was paid in full."""
+
+    payment_attempt_count: int | None = None
+    """The automatic charges that failed so far (the customer's own attempts are not counted);
+    read on a single invoice, absent from lists."""
 
     payments: list[InvoicePayment] | None = None
     """Its payments and refunds, by when they were processed (those not processed yet first)."""

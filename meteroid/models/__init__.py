@@ -270,6 +270,7 @@ if _t.TYPE_CHECKING:
     from .credited_sub_line import CreditedSubLine, CreditedSubLineParam
     from .credits_locked import CreditsLocked, CreditsLockedLiteral
     from .current_period import CurrentPeriod
+    from .custom_card_price import CustomCardPrice
     from .custom_minimum import CustomMinimum, CustomMinimumParam
     from .custom_property_config import CustomPropertyConfig, CustomPropertyConfigParam
     from .custom_property_definition import CustomPropertyDefinition
@@ -337,6 +338,7 @@ if _t.TYPE_CHECKING:
     from .document_line import DocumentLine
     from .document_tax import DocumentTax
     from .document_type import DocumentType, DocumentTypeLiteral
+    from .dunning_status import DunningStatus, DunningStatusLiteral
     from .duplicate_quote import DuplicateQuote, DuplicateQuoteParam
     from .duration import Duration
     from .duration_input import DurationInput, DurationInputParam
@@ -765,8 +767,11 @@ if _t.TYPE_CHECKING:
     from .recurring_amount import RecurringAmount
     from .redeem_coupon import RedeemCoupon, RedeemCouponParam
     from .refund_failed_event import RefundFailedEvent
+    from .refund_input import RefundInput, RefundInputParam
     from .refund_issued_event import RefundIssuedEvent
+    from .refund_method import RefundMethod, RefundMethodLiteral
     from .refund_settled_event import RefundSettledEvent
+    from .refund_status import RefundStatus, RefundStatusLiteral
     from .remaining_term_fee import RemainingTermFee, RemainingTermFeeParam
     from .renewal_mode import RenewalMode, RenewalModeLiteral
     from .renewal_source import RenewalSource, RenewalSourceLiteral
@@ -967,6 +972,7 @@ if _t.TYPE_CHECKING:
     )
     from .tax_exemption import TaxExemption, TaxExemptionLiteral
     from .tax_status import TaxStatus, TaxStatusLiteral
+    from .tenant import Tenant
     from .tenant_environment import TenantEnvironment, TenantEnvironmentLiteral
     from .tenant_id import TenantId
     from .term import Term
@@ -1090,6 +1096,7 @@ if _t.TYPE_CHECKING:
     )
     from .update_spend_limit import UpdateSpendLimit, UpdateSpendLimitParam
     from .update_subscription import UpdateSubscription, UpdateSubscriptionParam
+    from .update_tenant import UpdateTenant, UpdateTenantParam
     from .update_wallet import UpdateWallet, UpdateWalletParam
     from .update_webhook_endpoint import (
         UpdateWebhookEndpoint,
@@ -1485,6 +1492,7 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "CreditsLocked": "credits_locked",
     "CreditsLockedLiteral": "credits_locked",
     "CurrentPeriod": "current_period",
+    "CustomCardPrice": "custom_card_price",
     "CustomMinimum": "custom_minimum",
     "CustomMinimumParam": "custom_minimum",
     "CustomPropertyConfig": "custom_property_config",
@@ -1568,6 +1576,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "DocumentTax": "document_tax",
     "DocumentType": "document_type",
     "DocumentTypeLiteral": "document_type",
+    "DunningStatus": "dunning_status",
+    "DunningStatusLiteral": "dunning_status",
     "DuplicateQuote": "duplicate_quote",
     "DuplicateQuoteParam": "duplicate_quote",
     "Duration": "duration",
@@ -2127,8 +2137,14 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "RedeemCoupon": "redeem_coupon",
     "RedeemCouponParam": "redeem_coupon",
     "RefundFailedEvent": "refund_failed_event",
+    "RefundInput": "refund_input",
+    "RefundInputParam": "refund_input",
     "RefundIssuedEvent": "refund_issued_event",
+    "RefundMethod": "refund_method",
+    "RefundMethodLiteral": "refund_method",
     "RefundSettledEvent": "refund_settled_event",
+    "RefundStatus": "refund_status",
+    "RefundStatusLiteral": "refund_status",
     "RemainingTermFee": "remaining_term_fee",
     "RemainingTermFeeParam": "remaining_term_fee",
     "RenewalMode": "renewal_mode",
@@ -2339,6 +2355,7 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "TaxExemptionLiteral": "tax_exemption",
     "TaxStatus": "tax_status",
     "TaxStatusLiteral": "tax_status",
+    "Tenant": "tenant",
     "TenantEnvironment": "tenant_environment",
     "TenantEnvironmentLiteral": "tenant_environment",
     "TenantId": "tenant_id",
@@ -2475,6 +2492,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "UpdateSpendLimitParam": "update_spend_limit",
     "UpdateSubscription": "update_subscription",
     "UpdateSubscriptionParam": "update_subscription",
+    "UpdateTenant": "update_tenant",
+    "UpdateTenantParam": "update_tenant",
     "UpdateWallet": "update_wallet",
     "UpdateWalletParam": "update_wallet",
     "UpdateWebhookEndpoint": "update_webhook_endpoint",
@@ -2896,6 +2915,7 @@ __all__ = [
     "CreditsLocked",
     "CreditsLockedLiteral",
     "CurrentPeriod",
+    "CustomCardPrice",
     "CustomMinimum",
     "CustomMinimumParam",
     "CustomPropertyConfig",
@@ -2979,6 +2999,8 @@ __all__ = [
     "DocumentTax",
     "DocumentType",
     "DocumentTypeLiteral",
+    "DunningStatus",
+    "DunningStatusLiteral",
     "DuplicateQuote",
     "DuplicateQuoteParam",
     "Duration",
@@ -3538,8 +3560,14 @@ __all__ = [
     "RedeemCoupon",
     "RedeemCouponParam",
     "RefundFailedEvent",
+    "RefundInput",
+    "RefundInputParam",
     "RefundIssuedEvent",
+    "RefundMethod",
+    "RefundMethodLiteral",
     "RefundSettledEvent",
+    "RefundStatus",
+    "RefundStatusLiteral",
     "RemainingTermFee",
     "RemainingTermFeeParam",
     "RenewalMode",
@@ -3750,6 +3778,7 @@ __all__ = [
     "TaxExemptionLiteral",
     "TaxStatus",
     "TaxStatusLiteral",
+    "Tenant",
     "TenantEnvironment",
     "TenantEnvironmentLiteral",
     "TenantId",
@@ -3886,6 +3915,8 @@ __all__ = [
     "UpdateSpendLimitParam",
     "UpdateSubscription",
     "UpdateSubscriptionParam",
+    "UpdateTenant",
+    "UpdateTenantParam",
     "UpdateWallet",
     "UpdateWalletParam",
     "UpdateWebhookEndpoint",
