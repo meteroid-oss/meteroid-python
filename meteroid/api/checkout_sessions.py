@@ -320,9 +320,10 @@ class AsyncCheckoutSessions(ApiBaseAsync):
         """Complete a checkout on the test gateway
 
         Pays a checkout as its hosted page would, with a new test card that succeeds, for the amount
-        the page shows: its subscription is created (`on_checkout`: activated) as the customer's
-        payment creates it. For tests and server-side integrations on a test instance: only a
-        checkout whose customer pays by card on the test gateway is completed this way.
+        the page shows: what the customer's payment does follows, its subscription created
+        (`on_checkout`: activated), its plan changed or its add-ons bought. For tests and server-side
+        integrations on a test instance: only a checkout whose customer pays by card on the test
+        gateway is completed this way.
 
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
@@ -623,9 +624,10 @@ class CheckoutSessions(ApiBaseSync):
         """Complete a checkout on the test gateway
 
         Pays a checkout as its hosted page would, with a new test card that succeeds, for the amount
-        the page shows: its subscription is created (`on_checkout`: activated) as the customer's
-        payment creates it. For tests and server-side integrations on a test instance: only a
-        checkout whose customer pays by card on the test gateway is completed this way.
+        the page shows: what the customer's payment does follows, its subscription created
+        (`on_checkout`: activated), its plan changed or its add-ons bought. For tests and server-side
+        integrations on a test instance: only a checkout whose customer pays by card on the test
+        gateway is completed this way.
 
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(

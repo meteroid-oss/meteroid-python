@@ -27509,6 +27509,1519 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
         _ = ctx
 
+    def test_card_payment_refunded(self) -> None:
+        """A platform fee paid by card is refunded in full with a credit note, the money sent back to the card through the payment provider as the note is issued."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["pay-ref-fee-",{"$expr":"inputs.run"}]},"name":"Platform fee"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"49","type":"flat"},"option":"*"}],"product":{"$concat":["pay-ref-fee-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Platform"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["pay-ref-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","email":"owner@bakery.example","external_id":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"name":"Corner Bakery"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "merchant",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"activation":"on_checkout","customer":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"plan":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-ref-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.session"] = _pointer(body, "/checkout_session/id")
+
+        def call_6() -> Response:
+            raw = client.checkout_sessions.with_raw_response.complete(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.subscribe.outputs.session"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "pay-by-card",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \\"completed\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":4900}]],"text":"$response.body#/data/0/total == 4900"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \\"paid\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.paid.outputs.invoice"] = _pointer(body, "/data/0/id")
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.IssueCreditNote,
+                _resolve(
+                    json.loads(
+                        '{"invoice":{"$expr":"steps.paid.outputs.invoice"},"reason":"Merchant churned in the first week","refund":{"method":"payment_method"},"type":"refund"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.credit_notes.create, [], body)
+            raw = client.credit_notes.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-ref-note-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "refund",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"refund"}]],"text":"$response.body#/type == \\"refund\\""},{"any":[[{"op":"\\u003c","pointer":"/total","subject":"body","value":0}]],"text":"$response.body#/total \\u003c 0"},{"any":[[{"op":"==","pointer":"/refunded","subject":"body","value":4900}]],"text":"$response.body#/refunded == 4900"},{"any":[[{"op":"==","pointer":"/credited","subject":"body","value":0}]],"text":"$response.body#/credited == 0"},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":0}]],"text":"$response.body#/debt_cancelled == 0"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.refund.outputs.id"] = _pointer(body, "/id")
+
+        def call_9() -> Response:
+            raw = client.credit_notes.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.refund.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "money-sent-back",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/invoice/id","subject":"body","value":{"$expr":"steps.paid.outputs.invoice"}}]],"text":"$response.body#/invoice/id == $steps.paid.outputs.invoice"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/refund_status","subject":"body","value":"succeeded"}]],"text":"$response.body#/refund_status == \\"succeeded\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_10() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(json.loads('{"$expr":"steps.paid.outputs.invoice"}'), ctx)
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "card-refunded",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"},{"any":[[{"op":"==","pointer":"/credit_notes/0/id","subject":"body","value":{"$expr":"steps.refund.outputs.id"}}]],"text":"$response.body#/credit_notes/0/id == $steps.refund.outputs.id"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/0/type","subject":"body","value":"payment"}]],"text":"$response.body#/payments/0/type == \\"payment\\""},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"refunded"}]],"text":"$response.body#/payments/0/status == \\"refunded\\""},{"any":[[{"op":"==","pointer":"/payments/0/amount_refunded","subject":"body","value":4900}]],"text":"$response.body#/payments/0/amount_refunded == 4900"},{"any":[[{"op":"==","pointer":"/payments/1/type","subject":"body","value":"refund"}]],"text":"$response.body#/payments/1/type == \\"refund\\""},{"any":[[{"op":"==","pointer":"/payments/1/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/1/status == \\"settled\\""},{"any":[[{"op":"==","pointer":"/payments/1/amount","subject":"body","value":4900}]],"text":"$response.body#/payments/1/amount == 4900"},{"any":[[{"op":"==","pointer":"/payments/1/credit_note/id","subject":"body","value":{"$expr":"steps.refund.outputs.id"}}]],"text":"$response.body#/payments/1/credit_note/id == $steps.refund.outputs.id"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_11() -> Response:
+            body = from_json_value(
+                models.IssueCreditNote,
+                _resolve(
+                    json.loads(
+                        '{"invoice":{"$expr":"steps.paid.outputs.invoice"},"type":"refund"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.credit_notes.create, [], body)
+            raw = client.credit_notes.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-ref-note-2-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "refunded-once",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":422}],[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 422 || $statusCode == 409"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_invoice_written_off(self) -> None:
+        """A merchant pays part of a setup invoice, then goes out of business: the rest is written off. Its owner later wires the rest: the payment is taken, and the invoice is paid."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["pay-wo-",{"$expr":"inputs.run"}]},"name":"Closed Diner"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "merchant",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["pay-wo-",{"$expr":"inputs.run"}]},"lines":[{"name":"Terminal setup","quantity":"1","unit_price":"250"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-wo-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "issued",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":25000}]],"text":"$response.body#/total == 25000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.issued.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.RecordPayment,
+                _resolve(
+                    json.loads(
+                        '{"amount":10000,"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.invoices.payments.create,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.payments.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-wo-wire-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "part-paid",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"partially_paid"}]],"text":"$response.body#/payment_status == \\"partially_paid\\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            raw = client.invoices.with_raw_response.mark_uncollectible(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads('{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "write-off",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"uncollectible"}]],"text":"$response.body#/status == \\"uncollectible\\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":10000}]],"text":"$response.body#/amount_paid == 10000"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            raw = client.invoices.with_raw_response.void(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-wo-void-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "void-refused",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"invoice_not_finalized"}]],"text":"$response.body#/code == \\"invoice_not_finalized\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                customer=_str(
+                    _resolve(
+                        json.loads('{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                status=[
+                    models.InvoiceStatus(_str(item))
+                    for item in _list(_resolve(json.loads('["uncollectible"]'), ctx))
+                ],
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "written-off-listed",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":15000}]],"text":"$response.body#/data/0/amount_due == 15000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.RecordPayment,
+                _resolve(
+                    json.loads(
+                        '{"amount":15000,"reference":{"$concat":["WIRE-LATE-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.invoices.payments.create,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.payments.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-wo-late-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "late-payment-taken",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":25000}]],"text":"$response.body#/amount_paid == 25000"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due == 0"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/1/amount","subject":"body","value":15000}]],"text":"$response.body#/payments/1/amount == 15000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                customer=_str(
+                    _resolve(
+                        json.loads('{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                payment_status=[
+                    models.PaymentStatus(_str(item))
+                    for item in _list(_resolve(json.loads('["paid"]'), ctx))
+                ],
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid-listed",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/0/status == \\"finalized\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                customer=_str(
+                    _resolve(
+                        json.loads('{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                status=[
+                    models.InvoiceStatus(_str(item))
+                    for item in _list(_resolve(json.loads('["uncollectible"]'), ctx))
+                ],
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "none-written-off",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_credit_note_drafted_then_voided(self) -> None:
+        """A credit note for a returned card reader is drafted, checked, then issued; the reader turns out to be faulty on the merchant's side, and the note is voided: the invoice owes it again."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["pay-cnv-",{"$expr":"inputs.run"}]},"name":"Harbor Cafe"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "merchant",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["pay-cnv-",{"$expr":"inputs.run"}]},"lines":[{"name":"Card reader","quantity":"2","unit_price":"100"},{"name":"Setup","quantity":"1","unit_price":"50"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-cnv-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "issued",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":25000}]],"text":"$response.body#/total == 25000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.issued.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.issued.outputs.readers"] = _pointer(body, "/lines/0/id")
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.IssueCreditNote,
+                _resolve(
+                    json.loads(
+                        '{"invoice":{"$expr":"steps.issued.outputs.id"},"lines":[{"line":{"$expr":"steps.issued.outputs.readers"},"quantity":"1"}],"reason":"Card reader returned","status":"draft","type":"debt_cancellation"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.credit_notes.create, [], body)
+            raw = client.credit_notes.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-cnv-note-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "drafted",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \\"draft\\""},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":10000}]],"text":"$response.body#/debt_cancelled == 10000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.drafted.outputs.id"] = _pointer(body, "/id")
+
+        def call_4() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "draft-credits-nothing",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":25000}]],"text":"$response.body#/amount_due == 25000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            raw = client.credit_notes.with_raw_response.void(
+                _str(_resolve(json.loads('{"$expr":"steps.drafted.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "draft-not-voided",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \\"conflict\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            raw = client.credit_notes.with_raw_response.finalize(
+                _str(_resolve(json.loads('{"$expr":"steps.drafted.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-cnv-finalize-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "finalized",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":10000}]],"text":"$response.body#/debt_cancelled == 10000"},{"any":[[{"op":"!=","pointer":"/finalized_at","subject":"body","value":null}]],"text":"$response.body#/finalized_at != null"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "credited",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.credit_notes.with_raw_response.finalize(
+                _str(_resolve(json.loads('{"$expr":"steps.drafted.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-cnv-finalize-2-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "finalized-once",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \\"conflict\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.credit_notes.with_raw_response.void(
+                _str(_resolve(json.loads('{"$expr":"steps.drafted.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-cnv-void-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "voided",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"voided"}]],"text":"$response.body#/status == \\"voided\\""},{"any":[[{"op":"!=","pointer":"/voided_at","subject":"body","value":null}]],"text":"$response.body#/voided_at != null"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "owed-again",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":25000}]],"text":"$response.body#/amount_due == 25000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_11() -> Response:
+            raw = client.credit_notes.with_raw_response.void(
+                _str(_resolve(json.loads('{"$expr":"steps.drafted.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-cnv-void-2-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "voided-once",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \\"conflict\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_12() -> Response:
+            raw = client.credit_notes.with_raw_response.list(
+                invoice=_str(
+                    _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "listed-voided",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"voided"}]],"text":"$response.body#/data/0/status == \\"voided\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_invoice_auto_collection_paused(self) -> None:
+        """A merchant disputing an invoice asks not to be charged while it is looked into: its automatic collection is turned off, then back on; once paid, it can no longer be changed."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["pay-ac-",{"$expr":"inputs.run"}]},"name":"Lakeside Books"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "merchant",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["pay-ac-",{"$expr":"inputs.run"}]},"lines":[{"name":"Monthly processing minimum","quantity":"1","unit_price":"120"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-ac-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "issued",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":12000}]],"text":"$response.body#/total == 12000"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.issued.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "open",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"unpaid"}]],"text":"$response.body#/payment_status == \\"unpaid\\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":0}]],"text":"$response.body#/payment_attempt_count == 0"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.UpdateInvoice,
+                _resolve(json.loads('{"auto_collection":false}'), ctx),
+            )
+            args, kwargs = _body_args(
+                client.invoices.update,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paused",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \\"paused\\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":12000}]],"text":"$response.body#/amount_due == 12000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "still-paused",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \\"paused\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.UpdateInvoice,
+                _resolve(json.loads('{"auto_collection":true}'), ctx),
+            )
+            args, kwargs = _body_args(
+                client.invoices.update,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "resumed",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.MarkPaid,
+                _resolve(
+                    json.loads(
+                        '{"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.invoices.mark_paid,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.mark_paid(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-ac-paid-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \\"paid\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.UpdateInvoice,
+                _resolve(json.loads('{"auto_collection":false}'), ctx),
+            )
+            args, kwargs = _body_args(
+                client.invoices.update,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.issued.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid-not-changed",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \\"conflict\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_dunning_policy(self) -> None:
+        """The platform reads how a declined card is retried (3, 5 then 7 days by default, the invoice left due), asks for a shorter ladder, which needs custom retries in its plan, and saves the default back."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+
+        def call_1() -> Response:
+            raw = client.tenant_api.with_raw_response.retrieve()
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "tenant",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/livemode","subject":"body","value":false}]],"text":"$response.body#/livemode == false"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "default-saved",
+            lambda: _http_call(
+                "PATCH",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "read",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/retries/0/delay_days","subject":"body","value":3}]],"text":"$response.body#/retries/0/delay_days == 3"},{"any":[[{"op":"==","pointer":"/retries/1/delay_days","subject":"body","value":5}]],"text":"$response.body#/retries/1/delay_days == 5"},{"any":[[{"op":"==","pointer":"/retries/2/delay_days","subject":"body","value":7}]],"text":"$response.body#/retries/2/delay_days == 7"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \\"none\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "shorter",
+            lambda: _http_call(
+                "PATCH",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                _resolve(
+                    json.loads('{"retries":[{"delay_days":1},{"delay_days":2}]}'), ctx
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}],[{"op":"==","subject":"status","value":403}]],"text":"$statusCode == 200 || $statusCode == 403"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "cancel-without-retry",
+            lambda: _http_call(
+                "PATCH",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                _resolve(
+                    json.loads('{"retries":[],"when_exhausted":"cancel_subscription"}'),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":422}]],"text":"$statusCode == 422"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"validation_failed"}]],"text":"$response.body#/code == \\"validation_failed\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "default-back",
+            lambda: _http_call(
+                "PATCH",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \\"none\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
     def test_negotiated_rate_estimate_licensed(self) -> None:
         """Before a large payment, the platform asks what fee it would add at the merchant's negotiated rate (usage costs: needs the organization's plan)."""
         client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
@@ -29955,6 +31468,812 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":404}]],"text":"$statusCode == 404"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"not_found"}]],"text":"$response.body#/code == \\"not_found\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_business_webhooks_delivered(self) -> None:
+        """An endpoint subscribed to subscription, invoice and credit note events receives each, signed with its secret; one holding a wrong secret is refused by the receiver."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateWebhookEndpoint,
+                _resolve(
+                    json.loads(
+                        '{"description":{"$concat":["Business events ",{"$expr":"inputs.run"}]},"event_types":["subscription.created","subscription.cancelled","invoice.finalized","invoice.paid","invoice.voided","credit_note.finalized"],"url":"http://receiver:8080/hook"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.webhooks.endpoints.create, [], body)
+            raw = client.webhooks.endpoints.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-hook-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "create",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/event_types/length","subject":"body","value":6}]],"text":"$response.body#/event_types/length == 6"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.create.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.create.outputs.secret"] = _pointer(body, "/secret")
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.UpdateWebhookEndpoint,
+                _resolve(
+                    json.loads(
+                        '{"url":{"$concat":["http://receiver:8080/hook?secret=",{"$expr":"steps.create.outputs.secret"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.webhooks.endpoints.update,
+                [
+                    _str(
+                        _resolve(json.loads('{"$expr":"steps.create.outputs.id"}'), ctx)
+                    )
+                ],
+                body,
+            )
+            raw = client.webhooks.endpoints.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "point-at-receiver",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/disabled","subject":"body","value":false}]],"text":"$response.body#/disabled == false"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.CreateWebhookEndpoint,
+                _resolve(
+                    json.loads(
+                        '{"event_types":["plan.archived"],"url":"http://receiver:8080/hook?secret=whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.webhooks.endpoints.create, [], body)
+            raw = client.webhooks.endpoints.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-hook-wrong-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "wrong-secret",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.wrong-secret.outputs.id"] = _pointer(body, "/id")
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"name":"Phone numbers"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"15","type":"flat"},"option":"*"}],"product":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Numbers"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"name":"Hooked Labs"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_9() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "invoice",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.invoice.outputs.id"] = _pointer(body, "/data/0/id")
+
+        def call_10() -> Response:
+            body = from_json_value(
+                models.MarkPaid,
+                _resolve(
+                    json.loads(
+                        '{"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.invoices.mark_paid,
+                [
+                    _str(
+                        _resolve(
+                            json.loads('{"$expr":"steps.invoice.outputs.id"}'), ctx
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.mark_paid(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-paid-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \\"paid\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_11() -> Response:
+            body = from_json_value(
+                models.IssueCreditNote,
+                _resolve(
+                    json.loads(
+                        '{"invoice":{"$expr":"steps.invoice.outputs.id"},"reason":"Outage credit","type":"credit_to_balance"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.credit_notes.create, [], body)
+            raw = client.credit_notes.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-note-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "credit",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"lines":[{"name":"Number porting","quantity":"1","unit_price":"10"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-one-off-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "one-off",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.one-off.outputs.id"] = _pointer(body, "/id")
+
+        def call_13() -> Response:
+            raw = client.invoices.with_raw_response.void(
+                _str(_resolve(json.loads('{"$expr":"steps.one-off.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-void-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "void",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_14() -> Response:
+            body = from_json_value(
+                models.CancelSubscription,
+                _resolve(
+                    json.loads(
+                        '{"reason":"Moved to another provider","when":{"type":"immediate"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.subscriptions.cancel,
+                [
+                    _str(
+                        _resolve(
+                            json.loads(
+                                '{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}'
+                            ),
+                            ctx,
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.subscriptions.with_raw_response.cancel(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-cancel-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "cancel",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \\"applied\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_15() -> Response:
+            raw = client.webhooks.endpoints.with_raw_response.list_deliveries(
+                _str(_resolve(json.loads('{"$expr":"steps.create.outputs.id"}'), ctx)),
+                status=[
+                    models.DeliveryStatus(_str(item))
+                    for item in _list(_resolve(json.loads('["succeeded"]'), ctx))
+                ],
+                limit=int(_num(_resolve(json.loads("100"), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "delivered",
+            lambda: _sdk_call(call_15),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"\\u003e=","pointer":"/data/length","subject":"body","value":7}]],"text":"$response.body#/data/length \\u003e= 7"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            30,
+        )
+
+        def call_16() -> Response:
+            raw = client.webhooks.endpoints.with_raw_response.list_deliveries(
+                _str(_resolve(json.loads('{"$expr":"steps.create.outputs.id"}'), ctx)),
+                status=[
+                    models.DeliveryStatus(_str(item))
+                    for item in _list(_resolve(json.loads('["failed"]'), ctx))
+                ],
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "none-failing",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_17() -> Response:
+            raw = client.webhooks.endpoints.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.create.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "endpoint-healthy",
+            lambda: _sdk_call(call_17),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/consecutive_failures","subject":"body","value":0}]],"text":"$response.body#/consecutive_failures == 0"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_18() -> Response:
+            raw = client.webhooks.events.with_raw_response.list(
+                type=[
+                    models.EventType(_str(item))
+                    for item in _list(
+                        _resolve(json.loads('["subscription.cancelled"]'), ctx)
+                    )
+                ]
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "cancelled-event",
+            lambda: _sdk_call(call_18),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"\\u003e","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length \\u003e 0"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"subscription.cancelled"}]],"text":"$response.body#/data/0/type == \\"subscription.cancelled\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_19() -> Response:
+            raw = client.webhooks.endpoints.with_raw_response.test(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.wrong-secret.outputs.id"}'), ctx
+                    )
+                ),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-hook-wrong-test-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "wrong-secret-test",
+            lambda: _sdk_call(call_19),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.wrong-secret-test.outputs.delivery"] = _pointer(body, "/id")
+
+        def call_20() -> Response:
+            raw = client.webhooks.deliveries.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.wrong-secret-test.outputs.delivery"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "wrong-secret-refused",
+            lambda: _sdk_call(call_20),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/last_response_status","subject":"body","value":401}]],"text":"$response.body#/last_response_status == 401"},{"any":[[{"op":"!=","pointer":"/status","subject":"body","value":"succeeded"}]],"text":"$response.body#/status != \\"succeeded\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_21() -> Response:
+            raw = client.webhooks.endpoints.with_raw_response.archive(
+                _str(_resolve(json.loads('{"$expr":"steps.create.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-hook-archive-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "retire",
+            lambda: _sdk_call(call_21),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_22() -> Response:
+            raw = client.webhooks.endpoints.with_raw_response.archive(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.wrong-secret.outputs.id"}'), ctx
+                    )
+                ),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["comm-biz-hook-wrong-archive-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "retire-wrong",
+            lambda: _sdk_call(call_22),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
                 ),
                 ctx,
             ),
@@ -34483,6 +36802,1064 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_checkout_completed(self) -> None:
+        """A sign-up paid on its checkout starts the subscription and pays its first invoice by card; a checkout from the pricing page creates the subscription once paid."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["cs-pay-stream-",{"$expr":"inputs.run"}]},"name":"Streaming"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"11.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-pay-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Individual"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "individual",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","email":"nina.park@example.com","external_id":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"name":"Nina Park"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"activation":"on_checkout","customer":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"plan":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-nina-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"pending_activation"}]],"text":"$response.body#/status == \\"pending_activation\\""},{"any":[[{"op":"==","pointer":"/invoicing/charge_automatically","subject":"body","value":true}]],"text":"$response.body#/invoicing/charge_automatically == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.session"] = _pointer(body, "/checkout_session/id")
+
+        def call_6() -> Response:
+            raw = client.checkout_sessions.with_raw_response.complete(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.subscribe.outputs.session"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "pay",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \\"completed\\""},{"any":[[{"op":"==","pointer":"/subscription/id","subject":"body","value":{"$expr":"steps.subscribe.outputs.id"}}]],"text":"$response.body#/subscription/id == $steps.subscribe.outputs.id"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            raw = client.checkout_sessions.with_raw_response.complete(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.subscribe.outputs.session"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid-once",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \\"conflict\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["cs-nina-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "active",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1199}]],"text":"$response.body#/mrr/amount == 1199"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.customers.payment_methods.with_raw_response.list(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["cs-nina-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "card-saved",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"card"}]],"text":"$response.body#/data/0/type == \\"card\\""},{"any":[[{"op":"==","pointer":"/data/0/default","subject":"body","value":true}]],"text":"$response.body#/data/0/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice-paid",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/0/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/data/0/amount_paid","subject":"body","value":1199}]],"text":"$response.body#/data/0/amount_paid == 1199"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/0/amount_due == 0"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice-paid.outputs.invoice"] = _pointer(body, "/data/0/id")
+
+        def call_11() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.first-invoice-paid.outputs.invoice"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "card-payment",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/type","subject":"body","value":"payment"}]],"text":"$response.body#/payments/0/type == \\"payment\\""},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \\"settled\\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":1199}]],"text":"$response.body#/payments/0/amount == 1199"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","email":"omar.haddad@example.com","external_id":{"$concat":["cs-omar-",{"$expr":"inputs.run"}]},"name":"Omar Haddad"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "second-customer",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.second-customer.outputs.id"] = _pointer(body, "/id")
+
+        def call_13() -> Response:
+            body = from_json_value(
+                models.CreateCheckoutSession,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["cs-omar-",{"$expr":"inputs.run"}]},"plan":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]},"success_url":"https://stream.example/welcome"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.checkout_sessions.create, [], body)
+            raw = client.checkout_sessions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-omar-checkout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "pricing-page-checkout",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"self_serve"}]],"text":"$response.body#/type == \\"self_serve\\""},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"created"}]],"text":"$response.body#/status == \\"created\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.pricing-page-checkout.outputs.id"] = _pointer(body, "/id")
+
+        def call_14() -> Response:
+            raw = client.checkout_sessions.with_raw_response.complete(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.pricing-page-checkout.outputs.id"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "pricing-page-paid",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \\"completed\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.pricing-page-paid.outputs.subscription"] = _pointer(
+            body, "/subscription/id"
+        )
+
+        def call_15() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.pricing-page-paid.outputs.subscription"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "created-on-payment",
+            lambda: _sdk_call(call_15),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""},{"any":[[{"op":"==","pointer":"/customer/id","subject":"body","value":{"$expr":"steps.second-customer.outputs.id"}}]],"text":"$response.body#/customer/id == $steps.second-customer.outputs.id"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_16() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.pricing-page-paid.outputs.subscription"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "pricing-page-invoice-paid",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \\"paid\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        _ = ctx
+
+    def test_upgrade_checkout_required(self) -> None:
+        """An upgrade asked with `checkout` answers `checkout_required`; the plan stays until the checkout is paid on the test gateway, then the subscription is on the new plan, the period billed again on it and paid by card."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]},"name":"Streaming"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"11.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Individual"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "individual",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.individual.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish-individual",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"19.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Family"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "family",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.family.outputs.id"] = _pointer(body, "/id")
+
+        def call_5() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish-family",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","email":"ines.silva@example.com","external_id":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"name":"Ines Silva"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-ines-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.ChangePlan,
+                _resolve(
+                    json.loads(
+                        '{"checkout":{"cancel_url":"https://stream.example/account","success_url":"https://stream.example/family"},"plan":{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]},"when":{"type":"immediate"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.subscriptions.plan_change.create,
+                [
+                    _str(
+                        _resolve(
+                            json.loads(
+                                '{"$concat":["cs-ines-",{"$expr":"inputs.run"}]}'
+                            ),
+                            ctx,
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.subscriptions.plan_change.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["cs-ines-upgrade-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upgrade",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"checkout_required"}]],"text":"$response.body#/status == \\"checkout_required\\""},{"any":[[{"op":"==","pointer":"/invoices/length","subject":"body","value":0}]],"text":"$response.body#/invoices/length == 0"},{"any":[[{"op":"==","pointer":"/subscription/plan/id","subject":"body","value":{"$expr":"steps.individual.outputs.id"}}]],"text":"$response.body#/subscription/plan/id == $steps.individual.outputs.id"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upgrade.outputs.checkout"] = _pointer(body, "/checkout/id")
+        ctx["steps.upgrade.outputs.url"] = _pointer(body, "/checkout/url")
+
+        def call_9() -> Response:
+            raw = client.checkout_sessions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.upgrade.outputs.checkout"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "checkout",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/type == \\"plan_change\\""},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"created"}]],"text":"$response.body#/status == \\"created\\""},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.family.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.family.outputs.id"},{"any":[[{"op":"==","pointer":"/url","subject":"body","value":{"$expr":"steps.upgrade.outputs.url"}}]],"text":"$response.body#/url == $steps.upgrade.outputs.url"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["cs-ines-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan-unchanged",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.individual.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.individual.outputs.id"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1199}]],"text":"$response.body#/mrr/amount == 1199"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_11() -> Response:
+            raw = client.checkout_sessions.with_raw_response.complete(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.upgrade.outputs.checkout"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \\"completed\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_12() -> Response:
+            raw = client.checkout_sessions.with_raw_response.complete(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.upgrade.outputs.checkout"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid-once",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \\"conflict\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["cs-ines-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "on-family",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.family.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.family.outputs.id"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1999}]],"text":"$response.body#/mrr/amount == 1999"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_14() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upgrade-invoice-paid",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/0/amount_due == 0"},{"any":[[{"op":"==","pointer":"/data/1/type","subject":"body","value":"adjustment"}]],"text":"$response.body#/data/1/type == \\"adjustment\\""},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":1999}]],"text":"$response.body#/data/1/total == 1999"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/1/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/data/1/amount_paid","subject":"body","value":1999}]],"text":"$response.body#/data/1/amount_paid == 1999"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.upgrade-invoice-paid.outputs.first"] = _pointer(body, "/data/0/id")
+        ctx["steps.upgrade-invoice-paid.outputs.invoice"] = _pointer(body, "/data/1/id")
+
+        def call_15() -> Response:
+            raw = client.credit_notes.with_raw_response.list(
+                invoice=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.upgrade-invoice-paid.outputs.first"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "individual-period-cancelled",
+            lambda: _sdk_call(call_15),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/origin","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/origin == \\"plan_change\\""},{"any":[[{"op":"==","pointer":"/data/0/debt_cancelled","subject":"body","value":1199}]],"text":"$response.body#/data/0/debt_cancelled == 1199"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_16() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.upgrade-invoice-paid.outputs.invoice"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upgrade-invoice",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \\"settled\\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":1999}]],"text":"$response.body#/payments/0/amount == 1999"}]'
                 ),
                 ctx,
             ),
@@ -42635,6 +46012,4522 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
         _ = ctx
 
+    def test_clock_card_renewal_charged(self) -> None:
+        """Each renewal is charged to the saved card, the first two paid on their own."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.plan.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"name":"Autopay Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-autopay-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice-paid",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \\"paid\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice-paid.outputs.id"] = _pointer(body, "/data/0/id")
+        ctx["steps.first-invoice-paid.outputs.due_date"] = _pointer(
+            body, "/data/0/due_date"
+        )
+
+        def call_8() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming.outputs.finalized_on"] = _pointer(body, "/finalized_on")
+        status, body, headers = _step(
+            "renews",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_11() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-renewal-paid",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2500}]],"text":"$response.body#/data/1/total == 2500"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/1/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/data/1/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/data/1/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/data/1/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/1/amount_due == 0"},{"any":[[{"op":"==","pointer":"/data/1/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_start == $steps.subscribe.outputs.period_end"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-renewal-paid.outputs.id"] = _pointer(body, "/data/1/id")
+        ctx["steps.first-renewal-paid.outputs.due_date"] = _pointer(
+            body, "/data/1/due_date"
+        )
+
+        def call_12() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.first-renewal-paid.outputs.id"}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "charged-to-the-card",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \\"settled\\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":2500}]],"text":"$response.body#/payments/0/amount == 2500"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming-again",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming-again.outputs.finalized_on"] = _pointer(
+            body, "/finalized_on"
+        )
+        status, body, headers = _step(
+            "renews-again",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming-again.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-again-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_16() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "second-renewal-paid",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":2500}]],"text":"$response.body#/data/2/total == 2500"},{"any":[[{"op":"==","pointer":"/data/2/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/2/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/data/2/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/data/2/amount_paid == 2500"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.second-renewal-paid.outputs.id"] = _pointer(body, "/data/2/id")
+        ctx["steps.second-renewal-paid.outputs.due_date"] = _pointer(
+            body, "/data/2/due_date"
+        )
+
+        def call_17() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "still-active",
+            lambda: _sdk_call(call_17),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_clock_card_decline_recovered(self) -> None:
+        """A renewal declined for insufficient funds is retried when the invoice says, 3 days later (the default dunning); the customer saves a new card meanwhile, and the retry pays it."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.plan.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"name":"Recover Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-recover-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice-paid",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \\"paid\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice-paid.outputs.id"] = _pointer(body, "/data/0/id")
+        ctx["steps.first-invoice-paid.outputs.due_date"] = _pointer(
+            body, "/data/0/due_date"
+        )
+        status, body, headers = _step(
+            "card-runs-dry",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming.outputs.finalized_on"] = _pointer(body, "/finalized_on")
+        status, body, headers = _step(
+            "renews",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_12() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "renewal-declined",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2500}]],"text":"$response.body#/data/1/total == 2500"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/1/payment_status == \\"errored\\""},{"any":[[{"op":"==","pointer":"/data/1/amount_due","subject":"body","value":2500}]],"text":"$response.body#/data/1/amount_due == 2500"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.renewal-declined.outputs.id"] = _pointer(body, "/data/1/id")
+        ctx["steps.renewal-declined.outputs.due_date"] = _pointer(
+            body, "/data/1/due_date"
+        )
+
+        def call_13() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.renewal-declined.outputs.id"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "declined-payment",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"failed"}]],"text":"$response.body#/payments/0/status == \\"failed\\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \\"retrying\\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.declined-payment.outputs.next_attempt"] = _pointer(
+            body, "/next_payment_attempt_at"
+        )
+
+        def call_14() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "still-active-while-retrying",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "new-card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "retry-day",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$expr":"steps.declined-payment.outputs.next_attempt"},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "retry-day-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_18() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$expr":"steps.renewal-declined.outputs.id"}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "retry-paid",
+            lambda: _sdk_call(call_18),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due == 0"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_19() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "active",
+            lambda: _sdk_call(call_19),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_clock_card_retries_exhausted(self) -> None:
+        """Every retry of a declined invoice fails: the clock follows each retry the invoice plans (the default 3, 5 and 7 days), then it is left due, and the subscription, which the default policy keeps, stays active."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.plan.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"name":"Dunned Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-dunned-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice-declined",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \\"errored\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice-declined.outputs.id"] = _pointer(body, "/data/0/id")
+
+        def call_8() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.first-invoice-declined.outputs.id"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-retry-planned",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \\"retrying\\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-retry-planned.outputs.next_attempt"] = _pointer(
+            body, "/next_payment_attempt_at"
+        )
+        status, body, headers = _step(
+            "first-retry",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$expr":"steps.first-retry-planned.outputs.next_attempt"},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "first-retry-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_11() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.first-invoice-declined.outputs.id"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "second-retry-planned",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \\"errored\\""},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":2}]],"text":"$response.body#/payment_attempt_count == 2"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \\"retrying\\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.second-retry-planned.outputs.next_attempt"] = _pointer(
+            body, "/next_payment_attempt_at"
+        )
+        status, body, headers = _step(
+            "second-retry",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$expr":"steps.second-retry-planned.outputs.next_attempt"},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "second-retry-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_14() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.first-invoice-declined.outputs.id"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "last-retry-planned",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":3}]],"text":"$response.body#/payments/length == 3"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":3}]],"text":"$response.body#/payment_attempt_count == 3"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \\"retrying\\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.last-retry-planned.outputs.next_attempt"] = _pointer(
+            body, "/next_payment_attempt_at"
+        )
+        status, body, headers = _step(
+            "last-retry",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$expr":"steps.last-retry-planned.outputs.next_attempt"},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "last-retry-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_17() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$expr":"steps.first-invoice-declined.outputs.id"}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "retries-exhausted",
+            lambda: _sdk_call(call_17),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \\"errored\\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":0}]],"text":"$response.body#/amount_paid == 0"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":4}]],"text":"$response.body#/payments/length == 4"},{"any":[[{"op":"==","pointer":"/payments/3/status","subject":"body","value":"failed"}]],"text":"$response.body#/payments/3/status == \\"failed\\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":4}]],"text":"$response.body#/payment_attempt_count == 4"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"exhausted"}]],"text":"$response.body#/dunning_status == \\"exhausted\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_18() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "kept",
+            lambda: _sdk_call(call_18),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_19() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                customer=_str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                payment_status=[
+                    models.PaymentStatus(_str(item))
+                    for item in _list(_resolve(json.loads('["errored"]'), ctx))
+                ],
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "left-due",
+            lambda: _sdk_call(call_19),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_clock_card_dunning_paused(self) -> None:
+        """A declined invoice's automatic collection is turned off mid-dunning while the customer sorts out its card: the planned retry passes without a charge; turned back on with a new card, the invoice is charged at once."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"name":"Paused Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-paused-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "declined",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \\"errored\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.declined.outputs.id"] = _pointer(body, "/data/0/id")
+
+        def call_8() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "retry-planned",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \\"retrying\\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.retry-planned.outputs.next_attempt"] = _pointer(
+            body, "/next_payment_attempt_at"
+        )
+
+        def call_9() -> Response:
+            body = from_json_value(
+                models.UpdateInvoice,
+                _resolve(json.loads('{"auto_collection":false}'), ctx),
+            )
+            args, kwargs = _body_args(
+                client.invoices.update,
+                [
+                    _str(
+                        _resolve(
+                            json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paused",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \\"paused\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "retry-day",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$expr":"steps.retry-planned.outputs.next_attempt"},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "retry-day-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_12() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "not-charged",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \\"errored\\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \\"paused\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "new-card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_14() -> Response:
+            body = from_json_value(
+                models.UpdateInvoice,
+                _resolve(json.loads('{"auto_collection":true}'), ctx),
+            )
+            args, kwargs = _body_args(
+                client.invoices.update,
+                [
+                    _str(
+                        _resolve(
+                            json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "resumed",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_15() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "charged",
+            lambda: _sdk_call(call_15),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \\"paid\\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/1/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/1/status == \\"settled\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            30,
+        )
+
+        def call_16() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "active",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_clock_price_rollout(self) -> None:
+        """A new version of a plan is rolled out to its live subscription: from its next renewal, and the one after, it is billed the new price."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.plan.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"name":"Rollout Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_6() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice.outputs.id"] = _pointer(body, "/data/0/id")
+        ctx["steps.first-invoice.outputs.due_date"] = _pointer(body, "/data/0/due_date")
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.PlanDraft,
+                _resolve(
+                    json.loads(
+                        '{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"30","type":"flat"},"option":"*"}],"product":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}],"currency":"USD"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.plans.draft.update,
+                [
+                    _str(
+                        _resolve(
+                            json.loads(
+                                '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                            ),
+                            ctx,
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.plans.draft.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "dearer-version",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/version/number","subject":"body","value":2}]],"text":"$response.body#/version/number == 2"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish-v2",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            body = from_json_value(
+                models.CreateRollout,
+                _resolve(
+                    json.loads(
+                        '{"kind":"version_move","name":{"$concat":["Starter v2 ",{"$expr":"inputs.run"}]},"settings":{"notice_days":0,"notify":false},"source_plan":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.rollouts.create, [], body)
+            raw = client.rollouts.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "rollout",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \\"draft\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.rollout.outputs.id"] = _pointer(body, "/id")
+
+        def call_10() -> Response:
+            raw = client.rollouts.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.rollout.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "prepared",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/counts/total","subject":"body","value":1}]],"text":"$response.body#/counts/total == 1"},{"any":[[{"op":"==","pointer":"/counts/preparing","subject":"body","value":0}]],"text":"$response.body#/counts/preparing == 0"},{"any":[[{"op":"==","pointer":"/counts/ready","subject":"body","value":1}]],"text":"$response.body#/counts/ready == 1"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            30,
+        )
+        ctx["steps.prepared.outputs.revision"] = _pointer(body, "/revision")
+
+        def call_11() -> Response:
+            raw = client.rollouts.with_raw_response.list_subscriptions(
+                _str(_resolve(json.loads('{"$expr":"steps.rollout.outputs.id"}'), ctx))
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "proposal",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"ready"}]],"text":"$response.body#/data/0/status == \\"ready\\""},{"any":[[{"op":"==","pointer":"/data/0/price_change/before_amount","subject":"body","value":2500}]],"text":"$response.body#/data/0/price_change/before_amount == 2500"},{"any":[[{"op":"==","pointer":"/data/0/price_change/after_amount","subject":"body","value":3000}]],"text":"$response.body#/data/0/price_change/after_amount == 3000"},{"any":[[{"op":"==","pointer":"/data/0/price_change/effective_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/0/price_change/effective_date == $steps.subscribe.outputs.period_end"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.ScheduleRollout,
+                _resolve(
+                    json.loads(
+                        '{"revision":{"$expr":"steps.prepared.outputs.revision"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.rollouts.schedule,
+                [
+                    _str(
+                        _resolve(
+                            json.loads('{"$expr":"steps.rollout.outputs.id"}'), ctx
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.rollouts.with_raw_response.schedule(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-schedule-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "schedule",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"scheduled"}]],"text":"$response.body#/status == \\"scheduled\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.rollouts.with_raw_response.list_subscription_price_changes(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "written",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/after_amount","subject":"body","value":3000}]],"text":"$response.body#/data/0/after_amount == 3000"},{"any":[[{"op":"==","pointer":"/data/0/effective_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/0/effective_date == $steps.subscribe.outputs.period_end"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            30,
+        )
+
+        def call_14() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3000}]],"text":"$response.body#/total == 3000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming.outputs.finalized_on"] = _pointer(body, "/finalized_on")
+        status, body, headers = _step(
+            "renews",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_17() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-renewal",
+            lambda: _sdk_call(call_17),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":3000}]],"text":"$response.body#/data/1/total == 3000"},{"any":[[{"op":"==","pointer":"/data/1/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_start == $steps.subscribe.outputs.period_end"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-renewal.outputs.id"] = _pointer(body, "/data/1/id")
+        ctx["steps.first-renewal.outputs.due_date"] = _pointer(body, "/data/1/due_date")
+
+        def call_18() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming-again",
+            lambda: _sdk_call(call_18),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3000}]],"text":"$response.body#/total == 3000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming-again.outputs.finalized_on"] = _pointer(
+            body, "/finalized_on"
+        )
+        status, body, headers = _step(
+            "renews-again",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming-again.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-again-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_21() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "second-renewal",
+            lambda: _sdk_call(call_21),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":3000}]],"text":"$response.body#/data/2/total == 3000"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.second-renewal.outputs.id"] = _pointer(body, "/data/2/id")
+        ctx["steps.second-renewal.outputs.due_date"] = _pointer(
+            body, "/data/2/due_date"
+        )
+        _ = ctx
+
+    def test_clock_coupon_ends(self) -> None:
+        """A 50% coupon for one month discounts the first invoice only; the renewal is billed in full."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"20","type":"flat"},"option":"*"}],"product":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.plan.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCoupon,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["TCHALF-",{"$expr":"inputs.run"}]},"description":"Half price, first month","discount":{"percent":"50","type":"percentage"},"duration":{"months":1,"type":"months"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.coupons.create, [], body)
+            raw = client.coupons.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "coupon",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"name":"Coupon Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"coupons":[{"$concat":["TCHALF-",{"$expr":"inputs.run"}]}],"customer":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-coupon-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice-discounted",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1000}]],"text":"$response.body#/data/0/total == 1000"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":2000}]],"text":"$response.body#/data/0/subtotal == 2000"},{"any":[[{"op":"==","pointer":"/data/0/discount","subject":"body","value":1000}]],"text":"$response.body#/data/0/discount == 1000"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice-discounted.outputs.id"] = _pointer(body, "/data/0/id")
+        ctx["steps.first-invoice-discounted.outputs.due_date"] = _pointer(
+            body, "/data/0/due_date"
+        )
+
+        def call_8() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming-in-full",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2000}]],"text":"$response.body#/total == 2000"},{"any":[[{"op":"==","pointer":"/discount","subject":"body","value":0}]],"text":"$response.body#/discount == 0"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming-in-full.outputs.finalized_on"] = _pointer(
+            body, "/finalized_on"
+        )
+        status, body, headers = _step(
+            "renews",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming-in-full.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_11() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "renewal-in-full",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2000}]],"text":"$response.body#/data/1/total == 2000"},{"any":[[{"op":"==","pointer":"/data/1/subtotal","subject":"body","value":2000}]],"text":"$response.body#/data/1/subtotal == 2000"},{"any":[[{"op":"==","pointer":"/data/1/discount","subject":"body","value":0}]],"text":"$response.body#/data/1/discount == 0"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.renewal-in-full.outputs.id"] = _pointer(body, "/data/1/id")
+        ctx["steps.renewal-in-full.outputs.due_date"] = _pointer(
+            body, "/data/1/due_date"
+        )
+
+        def call_12() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "coupon-over",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/coupons/0/applied_count","subject":"body","value":1}]],"text":"$response.body#/coupons/0/applied_count == 1"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_clock_seats_renew_at_new_count(self) -> None:
+        """Two seats added in the first period are billed at once, then on every renewal."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"name":"Seats"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateManagedQuantity,
+                _resolve(
+                    json.loads(
+                        '{"code":"tc_seats","name":"Seats","on_decrease":"at_period_end","on_increase":"immediately"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.managed_quantities.create, [], body)
+            raw = client.managed_quantities.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "seats-quantity",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}],[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 201 || $statusCode == 409"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"seats","prices":[{"cadence":"monthly","currency":"USD","model":{"type":"per_unit","unit_price":"10"},"option":"*"}],"product":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"quantity":{"quantity":"tc_seats","type":"managed"}}],"currency":"USD"},"name":"Team"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"name":"Seats Clock Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"quantities":{"tc_seats":"3"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-seats-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":3000}]],"text":"$response.body#/data/0/total == 3000"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice.outputs.id"] = _pointer(body, "/data/0/id")
+        ctx["steps.first-invoice.outputs.due_date"] = _pointer(body, "/data/0/due_date")
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.ChangeQuantity, _resolve(json.loads('{"delta":"+2"}'), ctx)
+            )
+            args, kwargs = _body_args(
+                client.subscriptions.quantities.update,
+                [
+                    _str(
+                        _resolve(
+                            json.loads(
+                                '{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}'
+                            ),
+                            ctx,
+                        )
+                    ),
+                    _str(_resolve(json.loads('"tc_seats"'), ctx)),
+                ],
+                body,
+            )
+            raw = client.subscriptions.quantities.with_raw_response.update(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-seats-add-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "add-seats",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \\"applied\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "seats-invoiced",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2000}]],"text":"$response.body#/data/1/total == 2000"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.seats-invoiced.outputs.id"] = _pointer(body, "/data/1/id")
+        ctx["steps.seats-invoiced.outputs.due_date"] = _pointer(
+            body, "/data/1/due_date"
+        )
+
+        def call_10() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "upcoming",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":5000}]],"text":"$response.body#/total == 5000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.upcoming.outputs.finalized_on"] = _pointer(body, "/finalized_on")
+        status, body, headers = _step(
+            "renews",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "renews-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_13() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "renewal-at-five",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":5000}]],"text":"$response.body#/data/2/total == 5000"},{"any":[[{"op":"==","pointer":"/data/2/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/2/period_start == $steps.subscribe.outputs.period_end"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.renewal-at-five.outputs.id"] = _pointer(body, "/data/2/id")
+        ctx["steps.renewal-at-five.outputs.due_date"] = _pointer(
+            body, "/data/2/due_date"
+        )
+
+        def call_14() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "next-at-five",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":5000}]],"text":"$response.body#/total == 5000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.next-at-five.outputs.finalized_on"] = _pointer(body, "/finalized_on")
+        _ = ctx
+
+    def test_clock_cancellation_final_invoice(self) -> None:
+        """Cancelled at the period's end, a plan with usage bills the period's usage on a final invoice, no renewal fee, and nothing after."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-final-fee-",{"$expr":"inputs.run"}]},"name":"Platform"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "fee",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-final-api-",{"$expr":"inputs.run"}]},"name":"API calls"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.CreateMetric,
+                _resolve(
+                    json.loads(
+                        '{"aggregation":"count","code":{"$concat":["tc-final-calls-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"name":"API calls"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.metrics.create, [], body)
+            raw = client.metrics.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "metric",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-final-fee-",{"$expr":"inputs.run"}]}},{"prices":[{"cadence":"monthly","currency":"USD","model":{"type":"per_unit","unit_price":"0.5"},"option":"*"}],"product":{"$concat":["tc-final-api-",{"$expr":"inputs.run"}]},"quantity":{"metric":{"$concat":["tc-final-calls-",{"$expr":"inputs.run"}]},"type":"metered"}}],"currency":"USD"},"name":"Platform"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-final-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"name":"Final Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-final-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-final-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+        ctx["steps.subscribe.outputs.period_end"] = _pointer(
+            body, "/current_period/end"
+        )
+
+        def call_8() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "first-invoice",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.first-invoice.outputs.id"] = _pointer(body, "/data/0/id")
+        ctx["steps.first-invoice.outputs.due_date"] = _pointer(body, "/data/0/due_date")
+
+        def call_9() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f1-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f2-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f3-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f4-",{"$expr":"inputs.run"}]}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "events",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_subscription(
+                _str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "metered",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"4"}]],"text":"$response.body#/metrics/0/quantity == \\"4\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_11() -> Response:
+            body = from_json_value(
+                models.CancelSubscription,
+                _resolve(
+                    json.loads(
+                        '{"reason":"Moving in-house","when":{"type":"period_end"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.subscriptions.cancel,
+                [
+                    _str(
+                        _resolve(
+                            json.loads(
+                                '{"$concat":["tc-final-",{"$expr":"inputs.run"}]}'
+                            ),
+                            ctx,
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.subscriptions.with_raw_response.cancel(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-final-cancel-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "cancel",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"scheduled"}]],"text":"$response.body#/status == \\"scheduled\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_12() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-final-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "final-upcoming",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":200}]],"text":"$response.body#/total == 200"},{"any":[[{"op":"==","pointer":"/change","subject":"body","value":"ends"}]],"text":"$response.body#/change == \\"ends\\""},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.final-upcoming.outputs.finalized_on"] = _pointer(
+            body, "/finalized_on"
+        )
+        status, body, headers = _step(
+            "period-ends",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$concat":[{"$expr":"steps.final-upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "period-ends-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_15() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-final-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "cancelled",
+            lambda: _sdk_call(call_15),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"cancelled"}]],"text":"$response.body#/status == \\"cancelled\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_16() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                ),
+                order=models.Order(_str(_resolve(json.loads('"asc"'), ctx))),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "final-invoice",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":200}]],"text":"$response.body#/data/1/total == 200"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/data/1/period_end","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_end == $steps.subscribe.outputs.period_end"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.final-invoice.outputs.id"] = _pointer(body, "/data/1/id")
+        ctx["steps.final-invoice.outputs.due_date"] = _pointer(body, "/data/1/due_date")
+
+        def call_17() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["tc-final-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "nothing-after",
+            lambda: _sdk_call(call_17),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"subscription_ended"}]],"text":"$response.body#/code == \\"subscription_ended\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_clock_card_retries_cancel_subscription(self) -> None:
+        """Under a dunning policy of one retry 2 days after a decline, then the subscription cancelled: the retry fails, the retries are exhausted, and the subscription is cancelled, its invoice still due."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+        status, body, headers = _step(
+            "policy",
+            lambda: _http_call(
+                "PATCH",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"retries":[{"delay_days":2}],"when_exhausted":"cancel_subscription"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/customized","subject":"body","value":true}]],"text":"$response.body#/customized == true"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":1}]],"text":"$response.body#/retries/length == 1"},{"any":[[{"op":"==","pointer":"/retries/0/delay_days","subject":"body","value":2}]],"text":"$response.body#/retries/0/delay_days == 2"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"cancel_subscription"}]],"text":"$response.body#/when_exhausted == \\"cancel_subscription\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"name":"Workspace"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"currency":"USD","external_id":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"name":"Lapsed Co"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "card",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_cards",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-dunning-cancel-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_8() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "declined",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \\"errored\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.declined.outputs.id"] = _pointer(body, "/data/0/id")
+
+        def call_9() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "retry-planned",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \\"retrying\\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.retry-planned.outputs.next_attempt"] = _pointer(
+            body, "/next_payment_attempt_at"
+        )
+        status, body, headers = _step(
+            "retry-day",
+            lambda: _http_call(
+                "POST",
+                "/api/v2/test_clock/advance",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"to":{"$expr":"steps.retry-planned.outputs.next_attempt"},"wait":false}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        status, body, headers = _step(
+            "retry-day-settled",
+            lambda: _http_call(
+                "GET",
+                "/api/v2/test_clock",
+                [],
+                [],
+                None,
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]'
+                ),
+                ctx,
+            ),
+            10000,
+            90,
+        )
+
+        def call_12() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.declined.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "exhausted",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":2}]],"text":"$response.body#/payment_attempt_count == 2"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"exhausted"}]],"text":"$response.body#/dunning_status == \\"exhausted\\""},{"any":[[{"op":"\\u003e","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due \\u003e 0"},{"any":[[{"op":"\\u003c","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due \\u003c 2500"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_13() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "cancelled",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"cancelled"}]],"text":"$response.body#/status == \\"cancelled\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        status, body, headers = _step(
+            "default-policy-back",
+            lambda: _http_call(
+                "PATCH",
+                "/api/v2/dunning-policy",
+                [],
+                [],
+                _resolve(
+                    json.loads(
+                        '{"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}'
+                    ),
+                    ctx,
+                ),
+            ),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \\"none\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
     def test_contract_ramp_licensed(self) -> None:
         """A 12-month deal ramps: three months at a launch seat price with a 10-seat floor and a first month at half price, then list, then a switch to Scale from month six (needs a license)."""
         client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
@@ -46832,6 +54725,1417 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":404}]],"text":"$statusCode == 404"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_vat_at_the_customer_rate(self) -> None:
+        """A German customer billed at 19% VAT, its rate printed on the invoice and the upcoming one; a credit note gives the tax back with the price."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"name":"Analytics"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"100","type":"flat"},"option":"*"}],"product":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Business"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"billing_address":{"city":"Berlin","country":"DE","line1":"Unter den Linden 1","postal_code":"10117"},"currency":"USD","external_id":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"name":"Spree Analytics GmbH","tax":{"custom_rates":[{"name":"VAT","rate":"19","tax_code":"DE-VAT-19"}],"vat_number":"DE811907980"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/billing_address/country","subject":"body","value":"DE"}]],"text":"$response.body#/billing_address/country == \\"DE\\""},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"taxable"}]],"text":"$response.body#/tax/status == \\"taxable\\""},{"any":[[{"op":"==","pointer":"/tax/custom_rates/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/tax/custom_rates/0/rate == \\"19\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-vat-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_6() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "invoice",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":10000}]],"text":"$response.body#/data/0/subtotal == 10000"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":1900}]],"text":"$response.body#/data/0/tax == 1900"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":11900}]],"text":"$response.body#/data/0/total == 11900"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":11900}]],"text":"$response.body#/data/0/amount_due == 11900"},{"any":[[{"op":"==","pointer":"/data/0/taxes/length","subject":"body","value":1}]],"text":"$response.body#/data/0/taxes/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/name","subject":"body","value":"VAT"}]],"text":"$response.body#/data/0/taxes/0/name == \\"VAT\\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/data/0/taxes/0/rate == \\"19\\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/reference","subject":"body","value":"DE-VAT-19"}]],"text":"$response.body#/data/0/taxes/0/reference == \\"DE-VAT-19\\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/taxable_amount","subject":"body","value":10000}]],"text":"$response.body#/data/0/taxes/0/taxable_amount == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/amount","subject":"body","value":1900}]],"text":"$response.body#/data/0/taxes/0/amount == 1900"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+        ctx["steps.invoice.outputs.id"] = _pointer(body, "/data/0/id")
+
+        def call_7() -> Response:
+            raw = client.invoices.with_raw_response.retrieve(
+                _str(_resolve(json.loads('{"$expr":"steps.invoice.outputs.id"}'), ctx))
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "line-taxed",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":10000}]],"text":"$response.body#/lines/0/amount == 10000"},{"any":[[{"op":"==","pointer":"/lines/0/tax_rate","subject":"body","value":"19"}]],"text":"$response.body#/lines/0/tax_rate == \\"19\\""},{"any":[[{"op":"==","pointer":"/lines/0/tax","subject":"body","value":1900}]],"text":"$response.body#/lines/0/tax == 1900"},{"any":[[{"op":"==","pointer":"/customer_details/billing_address/country","subject":"body","value":"DE"}]],"text":"$response.body#/customer_details/billing_address/country == \\"DE\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "next-month",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":1900}]],"text":"$response.body#/tax == 1900"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":11900}]],"text":"$response.body#/total == 11900"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            body = from_json_value(
+                models.MarkPaid,
+                _resolve(
+                    json.loads(
+                        '{"reference":{"$concat":["SEPA-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.invoices.mark_paid,
+                [
+                    _str(
+                        _resolve(
+                            json.loads('{"$expr":"steps.invoice.outputs.id"}'), ctx
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.invoices.with_raw_response.mark_paid(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-vat-paid-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "paid",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":11900}]],"text":"$response.body#/amount_paid == 11900"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            body = from_json_value(
+                models.IssueCreditNote,
+                _resolve(
+                    json.loads(
+                        '{"invoice":{"$expr":"steps.invoice.outputs.id"},"reason":"Service outage","type":"credit_to_balance"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.credit_notes.create, [], body)
+            raw = client.credit_notes.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-vat-note-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "credit",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"\\u003c","pointer":"/subtotal","subject":"body","value":0}]],"text":"$response.body#/subtotal \\u003c 0"},{"any":[[{"op":"\\u003c","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax \\u003c 0"},{"any":[[{"op":"==","pointer":"/credited","subject":"body","value":11900}]],"text":"$response.body#/credited == 11900"},{"any":[[{"op":"==","pointer":"/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/taxes/0/rate == \\"19\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_eu_reverse_charge(self) -> None:
+        """A French business with a VAT number is invoiced without VAT, the reverse charge printed."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"name":"Analytics"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"100","type":"flat"},"option":"*"}],"product":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Business"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"billing_address":{"city":"Paris","country":"FR","line1":"1 rue de Rivoli","postal_code":"75001"},"currency":"USD","external_id":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"name":"Rivoli Data SAS","tax":{"status":"reverse_charge","vat_number":"FR40303265045"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/tax/status == \\"reverse_charge\\""},{"any":[[{"op":"==","pointer":"/tax/vat_number","subject":"body","value":"FR40303265045"}]],"text":"$response.body#/tax/vat_number == \\"FR40303265045\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-rc-sub-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_6() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "invoice",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":10000}]],"text":"$response.body#/data/0/subtotal == 10000"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":0}]],"text":"$response.body#/data/0/tax == 0"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":10000}]],"text":"$response.body#/data/0/total == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/length","subject":"body","value":1}]],"text":"$response.body#/data/0/taxes/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/data/0/taxes/0/exemption == \\"reverse_charge\\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/taxable_amount","subject":"body","value":10000}]],"text":"$response.body#/data/0/taxes/0/taxable_amount == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/amount","subject":"body","value":0}]],"text":"$response.body#/data/0/taxes/0/amount == 0"}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"lines":[{"name":"Onboarding","quantity":"1","tax_rate":"20","unit_price":"300"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-rc-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "one-off-invoice",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":30000}]],"text":"$response.body#/subtotal == 30000"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/lines/0/tax","subject":"body","value":0}]],"text":"$response.body#/lines/0/tax == 0"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/taxes/0/exemption == \\"reverse_charge\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_tax_exempt_association(self) -> None:
+        """An exempt association is invoiced without tax, its legal mention printed, on its subscription's invoices and on one written by hand."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"name":"Analytics"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"20","type":"flat"},"option":"*"}],"product":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Nonprofit"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}'), ctx
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"billing_address":{"city":"Hamburg","country":"DE"},"currency":"USD","external_id":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"name":"Hilfswerk e.V.","tax":{"exemption_reason":"Steuerbefreit nach § 4 Nr. 22 UStG","status":"exempt"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"exempt"}]],"text":"$response.body#/tax/status == \\"exempt\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-ex-sub-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_6() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscription-invoice",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":0}]],"text":"$response.body#/data/0/tax == 0"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2000}]],"text":"$response.body#/data/0/total == 2000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/data/0/taxes/0/exemption == \\"tax_exempt\\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/data/0/taxes/0/exemption_reason == \\"Steuerbefreit nach § 4 Nr. 22 UStG\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"lines":[{"name":"Workshop","quantity":"1","unit_price":"300"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-ex-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "one-off-invoice",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/taxes/0/exemption == \\"tax_exempt\\""},{"any":[[{"op":"==","pointer":"/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/taxes/0/exemption_reason == \\"Steuerbefreit nach § 4 Nr. 22 UStG\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_one_off_draft_retaxed(self) -> None:
+        """A workshop drafted for a customer taxed at 20%; before it is issued, the customer proves it is exempt: the draft, refreshed, is taxed by its new status, its lines kept as written."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"billing_address":{"city":"Dresden","country":"DE"},"currency":"USD","external_id":{"$concat":["eu-rf-",{"$expr":"inputs.run"}]},"name":"Kulturverein Elbe"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"taxable"}]],"text":"$response.body#/tax/status == \\"taxable\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-rf-",{"$expr":"inputs.run"}]},"lines":[{"name":"Workshop","quantity":"1","tax_rate":"20","unit_price":"300"}],"status":"draft"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-rf-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "draft",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \\"draft\\""},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":6000}]],"text":"$response.body#/tax == 6000"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":36000}]],"text":"$response.body#/total == 36000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.draft.outputs.id"] = _pointer(body, "/id")
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.UpdateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"tax":{"custom_rates":[],"exemption_reason":"Steuerbefreit nach § 4 Nr. 22 UStG","status":"exempt"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(
+                client.customers.update,
+                [
+                    _str(
+                        _resolve(
+                            json.loads('{"$concat":["eu-rf-",{"$expr":"inputs.run"}]}'),
+                            ctx,
+                        )
+                    )
+                ],
+                body,
+            )
+            raw = client.customers.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "exempt",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"exempt"}]],"text":"$response.body#/tax/status == \\"exempt\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            raw = client.invoices.with_raw_response.refresh(
+                _str(_resolve(json.loads('{"$expr":"steps.draft.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-rf-refresh-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "refreshed",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \\"draft\\""},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Workshop"}]],"text":"$response.body#/lines/0/name == \\"Workshop\\""},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/taxes/0/exemption == \\"tax_exempt\\""},{"any":[[{"op":"==","pointer":"/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/taxes/0/exemption_reason == \\"Steuerbefreit nach § 4 Nr. 22 UStG\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            raw = client.invoices.with_raw_response.finalize(
+                _str(_resolve(json.loads('{"$expr":"steps.draft.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-rf-finalize-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "finalize",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \\"finalized\\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":30000}]],"text":"$response.body#/amount_due == 30000"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            raw = client.invoices.with_raw_response.refresh(
+                _str(_resolve(json.loads('{"$expr":"steps.draft.outputs.id"}'), ctx)),
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-rf-refresh-2-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "issued-not-refreshed",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"invoice_not_draft"}]],"text":"$response.body#/code == \\"invoice_not_draft\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        _ = ctx
+
+    def test_billed_in_euros(self) -> None:
+        """The tenant starts billing in euros: a German customer subscribes to a plan priced in EUR, and is invoiced in EUR at its VAT rate, by subscription and by hand."""
+        client = Meteroid(api_key=API_KEY, base_url=BASE_URL)
+        ctx: Context = {}
+        ctx["inputs.run"] = _unique("run")
+
+        def call_1() -> Response:
+            raw = client.tenant_api.with_raw_response.retrieve()
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "tenant",
+            lambda: _sdk_call(call_1),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"USD"}]],"text":"$response.body#/currency == \\"USD\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_2() -> Response:
+            body = from_json_value(
+                models.UpdateTenant,
+                _resolve(json.loads('{"available_currencies":["USD","EUR"]}'), ctx),
+            )
+            args, kwargs = _body_args(client.tenant_api.update, [], body)
+            raw = client.tenant_api.with_raw_response.update(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "currencies",
+            lambda: _sdk_call(call_2),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"USD"}]],"text":"$response.body#/currency == \\"USD\\""},{"any":[[{"op":"==","pointer":"/available_currencies/length","subject":"body","value":2}]],"text":"$response.body#/available_currencies/length == 2"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_3() -> Response:
+            body = from_json_value(
+                models.CreateProduct,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"name":"Analytics"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.products.create, [], body)
+            raw = client.products.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "product",
+            lambda: _sdk_call(call_3),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_4() -> Response:
+            body = from_json_value(
+                models.CreatePlan,
+                _resolve(
+                    json.loads(
+                        '{"code":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"EUR","model":{"price":"89","type":"flat"},"option":"*"}],"product":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}}],"currency":"EUR"},"name":"Business Europe"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.plans.create, [], body)
+            raw = client.plans.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "plan",
+            lambda: _sdk_call(call_4),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_5() -> Response:
+            raw = client.plans.draft.with_raw_response.publish(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "publish",
+            lambda: _sdk_call(call_5),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/version/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/version/currency == \\"EUR\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_6() -> Response:
+            body = from_json_value(
+                models.CreateCustomer,
+                _resolve(
+                    json.loads(
+                        '{"billing_address":{"city":"München","country":"DE","line1":"Marienplatz 8","postal_code":"80331"},"currency":"EUR","external_id":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"name":"Isar Logistik GmbH","tax":{"custom_rates":[{"name":"VAT","rate":"19","tax_code":"DE-VAT-19"}],"vat_number":"DE129273398"}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.customers.create, [], body)
+            raw = client.customers.with_raw_response.create(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "customer",
+            lambda: _sdk_call(call_6),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \\"EUR\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.CreateSubscription,
+                _resolve(
+                    json.loads(
+                        '{"customer":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.subscriptions.create, [], body)
+            raw = client.subscriptions.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-eur-sub-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "subscribe",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \\"EUR\\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":8900}]],"text":"$response.body#/mrr/amount == 8900"},{"any":[[{"op":"==","pointer":"/mrr/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/mrr/currency == \\"EUR\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_8() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                subscription=_str(
+                    _resolve(json.loads('{"$expr":"steps.subscribe.outputs.id"}'), ctx)
+                )
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "invoice",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/data/0/currency == \\"EUR\\""},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":8900}]],"text":"$response.body#/data/0/subtotal == 8900"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":1691}]],"text":"$response.body#/data/0/tax == 1691"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":10591}]],"text":"$response.body#/data/0/total == 10591"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":10591}]],"text":"$response.body#/data/0/amount_due == 10591"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/data/0/taxes/0/rate == \\"19\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
+
+        def call_9() -> Response:
+            raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                )
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "next-month",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \\"EUR\\""},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":10591}]],"text":"$response.body#/total == 10591"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            body = from_json_value(
+                models.CreateInvoice,
+                _resolve(
+                    json.loads(
+                        '{"currency":"EUR","customer":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"lines":[{"name":"Training day","quantity":"1","unit_price":"450"}],"status":"finalized"}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.invoices.create, [], body)
+            raw = client.invoices.with_raw_response.create(
+                *args,
+                **kwargs,
+                idempotency_key=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["eu-eur-invoice-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "one-off-invoice",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \\"EUR\\""},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":45000}]],"text":"$response.body#/subtotal == 45000"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":8550}]],"text":"$response.body#/tax == 8550"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":53550}]],"text":"$response.body#/total == 53550"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_11() -> Response:
+            raw = client.invoices.with_raw_response.list(
+                customer=_str(
+                    _resolve(
+                        json.loads('{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                currency=_str(_resolve(json.loads('"EUR"'), ctx)),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "eur-invoices",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"}]'
                 ),
                 ctx,
             ),

@@ -227,6 +227,12 @@ if t.TYPE_CHECKING:
         Subscriptions,
         SubscriptionsWithRawResponse,
     )
+    from .tenant_api import (
+        AsyncTenantApi,
+        AsyncTenantApiWithRawResponse,
+        TenantApi,
+        TenantApiWithRawResponse,
+    )
     from .usage import (
         AsyncUsage,
         AsyncUsageWithRawResponse,
@@ -632,6 +638,13 @@ class Meteroid:
         return Subscriptions(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def tenant_api(self) -> TenantApi:
+        """The tenant api API."""
+        from .tenant_api import TenantApi
+
+        return TenantApi(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def usage(self) -> Usage:
         """The usage API."""
         from .usage import Usage
@@ -900,6 +913,13 @@ class MeteroidWithRawResponse:
         from .subscriptions import SubscriptionsWithRawResponse
 
         return SubscriptionsWithRawResponse(self._client.subscriptions)
+
+    @property
+    def tenant_api(self) -> TenantApiWithRawResponse:
+        """The tenant api API."""
+        from .tenant_api import TenantApiWithRawResponse
+
+        return TenantApiWithRawResponse(self._client.tenant_api)
 
     @property
     def usage(self) -> UsageWithRawResponse:
@@ -1268,6 +1288,13 @@ class AsyncMeteroid:
         return AsyncSubscriptions(self._cfg, self._httpx_client)
 
     @functools.cached_property
+    def tenant_api(self) -> AsyncTenantApi:
+        """The tenant api API."""
+        from .tenant_api import AsyncTenantApi
+
+        return AsyncTenantApi(self._cfg, self._httpx_client)
+
+    @functools.cached_property
     def usage(self) -> AsyncUsage:
         """The usage API."""
         from .usage import AsyncUsage
@@ -1538,6 +1565,13 @@ class AsyncMeteroidWithRawResponse:
         from .subscriptions import AsyncSubscriptionsWithRawResponse
 
         return AsyncSubscriptionsWithRawResponse(self._client.subscriptions)
+
+    @property
+    def tenant_api(self) -> AsyncTenantApiWithRawResponse:
+        """The tenant api API."""
+        from .tenant_api import AsyncTenantApiWithRawResponse
+
+        return AsyncTenantApiWithRawResponse(self._client.tenant_api)
 
     @property
     def usage(self) -> AsyncUsageWithRawResponse:

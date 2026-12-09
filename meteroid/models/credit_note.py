@@ -19,6 +19,7 @@ if t.TYPE_CHECKING:
     from .document_tax import DocumentTax
     from .e_invoicing_status import EInvoicingStatus
     from .invoice_ref import InvoiceRef
+    from .refund_status import RefundStatus
     from .subscription_ref import SubscriptionRef
 
 
@@ -64,7 +65,8 @@ class CreditNote(BaseModel):
     """Who issued it, and why."""
 
     refunded: int
-    """Of the total, what was refunded in money (positive)."""
+    """Of the total, what is to be refunded in money (positive): `refund_status` says whether
+    the money moved."""
 
     status: CreditNoteStatus
     """Where it is."""
@@ -98,6 +100,10 @@ class CreditNote(BaseModel):
 
     reason: str | None = None
     """Why it was issued."""
+
+    refund_status: RefundStatus | None = None
+    """Where the money of a refund note stands; read on a single note, absent from lists and on
+    other notes."""
 
     subscription: SubscriptionRef | None = None
     """The subscription its invoice bills; absent for a one-off invoice's."""

@@ -54,7 +54,8 @@ class AsyncInvoicesPayments(ApiBaseAsync):
         """Record a payment
 
         Records a payment received outside Meteroid, in part or in whole: paying what is due makes
-        the invoice paid. An `Idempotency-Key` is required: a retry never records it twice.
+        the invoice paid. A written-off invoice takes it too: it is `finalized` again, collected as
+        before it was written off. An `Idempotency-Key` is required: a retry never records it twice.
 
         :param amount: In minor units of the invoice's currency, at most what is due.
         :param paid_at: When it was received, at most a day ahead; now when left out.
@@ -179,7 +180,8 @@ class InvoicesPayments(ApiBaseSync):
         """Record a payment
 
         Records a payment received outside Meteroid, in part or in whole: paying what is due makes
-        the invoice paid. An `Idempotency-Key` is required: a retry never records it twice.
+        the invoice paid. A written-off invoice takes it too: it is `finalized` again, collected as
+        before it was written off. An `Idempotency-Key` is required: a retry never records it twice.
 
         :param amount: In minor units of the invoice's currency, at most what is due.
         :param paid_at: When it was received, at most a day ahead; now when left out.

@@ -10,6 +10,7 @@ if t.TYPE_CHECKING:
     from .credit_note_type import CreditNoteType, CreditNoteTypeLiteral
     from .credited_line import CreditedLine, CreditedLineParam
     from .issued_status import IssuedStatus, IssuedStatusLiteral
+    from .refund_input import RefundInput, RefundInputParam
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -36,6 +37,11 @@ class IssueCreditNote(BaseModel):
 
     reason: str | None | Unset = UNSET
     """Why it is issued."""
+
+    refund: RefundInput | RefundInputParam | None | Unset = UNSET
+    """With `type: refund` and `status: finalized`: the note's `refunded` amount given back as
+    it is issued. Without it, no money moves (`refund_status: not_started`) until it is
+    refunded from the dashboard."""
 
     status: IssuedStatus | IssuedStatusLiteral | None = None
     """`finalized` by default."""
@@ -70,6 +76,11 @@ class IssueCreditNoteParam(_IssueCreditNoteParamRequired, total=False):
 
     reason: str | None
     """Why it is issued."""
+
+    refund: RefundInput | RefundInputParam | None
+    """With `type: refund` and `status: finalized`: the note's `refunded` amount given back as
+    it is issued. Without it, no money moves (`refund_status: not_started`) until it is
+    refunded from the dashboard."""
 
     status: IssuedStatus | IssuedStatusLiteral
     """`finalized` by default."""
