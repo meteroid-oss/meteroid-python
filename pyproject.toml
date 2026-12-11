@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meteroid"
-version = "2.1.0"
+version = "2.2.0"
 description = "Official Python SDK for Meteroid, the open-source billing platform: subscriptions, invoicing, usage-based billing and webhooks."
 readme = "README.md"
 license = "Apache-2.0"
