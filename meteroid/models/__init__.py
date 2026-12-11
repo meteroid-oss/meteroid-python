@@ -49,6 +49,7 @@ if _t.TYPE_CHECKING:
     from .amend_event import AmendEvent, AmendEventParam
     from .amend_subscription import AmendSubscription, AmendSubscriptionParam
     from .amendment_summary import AmendmentSummary
+    from .amounts_in import AmountsIn, AmountsInLiteral
     from .api_token_id import ApiTokenId
     from .app_count import AppCount
     from .app_count_explain import AppCountExplain
@@ -347,7 +348,7 @@ if _t.TYPE_CHECKING:
     from .early_termination import EarlyTermination
     from .edition import Edition, EditionLiteral
     from .electronic_address import ElectronicAddress, ElectronicAddressParam
-    from .end_term_early import EndTermEarly, EndTermEarlyParam
+    from .end_term_early_input import EndTermEarlyInput, EndTermEarlyInputParam
     from .entitlement import Entitlement
     from .entitlement_alert_event_data import EntitlementAlertEventData
     from .entitlement_check import EntitlementCheck
@@ -448,6 +449,12 @@ if _t.TYPE_CHECKING:
     from .invoice_consolidated_event import InvoiceConsolidatedEvent
     from .invoice_created_event import InvoiceCreatedEvent
     from .invoice_deleted_event import InvoiceDeletedEvent
+    from .invoice_finalize_failed_event import InvoiceFinalizeFailedEvent
+    from .invoice_finalize_failed_event_data import InvoiceFinalizeFailedEventData
+    from .invoice_finalize_failure_reason import (
+        InvoiceFinalizeFailureReason,
+        InvoiceFinalizeFailureReasonLiteral,
+    )
     from .invoice_finalized_event import InvoiceFinalizedEvent
     from .invoice_id import InvoiceId
     from .invoice_line_input import InvoiceLineInput, InvoiceLineInputParam
@@ -516,6 +523,7 @@ if _t.TYPE_CHECKING:
     from .metric_created_event import MetricCreatedEvent
     from .metric_fee_estimate import MetricFeeEstimate
     from .metric_list import MetricList
+    from .metric_measure import MetricMeasure, MetricMeasureLiteral
     from .metric_ref import MetricRef
     from .metric_updated_event import MetricUpdatedEvent
     from .metric_usage import MetricUsage
@@ -1209,6 +1217,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "AmendSubscription": "amend_subscription",
     "AmendSubscriptionParam": "amend_subscription",
     "AmendmentSummary": "amendment_summary",
+    "AmountsIn": "amounts_in",
+    "AmountsInLiteral": "amounts_in",
     "ApiTokenId": "api_token_id",
     "AppCount": "app_count",
     "AppCountExplain": "app_count_explain",
@@ -1592,8 +1602,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "EditionLiteral": "edition",
     "ElectronicAddress": "electronic_address",
     "ElectronicAddressParam": "electronic_address",
-    "EndTermEarly": "end_term_early",
-    "EndTermEarlyParam": "end_term_early",
+    "EndTermEarlyInput": "end_term_early_input",
+    "EndTermEarlyInputParam": "end_term_early_input",
     "Entitlement": "entitlement",
     "EntitlementAlertEventData": "entitlement_alert_event_data",
     "EntitlementCheck": "entitlement_check",
@@ -1720,6 +1730,10 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "InvoiceConsolidatedEvent": "invoice_consolidated_event",
     "InvoiceCreatedEvent": "invoice_created_event",
     "InvoiceDeletedEvent": "invoice_deleted_event",
+    "InvoiceFinalizeFailedEvent": "invoice_finalize_failed_event",
+    "InvoiceFinalizeFailedEventData": "invoice_finalize_failed_event_data",
+    "InvoiceFinalizeFailureReason": "invoice_finalize_failure_reason",
+    "InvoiceFinalizeFailureReasonLiteral": "invoice_finalize_failure_reason",
     "InvoiceFinalizedEvent": "invoice_finalized_event",
     "InvoiceId": "invoice_id",
     "InvoiceLineInput": "invoice_line_input",
@@ -1814,6 +1828,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "MetricCreatedEvent": "metric_created_event",
     "MetricFeeEstimate": "metric_fee_estimate",
     "MetricList": "metric_list",
+    "MetricMeasure": "metric_measure",
+    "MetricMeasureLiteral": "metric_measure",
     "MetricRef": "metric_ref",
     "MetricUpdatedEvent": "metric_updated_event",
     "MetricUsage": "metric_usage",
@@ -2632,6 +2648,8 @@ __all__ = [
     "AmendSubscription",
     "AmendSubscriptionParam",
     "AmendmentSummary",
+    "AmountsIn",
+    "AmountsInLiteral",
     "ApiTokenId",
     "AppCount",
     "AppCountExplain",
@@ -3015,8 +3033,8 @@ __all__ = [
     "EditionLiteral",
     "ElectronicAddress",
     "ElectronicAddressParam",
-    "EndTermEarly",
-    "EndTermEarlyParam",
+    "EndTermEarlyInput",
+    "EndTermEarlyInputParam",
     "Entitlement",
     "EntitlementAlertEventData",
     "EntitlementCheck",
@@ -3143,6 +3161,10 @@ __all__ = [
     "InvoiceConsolidatedEvent",
     "InvoiceCreatedEvent",
     "InvoiceDeletedEvent",
+    "InvoiceFinalizeFailedEvent",
+    "InvoiceFinalizeFailedEventData",
+    "InvoiceFinalizeFailureReason",
+    "InvoiceFinalizeFailureReasonLiteral",
     "InvoiceFinalizedEvent",
     "InvoiceId",
     "InvoiceLineInput",
@@ -3237,6 +3259,8 @@ __all__ = [
     "MetricCreatedEvent",
     "MetricFeeEstimate",
     "MetricList",
+    "MetricMeasure",
+    "MetricMeasureLiteral",
     "MetricRef",
     "MetricUpdatedEvent",
     "MetricUsage",

@@ -21,7 +21,6 @@ from ..models import (
     CreatePhase,
     CreateSubscription,
     CreateSubscriptionAddOn,
-    EndTermEarly,
     EntitlementInput,
     InvoicingInput,
     InvoicingPatch,
@@ -75,6 +74,12 @@ from .subscriptions_coupons import (
     SubscriptionsCoupons,
     SubscriptionsCouponsWithRawResponse,
 )
+from .subscriptions_end_term_early import (
+    AsyncSubscriptionsEndTermEarly,
+    AsyncSubscriptionsEndTermEarlyWithRawResponse,
+    SubscriptionsEndTermEarly,
+    SubscriptionsEndTermEarlyWithRawResponse,
+)
 from .subscriptions_levels import (
     AsyncSubscriptionsLevels,
     AsyncSubscriptionsLevelsWithRawResponse,
@@ -117,7 +122,6 @@ if t.TYPE_CHECKING:
         CreateChargesParam,
         CreatePhaseParam,
         CreateSubscriptionAddOnParam,
-        EndTermEarlyParam,
         EntitlementInputParam,
         InvoicingInputParam,
         InvoicingPatchParam,
@@ -149,6 +153,11 @@ class AsyncSubscriptions(ApiBaseAsync):
     def coupons(self) -> AsyncSubscriptionsCoupons:
         """The coupons API."""
         return AsyncSubscriptionsCoupons(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def end_term_early(self) -> AsyncSubscriptionsEndTermEarly:
+        """The end term early API."""
+        return AsyncSubscriptionsEndTermEarly(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def levels(self) -> AsyncSubscriptionsLevels:
@@ -536,7 +545,6 @@ class AsyncSubscriptions(ApiBaseAsync):
         id_or_external_id: str,
         *,
         idempotency_key: str,
-        end_term_early: EndTermEarly | EndTermEarlyParam | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
         when: When | WhenParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -551,12 +559,11 @@ class AsyncSubscriptions(ApiBaseAsync):
         later, not after the subscription's end). An immediate cancellation answers the final invoice
         and its credit note. A new cancellation replaces a scheduled one; `POST …/cancel/revoke`
         revokes it. An ended subscription is refused (`409`). Dated before the day its contract term
-        lets it end, a lock-in refuses it (`409`) unless `end_term_early` gives the reason; a term
+        lets it end, a lock-in refuses it (`409`); a term
         with an early-termination fee bills it on the final invoice and keeps the period billed in
         advance.
 
-        :param end_term_early: Ends the contract term early: a cancellation dated before the first day its term lets the subscription end, which a lock-in (`at_term_end`) refuses without it (`409`). Recorded with its reason on the subscription's activity. Refused when the term lets the subscription end then (`422`).
-        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none (`end_term_early`'s reason then).
+        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none.
         :param when: Required: `immediate`, `period_end` or `date` (today or later, not after the subscription's own end).
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
@@ -571,7 +578,6 @@ class AsyncSubscriptions(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     CancelSubscription(
-                        end_term_early=end_term_early,
                         reason=reason,
                         when=when,
                     ),
@@ -593,7 +599,6 @@ class AsyncSubscriptions(ApiBaseAsync):
         self,
         id_or_external_id: str,
         *,
-        end_term_early: EndTermEarly | EndTermEarlyParam | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
         when: When | WhenParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -609,10 +614,9 @@ class AsyncSubscriptions(ApiBaseAsync):
         in advance after it, each as the facts with the ending laid over them price it. One that
         cannot be priced is left out and named in `missing` (`incomplete: true`). A cancellation
         ending its contract term early reads what that bills (`early_termination`), its fee and the
-        milestones it bills on the final invoice; with `end_term_early`, as the operator ends it.
+        milestones it bills on the final invoice.
 
-        :param end_term_early: Ends the contract term early: a cancellation dated before the first day its term lets the subscription end, which a lock-in (`at_term_end`) refuses without it (`409`). Recorded with its reason on the subscription's activity. Refused when the term lets the subscription end then (`422`).
-        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none (`end_term_early`'s reason then).
+        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none.
         :param when: Required: `immediate`, `period_end` or `date` (today or later, not after the subscription's own end)."""
         response = await self._request(
             ApiRequest(
@@ -623,7 +627,6 @@ class AsyncSubscriptions(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     CancelSubscription(
-                        end_term_early=end_term_early,
                         reason=reason,
                         when=when,
                     ),
@@ -847,6 +850,13 @@ class AsyncSubscriptionsWithRawResponse:
         return AsyncSubscriptionsCouponsWithRawResponse(self._resource.coupons)
 
     @property
+    def end_term_early(self) -> AsyncSubscriptionsEndTermEarlyWithRawResponse:
+        """The end term early API."""
+        return AsyncSubscriptionsEndTermEarlyWithRawResponse(
+            self._resource.end_term_early
+        )
+
+    @property
     def levels(self) -> AsyncSubscriptionsLevelsWithRawResponse:
         """The levels API."""
         return AsyncSubscriptionsLevelsWithRawResponse(self._resource.levels)
@@ -894,6 +904,11 @@ class Subscriptions(ApiBaseSync):
     def coupons(self) -> SubscriptionsCoupons:
         """The coupons API."""
         return SubscriptionsCoupons(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def end_term_early(self) -> SubscriptionsEndTermEarly:
+        """The end term early API."""
+        return SubscriptionsEndTermEarly(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def levels(self) -> SubscriptionsLevels:
@@ -1279,7 +1294,6 @@ class Subscriptions(ApiBaseSync):
         id_or_external_id: str,
         *,
         idempotency_key: str,
-        end_term_early: EndTermEarly | EndTermEarlyParam | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
         when: When | WhenParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -1294,12 +1308,11 @@ class Subscriptions(ApiBaseSync):
         later, not after the subscription's end). An immediate cancellation answers the final invoice
         and its credit note. A new cancellation replaces a scheduled one; `POST …/cancel/revoke`
         revokes it. An ended subscription is refused (`409`). Dated before the day its contract term
-        lets it end, a lock-in refuses it (`409`) unless `end_term_early` gives the reason; a term
+        lets it end, a lock-in refuses it (`409`); a term
         with an early-termination fee bills it on the final invoice and keeps the period billed in
         advance.
 
-        :param end_term_early: Ends the contract term early: a cancellation dated before the first day its term lets the subscription end, which a lock-in (`at_term_end`) refuses without it (`409`). Recorded with its reason on the subscription's activity. Refused when the term lets the subscription end then (`422`).
-        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none (`end_term_early`'s reason then).
+        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none.
         :param when: Required: `immediate`, `period_end` or `date` (today or later, not after the subscription's own end).
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
@@ -1314,7 +1327,6 @@ class Subscriptions(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     CancelSubscription(
-                        end_term_early=end_term_early,
                         reason=reason,
                         when=when,
                     ),
@@ -1336,7 +1348,6 @@ class Subscriptions(ApiBaseSync):
         self,
         id_or_external_id: str,
         *,
-        end_term_early: EndTermEarly | EndTermEarlyParam | None | Unset = UNSET,
         reason: str | None | Unset = UNSET,
         when: When | WhenParam | None | Unset = UNSET,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -1352,10 +1363,9 @@ class Subscriptions(ApiBaseSync):
         in advance after it, each as the facts with the ending laid over them price it. One that
         cannot be priced is left out and named in `missing` (`incomplete: true`). A cancellation
         ending its contract term early reads what that bills (`early_termination`), its fee and the
-        milestones it bills on the final invoice; with `end_term_early`, as the operator ends it.
+        milestones it bills on the final invoice.
 
-        :param end_term_early: Ends the contract term early: a cancellation dated before the first day its term lets the subscription end, which a lock-in (`at_term_end`) refuses without it (`409`). Recorded with its reason on the subscription's activity. Refused when the term lets the subscription end then (`422`).
-        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none (`end_term_early`'s reason then).
+        :param reason: Why it is cancelled, kept with the cancellation; blank reads as none.
         :param when: Required: `immediate`, `period_end` or `date` (today or later, not after the subscription's own end)."""
         response = self._request(
             ApiRequest(
@@ -1366,7 +1376,6 @@ class Subscriptions(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     CancelSubscription(
-                        end_term_early=end_term_early,
                         reason=reason,
                         when=when,
                     ),
@@ -1586,6 +1595,11 @@ class SubscriptionsWithRawResponse:
     def coupons(self) -> SubscriptionsCouponsWithRawResponse:
         """The coupons API."""
         return SubscriptionsCouponsWithRawResponse(self._resource.coupons)
+
+    @property
+    def end_term_early(self) -> SubscriptionsEndTermEarlyWithRawResponse:
+        """The end term early API."""
+        return SubscriptionsEndTermEarlyWithRawResponse(self._resource.end_term_early)
 
     @property
     def levels(self) -> SubscriptionsLevelsWithRawResponse:

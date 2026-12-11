@@ -79,6 +79,7 @@ class EventType(StrEnum):
     FEATURE_REQUEST_RESOLVED = "feature_request.resolved"
     ALERT_TRIGGERED = "alert.triggered"
     SUBSCRIPTION_RENEWAL_UPCOMING = "subscription.renewal_upcoming"
+    INVOICE_FINALIZE_FAILED = "invoice.finalize_failed"
     ENTITLEMENT_OVERRIDE_ENDING_SOON = "entitlement.override_ending_soon"
     ENTITLEMENT_OVERRIDE_ENDED = "entitlement.override_ended"
     SUBSCRIPTION_TRIAL_ENDING_SOON = "subscription.trial_ending_soon"
@@ -165,6 +166,7 @@ EventTypeLiteral: t.TypeAlias = t.Literal[
     "feature_request.resolved",
     "alert.triggered",
     "subscription.renewal_upcoming",
+    "invoice.finalize_failed",
     "entitlement.override_ending_soon",
     "entitlement.override_ended",
     "subscription.trial_ending_soon",

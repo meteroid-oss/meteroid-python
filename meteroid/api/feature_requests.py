@@ -78,6 +78,8 @@ class AsyncFeatureRequests(ApiBaseAsync):
     ) -> AsyncPaginator[FeatureRequest, AsyncFeatureRequestsListPage]:
         """List feature requests
 
+        Plan feature.
+
         Newest first unless `order=asc`; filter by status, customer or feature.
 
         :param status: Only those in one of these statuses: repeat the parameter for several.
@@ -147,6 +149,8 @@ class AsyncFeatureRequests(ApiBaseAsync):
     ) -> FeatureRequest:
         """Create a feature request
 
+        Plan feature.
+
         A customer asks for features (access, a trial with `trial_days`, or more of a limit with
         `value`), a plan, an add-on or a product. It lands on the customer, open, and sends
         `feature_request.created`.
@@ -197,7 +201,9 @@ class AsyncFeatureRequests(ApiBaseAsync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> FeatureRequest:
-        """Get a feature request"""
+        """Get a feature request
+
+        Plan feature."""
         response = await self._request(
             ApiRequest(
                 method="get",
@@ -234,6 +240,8 @@ class AsyncFeatureRequests(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> FeatureRequest:
         """Accept a feature request
+
+        Plan feature.
 
         Grants a customer override per feature in `grants` (every feature as asked when left out)
         and sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
@@ -285,6 +293,8 @@ class AsyncFeatureRequests(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> FeatureRequest:
         """Decline a feature request
+
+        Plan feature.
 
         Sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
 
@@ -359,6 +369,8 @@ class FeatureRequests(ApiBaseSync):
     ) -> FeatureRequestsListPage:
         """List feature requests
 
+        Plan feature.
+
         Newest first unless `order=asc`; filter by status, customer or feature.
 
         :param status: Only those in one of these statuses: repeat the parameter for several.
@@ -426,6 +438,8 @@ class FeatureRequests(ApiBaseSync):
     ) -> FeatureRequest:
         """Create a feature request
 
+        Plan feature.
+
         A customer asks for features (access, a trial with `trial_days`, or more of a limit with
         `value`), a plan, an add-on or a product. It lands on the customer, open, and sends
         `feature_request.created`.
@@ -476,7 +490,9 @@ class FeatureRequests(ApiBaseSync):
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
     ) -> FeatureRequest:
-        """Get a feature request"""
+        """Get a feature request
+
+        Plan feature."""
         response = self._request(
             ApiRequest(
                 method="get",
@@ -513,6 +529,8 @@ class FeatureRequests(ApiBaseSync):
         max_retries: int | None = None,
     ) -> FeatureRequest:
         """Accept a feature request
+
+        Plan feature.
 
         Grants a customer override per feature in `grants` (every feature as asked when left out)
         and sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
@@ -564,6 +582,8 @@ class FeatureRequests(ApiBaseSync):
         max_retries: int | None = None,
     ) -> FeatureRequest:
         """Decline a feature request
+
+        Plan feature.
 
         Sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
 

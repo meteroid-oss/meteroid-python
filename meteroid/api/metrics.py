@@ -9,12 +9,16 @@ from .. import models as _models
 from ..models import (
     Aggregation,
     AggregationLiteral,
+    AmountsIn,
+    AmountsInLiteral,
     AttributedTo,
     AttributionPreview,
     CreateMetric,
     Filter,
     Metric,
     MetricList,
+    MetricMeasure,
+    MetricMeasureLiteral,
     Order,
     OrderLiteral,
     PreviewAttribution,
@@ -121,15 +125,16 @@ class AsyncMetrics(ApiBaseAsync):
         aggregation: Aggregation | AggregationLiteral | str,
         name: str,
         aggregation_key: str | None | Unset = UNSET,
+        amounts_in: AmountsIn | AmountsInLiteral | str | None | Unset = UNSET,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
         code: str | None | Unset = UNSET,
-        counts_money: bool | None = None,
         description: str | None | Unset = UNSET,
         event_code: str | None | Unset = UNSET,
         family: str | None | Unset = UNSET,
         filters: t.Sequence[Filter | FilterParam] | None = None,
         group_by: str | None | Unset = UNSET,
+        measures: MetricMeasure | MetricMeasureLiteral | str | None | Unset = UNSET,
         product: str | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
@@ -149,14 +154,15 @@ class AsyncMetrics(ApiBaseAsync):
 
         :param aggregation: Immutable.
         :param aggregation_key: The event property aggregated; required but for a count.
+        :param amounts_in: For a metric of money only: `whole_units` when left out. A metric of money takes no `unit_conversion`.
         :param attributed_to: The customer's own subscriptions when left out.
         :param breakdown_by: The event property each invoice line is broken down by, still priced on its total; refused (`403`) when usage breakdowns are not in the organization's plan.
         :param code: Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
-        :param counts_money: Its usage is an amount of money in the subscription's currency: in whole units, or in cents with a unit conversion factor of 100. Required to bill it as a percentage.
         :param event_code: The code the usage events it reads carry, immutable; `code` when left out. Several metrics may read one. One of `code` and `event_code` is sent at least.
         :param family: The product family, by code or id; the default family when left out.
         :param filters: Only the events matching every one count; all of them when empty.
         :param group_by: The event property whose values are billed as lines of their own, each priced alone. Immutable.
+        :param measures: `quantity` when left out.
         :param product: The product it measures, by code or id.
         :param unit_conversion: Usage divided by a factor and rounded before it is priced; none by default.
         :param unit_plural: What several units are called (`tokens`); sent with `unit_singular`.
@@ -173,15 +179,16 @@ class AsyncMetrics(ApiBaseAsync):
                     CreateMetric(
                         aggregation=aggregation,
                         aggregation_key=aggregation_key,
+                        amounts_in=amounts_in,
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
                         code=code,
-                        counts_money=counts_money,
                         description=description,
                         event_code=event_code,
                         family=family,
                         filters=filters,
                         group_by=group_by,
+                        measures=measures,
                         name=name,
                         product=product,
                         unit_conversion=unit_conversion,
@@ -238,11 +245,12 @@ class AsyncMetrics(ApiBaseAsync):
         self,
         id_or_code: str,
         *,
+        amounts_in: AmountsIn | AmountsInLiteral | str | None | Unset = UNSET,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
-        counts_money: bool | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
         filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET,
+        measures: MetricMeasure | MetricMeasureLiteral | str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
@@ -258,10 +266,11 @@ class AsyncMetrics(ApiBaseAsync):
         A JSON merge patch. The code, event code, aggregation, group, family and product never change;
         the attribution changes the periods not yet finalized.
 
+        :param amounts_in: For a metric of money only; sent alone, the metric stays one of money.
         :param attributed_to: Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed once a subscription for a resource has invoiced the metric, refused while one is live.
         :param breakdown_by: The event property each invoice line is broken down by; `null` removes it. Refused (`403`) when usage breakdowns are not in the organization's plan.
-        :param counts_money: Refused while a percentage or a price from events bills the metric.
         :param filters: Replaces every filter; `[]` removes them.
+        :param measures: Applies to the periods not yet finalized, as `unit_conversion` does.
         :param unit_conversion: `null` removes it: usage is then priced as aggregated.
         :param unit_plural: Sent with `unit_singular`.
         :param unit_singular: Sent with `unit_plural`; both `null` remove the unit."""
@@ -274,11 +283,12 @@ class AsyncMetrics(ApiBaseAsync):
                 },
                 json_body=to_json_value(
                     UpdateMetric(
+                        amounts_in=amounts_in,
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
-                        counts_money=counts_money,
                         description=description,
                         filters=filters,
+                        measures=measures,
                         name=name,
                         unit_conversion=unit_conversion,
                         unit_plural=unit_plural,
@@ -503,15 +513,16 @@ class Metrics(ApiBaseSync):
         aggregation: Aggregation | AggregationLiteral | str,
         name: str,
         aggregation_key: str | None | Unset = UNSET,
+        amounts_in: AmountsIn | AmountsInLiteral | str | None | Unset = UNSET,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
         code: str | None | Unset = UNSET,
-        counts_money: bool | None = None,
         description: str | None | Unset = UNSET,
         event_code: str | None | Unset = UNSET,
         family: str | None | Unset = UNSET,
         filters: t.Sequence[Filter | FilterParam] | None = None,
         group_by: str | None | Unset = UNSET,
+        measures: MetricMeasure | MetricMeasureLiteral | str | None | Unset = UNSET,
         product: str | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
@@ -531,14 +542,15 @@ class Metrics(ApiBaseSync):
 
         :param aggregation: Immutable.
         :param aggregation_key: The event property aggregated; required but for a count.
+        :param amounts_in: For a metric of money only: `whole_units` when left out. A metric of money takes no `unit_conversion`.
         :param attributed_to: The customer's own subscriptions when left out.
         :param breakdown_by: The event property each invoice line is broken down by, still priced on its total; refused (`403`) when usage breakdowns are not in the organization's plan.
         :param code: Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
-        :param counts_money: Its usage is an amount of money in the subscription's currency: in whole units, or in cents with a unit conversion factor of 100. Required to bill it as a percentage.
         :param event_code: The code the usage events it reads carry, immutable; `code` when left out. Several metrics may read one. One of `code` and `event_code` is sent at least.
         :param family: The product family, by code or id; the default family when left out.
         :param filters: Only the events matching every one count; all of them when empty.
         :param group_by: The event property whose values are billed as lines of their own, each priced alone. Immutable.
+        :param measures: `quantity` when left out.
         :param product: The product it measures, by code or id.
         :param unit_conversion: Usage divided by a factor and rounded before it is priced; none by default.
         :param unit_plural: What several units are called (`tokens`); sent with `unit_singular`.
@@ -555,15 +567,16 @@ class Metrics(ApiBaseSync):
                     CreateMetric(
                         aggregation=aggregation,
                         aggregation_key=aggregation_key,
+                        amounts_in=amounts_in,
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
                         code=code,
-                        counts_money=counts_money,
                         description=description,
                         event_code=event_code,
                         family=family,
                         filters=filters,
                         group_by=group_by,
+                        measures=measures,
                         name=name,
                         product=product,
                         unit_conversion=unit_conversion,
@@ -620,11 +633,12 @@ class Metrics(ApiBaseSync):
         self,
         id_or_code: str,
         *,
+        amounts_in: AmountsIn | AmountsInLiteral | str | None | Unset = UNSET,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
-        counts_money: bool | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
         filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET,
+        measures: MetricMeasure | MetricMeasureLiteral | str | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
         unit_conversion: UnitConversion | UnitConversionParam | None | Unset = UNSET,
         unit_plural: str | None | Unset = UNSET,
@@ -640,10 +654,11 @@ class Metrics(ApiBaseSync):
         A JSON merge patch. The code, event code, aggregation, group, family and product never change;
         the attribution changes the periods not yet finalized.
 
+        :param amounts_in: For a metric of money only; sent alone, the metric stays one of money.
         :param attributed_to: Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed once a subscription for a resource has invoiced the metric, refused while one is live.
         :param breakdown_by: The event property each invoice line is broken down by; `null` removes it. Refused (`403`) when usage breakdowns are not in the organization's plan.
-        :param counts_money: Refused while a percentage or a price from events bills the metric.
         :param filters: Replaces every filter; `[]` removes them.
+        :param measures: Applies to the periods not yet finalized, as `unit_conversion` does.
         :param unit_conversion: `null` removes it: usage is then priced as aggregated.
         :param unit_plural: Sent with `unit_singular`.
         :param unit_singular: Sent with `unit_plural`; both `null` remove the unit."""
@@ -656,11 +671,12 @@ class Metrics(ApiBaseSync):
                 },
                 json_body=to_json_value(
                     UpdateMetric(
+                        amounts_in=amounts_in,
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
-                        counts_money=counts_money,
                         description=description,
                         filters=filters,
+                        measures=measures,
                         name=name,
                         unit_conversion=unit_conversion,
                         unit_plural=unit_plural,

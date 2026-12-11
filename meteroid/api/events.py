@@ -119,6 +119,8 @@ class AsyncEvents(ApiBaseAsync):
     ) -> IngestEventsResult:
         """Ingest Segment events
 
+        Plan feature.
+
         For Segment's Webhooks (Actions) destination: one `track` event or up to 4,000, the body
         1 MB at most. `messageId` is the `event_id`, `event` the code, and the customer the alias in
         `context.groupId` (or `groupId`), or in `userId` with `customer=user`. Timestamps follow
@@ -362,6 +364,8 @@ class Events(ApiBaseSync):
         max_retries: int | None = None,
     ) -> IngestEventsResult:
         """Ingest Segment events
+
+        Plan feature.
 
         For Segment's Webhooks (Actions) destination: one `track` event or up to 4,000, the body
         1 MB at most. `messageId` is the `event_id`, `event` the code, and the customer the alias in

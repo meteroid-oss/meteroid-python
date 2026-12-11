@@ -48,6 +48,8 @@ class AsyncUsageCostsApi(ApiBaseAsync):
     ) -> UsageCosts:
         """Get a customer's usage costs
 
+        Plan feature.
+
         One metric's usage and cost per hour, day or month, split by an event property when asked,
         summed across the subscriptions billing it. Per-unit prices and rates by dimension cost
         exactly; a price depending on the whole period's usage gives what each bucket adds to it
@@ -102,6 +104,8 @@ class AsyncUsageCostsApi(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> UsageCosts:
         """Get a subscription's usage costs
+
+        Plan feature.
 
         As a customer's, counting only the events the subscription bills (for a subscription for a
         resource, those attributed to it) and only its own billing periods. At most 93 days.
@@ -177,6 +181,8 @@ class UsageCostsApi(ApiBaseSync):
     ) -> UsageCosts:
         """Get a customer's usage costs
 
+        Plan feature.
+
         One metric's usage and cost per hour, day or month, split by an event property when asked,
         summed across the subscriptions billing it. Per-unit prices and rates by dimension cost
         exactly; a price depending on the whole period's usage gives what each bucket adds to it
@@ -231,6 +237,8 @@ class UsageCostsApi(ApiBaseSync):
         max_retries: int | None = None,
     ) -> UsageCosts:
         """Get a subscription's usage costs
+
+        Plan feature.
 
         As a customer's, counting only the events the subscription bills (for a subscription for a
         resource, those attributed to it) and only its own billing periods. At most 93 days.

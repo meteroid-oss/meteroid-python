@@ -37,6 +37,7 @@ from .invoice_closed_event import InvoiceClosedEvent
 from .invoice_consolidated_event import InvoiceConsolidatedEvent
 from .invoice_created_event import InvoiceCreatedEvent
 from .invoice_deleted_event import InvoiceDeletedEvent
+from .invoice_finalize_failed_event import InvoiceFinalizeFailedEvent
 from .invoice_finalized_event import InvoiceFinalizedEvent
 from .invoice_paid_event import InvoicePaidEvent
 from .invoice_voided_event import InvoiceVoidedEvent
@@ -126,6 +127,7 @@ WebhookEvent: t.TypeAlias = t.Annotated[
     | InvoiceConsolidatedEvent
     | InvoiceCreatedEvent
     | InvoiceDeletedEvent
+    | InvoiceFinalizeFailedEvent
     | InvoiceFinalizedEvent
     | InvoicePaidEvent
     | InvoiceVoidedEvent
@@ -213,6 +215,7 @@ WebhookEvent: t.TypeAlias = t.Annotated[
             "invoice.consolidated": InvoiceConsolidatedEvent,
             "invoice.created": InvoiceCreatedEvent,
             "invoice.deleted": InvoiceDeletedEvent,
+            "invoice.finalize_failed": InvoiceFinalizeFailedEvent,
             "invoice.finalized": InvoiceFinalizedEvent,
             "invoice.paid": InvoicePaidEvent,
             "invoice.voided": InvoiceVoidedEvent,

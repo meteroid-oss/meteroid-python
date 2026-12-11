@@ -94,7 +94,7 @@ class AsyncPlansDraft(ApiBaseAsync):
         :param minimum: A floor on what a subscription is billed each period, in the version's currency.
         :param net_terms: Days an invoice is due after it is issued, 0 to 365; 0 when left out.
         :param options: One "Standard" option when left out; 20 at most.
-        :param phases: Taken and ignored, so a version read is written back as is: written with `PUT …/draft/phases`, and kept from the version the draft replaces.
+        :param phases: Taken and ignored, so a version read is written back as is: kept from the version the draft replaces.
         :param tax_inclusive: Its prices include tax; `false` when left out."""
         response = await self._request(
             ApiRequest(
@@ -174,6 +174,8 @@ class AsyncPlansDraft(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> Plan:
         """Set the draft's phase template
+
+        Plan feature.
 
         The phases a subscription to the version follows from its billing start, unless its creation
         states its own (`phases` on `POST /subscriptions`): replaced whole, `[]` removes them. Each
@@ -268,6 +270,8 @@ class AsyncPlansDraft(ApiBaseAsync):
     ) -> Plan:
         """Set the draft's default term
 
+        Plan feature.
+
         The contract term a subscription to the version signs, unless its creation states its own
         (`term` on `POST /subscriptions`): its length and renewal a whole number of every period the
         version's charges bill on, its notice shorter than the term. The draft written again with
@@ -321,6 +325,8 @@ class AsyncPlansDraft(ApiBaseAsync):
         max_retries: int | None = None,
     ) -> Plan:
         """Remove the draft's default term
+
+        Plan feature.
 
         Subscriptions to the version then run until cancelled, unless their creation states a term."""
         response = await self._request(
@@ -402,7 +408,7 @@ class PlansDraft(ApiBaseSync):
         :param minimum: A floor on what a subscription is billed each period, in the version's currency.
         :param net_terms: Days an invoice is due after it is issued, 0 to 365; 0 when left out.
         :param options: One "Standard" option when left out; 20 at most.
-        :param phases: Taken and ignored, so a version read is written back as is: written with `PUT …/draft/phases`, and kept from the version the draft replaces.
+        :param phases: Taken and ignored, so a version read is written back as is: kept from the version the draft replaces.
         :param tax_inclusive: Its prices include tax; `false` when left out."""
         response = self._request(
             ApiRequest(
@@ -482,6 +488,8 @@ class PlansDraft(ApiBaseSync):
         max_retries: int | None = None,
     ) -> Plan:
         """Set the draft's phase template
+
+        Plan feature.
 
         The phases a subscription to the version follows from its billing start, unless its creation
         states its own (`phases` on `POST /subscriptions`): replaced whole, `[]` removes them. Each
@@ -576,6 +584,8 @@ class PlansDraft(ApiBaseSync):
     ) -> Plan:
         """Set the draft's default term
 
+        Plan feature.
+
         The contract term a subscription to the version signs, unless its creation states its own
         (`term` on `POST /subscriptions`): its length and renewal a whole number of every period the
         version's charges bill on, its notice shorter than the term. The draft written again with
@@ -629,6 +639,8 @@ class PlansDraft(ApiBaseSync):
         max_retries: int | None = None,
     ) -> Plan:
         """Remove the draft's default term
+
+        Plan feature.
 
         Subscriptions to the version then run until cancelled, unless their creation states a term."""
         response = self._request(

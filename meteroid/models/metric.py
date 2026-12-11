@@ -9,9 +9,11 @@ from ..serialization import BaseModel
 
 if t.TYPE_CHECKING:
     from .aggregation import Aggregation
+    from .amounts_in import AmountsIn
     from .attributed_to import AttributedTo
     from .billable_metric_id import BillableMetricId
     from .filter import Filter
+    from .metric_measure import MetricMeasure
     from .product_family_ref import ProductFamilyRef
     from .product_ref import ProductRef
     from .unit_conversion import UnitConversion
@@ -33,10 +35,6 @@ class Metric(BaseModel):
     code: str
     """Unique per tenant, immutable: what paths and references name the metric by."""
 
-    counts_money: bool
-    """Its usage is an amount of money in the subscription's currency: in whole units, or in
-    cents with a unit conversion factor of 100. Required to bill it as a percentage."""
-
     created_at: datetime
 
     event_code: str
@@ -49,10 +47,15 @@ class Metric(BaseModel):
 
     id: BillableMetricId
 
+    measures: MetricMeasure
+
     name: str
 
     aggregation_key: str | None = None
     """The event property aggregated, for all but a count."""
+
+    amounts_in: AmountsIn | None = None
+    """For a metric of money only."""
 
     breakdown_by: str | None = None
     """The event property each invoice line is broken down by, still priced on its total."""
