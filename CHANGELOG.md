@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.1.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.0.0...v2.1.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#45](https://github.com/meteroid-oss/meteroid-python/issues/45))
+* **api:** `POST webhook:metric.archived`: added the new required request property `data/counts_money`
+* **api:** `POST webhook:metric.created`: added the new required request property `data/counts_money`
+* **api:** `POST webhook:metric.updated`: added the new required request property `data/counts_money`
+
+### Features
+
+* **api:** `POST webhook:metric.archived`: added the new required request property `data/counts_money` ([0f3c94e](https://github.com/meteroid-oss/meteroid-python/commit/0f3c94e3b633260ac01c2e9a26f2312876993eb3))
+* **api:** `POST webhook:metric.created`: added the new required request property `data/counts_money` ([0f3c94e](https://github.com/meteroid-oss/meteroid-python/commit/0f3c94e3b633260ac01c2e9a26f2312876993eb3))
+* **api:** `POST webhook:metric.updated`: added the new required request property `data/counts_money` ([0f3c94e](https://github.com/meteroid-oss/meteroid-python/commit/0f3c94e3b633260ac01c2e9a26f2312876993eb3))
+* **api:** add `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` ([0f3c94e](https://github.com/meteroid-oss/meteroid-python/commit/0f3c94e3b633260ac01c2e9a26f2312876993eb3))
+* **api:** update `DELETE /api/v2/plans/{id_or_code}/draft/term`, `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`, `GET /api/v2/coupons`, `GET /api/v2/coupons/{id_or_code}`, `GET /api/v2/metrics` and 112 more ([0f3c94e](https://github.com/meteroid-oss/meteroid-python/commit/0f3c94e3b633260ac01c2e9a26f2312876993eb3))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#45](https://github.com/meteroid-oss/meteroid-python/issues/45)) ([0f3c94e](https://github.com/meteroid-oss/meteroid-python/commit/0f3c94e3b633260ac01c2e9a26f2312876993eb3))
+
 ## [2.0.0](https://github.com/meteroid-oss/meteroid-python/compare/v1.1.0...v2.0.0) (2026-12-09)
 
 
