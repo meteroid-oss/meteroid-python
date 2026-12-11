@@ -27,3 +27,10 @@ class CustomersPaymentMethodsTest(unittest.TestCase):
         self.assertEqual(
             requests, ["GET /api/v2/customers/id_or_external_id/payment-methods/id"]
         )
+
+    def test_delete(self) -> None:
+        client, requests = mock(204, None, "")
+        call(client.customers.payment_methods.delete, "id_or_external_id", "id")
+        self.assertEqual(
+            requests, ["DELETE /api/v2/customers/id_or_external_id/payment-methods/id"]
+        )

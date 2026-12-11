@@ -48,3 +48,6 @@ class SubscriptionCreditGrant(BaseModel):
     """`credit`: names this variant of `SubscriptionGrant`."""
 
     window: OfferGrantWindow
+
+    amounts_decimal: dict[str, Decimal] | None = None
+    """The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it."""

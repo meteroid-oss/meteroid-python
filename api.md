@@ -219,6 +219,7 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | --- | --- | --- |
 | `client.customers.payment_methods.list(id_or_external_id: str, *, limit=..., after=..., order=...) -> CustomersPaymentMethodsListPage` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](meteroid/models/payment_method_list.py) pages of [`PaymentMethod`](meteroid/models/payment_method.py) |
 | `client.customers.payment_methods.retrieve(id_or_external_id: str, id: str) -> PaymentMethod` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](meteroid/models/payment_method.py) |
+| `client.customers.payment_methods.delete(id_or_external_id: str, id: str) -> None` | `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | nothing |
 
 ## Entitlements
 
@@ -365,9 +366,9 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.metrics.list(*, family=..., include_archived=..., limit=..., after=..., order=...) -> MetricsListPage` | `GET /api/v2/metrics` | [`MetricList`](meteroid/models/metric_list.py) pages of [`Metric`](meteroid/models/metric.py) |
-| `client.metrics.create(*, aggregation: Aggregation, name: str, aggregation_key=..., attributed_to=..., breakdown_by=..., code=..., description=..., event_code=..., family=..., filters=..., group_by=..., product=..., unit_conversion=..., unit_plural=..., unit_singular=..., idempotency_key=...) -> Metric` | `POST /api/v2/metrics` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.create(*, aggregation: Aggregation, name: str, aggregation_key=..., attributed_to=..., breakdown_by=..., code=..., counts_money=..., description=..., event_code=..., family=..., filters=..., group_by=..., product=..., unit_conversion=..., unit_plural=..., unit_singular=..., idempotency_key=...) -> Metric` | `POST /api/v2/metrics` | [`Metric`](meteroid/models/metric.py) |
 | `client.metrics.retrieve(id_or_code: str) -> Metric` | `GET /api/v2/metrics/{id_or_code}` | [`Metric`](meteroid/models/metric.py) |
-| `client.metrics.update(id_or_code: str, *, attributed_to=..., breakdown_by=..., description=..., filters=..., name=..., unit_conversion=..., unit_plural=..., unit_singular=...) -> Metric` | `PATCH /api/v2/metrics/{id_or_code}` | [`Metric`](meteroid/models/metric.py) |
+| `client.metrics.update(id_or_code: str, *, attributed_to=..., breakdown_by=..., counts_money=..., description=..., filters=..., name=..., unit_conversion=..., unit_plural=..., unit_singular=...) -> Metric` | `PATCH /api/v2/metrics/{id_or_code}` | [`Metric`](meteroid/models/metric.py) |
 | `client.metrics.archive(id_or_code: str, *, idempotency_key=...) -> Metric` | `POST /api/v2/metrics/{id_or_code}/archive` | [`Metric`](meteroid/models/metric.py) |
 | `client.metrics.preview_attribution(id_or_code: str, *, attributed_to: AttributedTo) -> AttributionPreview` | `POST /api/v2/metrics/{id_or_code}/attribution/preview` | [`AttributionPreview`](meteroid/models/attribution_preview.py) |
 | `client.metrics.unarchive(id_or_code: str, *, idempotency_key=...) -> Metric` | `POST /api/v2/metrics/{id_or_code}/unarchive` | [`Metric`](meteroid/models/metric.py) |
