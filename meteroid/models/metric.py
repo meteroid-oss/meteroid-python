@@ -33,6 +33,10 @@ class Metric(BaseModel):
     code: str
     """Unique per tenant, immutable: what paths and references name the metric by."""
 
+    counts_money: bool
+    """Its usage is an amount of money in the subscription's currency: in whole units, or in
+    cents with a unit conversion factor of 100. Required to bill it as a percentage."""
+
     created_at: datetime
 
     event_code: str

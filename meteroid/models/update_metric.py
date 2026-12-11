@@ -24,6 +24,9 @@ class UpdateMetric(BaseModel):
     """The event property each invoice line is broken down by; `null` removes it. Refused
     (`403`) when usage breakdowns are not in the organization's plan."""
 
+    counts_money: bool | None | Unset = UNSET
+    """Refused while a percentage or a price from events bills the metric."""
+
     description: str | None | Unset = UNSET
 
     filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET
@@ -51,6 +54,9 @@ class UpdateMetricParam(t.TypedDict, total=False):
     breakdown_by: str | None
     """The event property each invoice line is broken down by; `null` removes it. Refused
     (`403`) when usage breakdowns are not in the organization's plan."""
+
+    counts_money: bool | None
+    """Refused while a percentage or a price from events bills the metric."""
 
     description: str | None
 

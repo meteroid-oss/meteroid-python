@@ -35,6 +35,10 @@ class CreateMetric(BaseModel):
     code: str | None | Unset = UNSET
     """Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out."""
 
+    counts_money: bool | None = None
+    """Its usage is an amount of money in the subscription's currency: in whole units, or in
+    cents with a unit conversion factor of 100. Required to bill it as a percentage."""
+
     description: str | None | Unset = UNSET
 
     event_code: str | None | Unset = UNSET
@@ -86,6 +90,10 @@ class CreateMetricParam(_CreateMetricParamRequired, total=False):
 
     code: str | None
     """Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out."""
+
+    counts_money: bool
+    """Its usage is an amount of money in the subscription's currency: in whole units, or in
+    cents with a unit conversion factor of 100. Required to bill it as a percentage."""
 
     description: str | None
 

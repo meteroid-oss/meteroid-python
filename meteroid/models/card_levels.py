@@ -15,6 +15,10 @@ if t.TYPE_CHECKING:
 class CardLevels(BaseModel):
     """The usage levels a visitor picks between."""
 
+    counts_money: bool
+    """Its metric counts money: a level is an amount in the page's currency, its overage rate a
+    share of the amount past it."""
+
     levels: list[CardLevel]
     """By the usage they include, smallest first."""
 

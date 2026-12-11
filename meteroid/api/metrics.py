@@ -124,6 +124,7 @@ class AsyncMetrics(ApiBaseAsync):
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
         code: str | None | Unset = UNSET,
+        counts_money: bool | None = None,
         description: str | None | Unset = UNSET,
         event_code: str | None | Unset = UNSET,
         family: str | None | Unset = UNSET,
@@ -151,6 +152,7 @@ class AsyncMetrics(ApiBaseAsync):
         :param attributed_to: The customer's own subscriptions when left out.
         :param breakdown_by: The event property each invoice line is broken down by, still priced on its total; refused (`403`) when usage breakdowns are not in the organization's plan.
         :param code: Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
+        :param counts_money: Its usage is an amount of money in the subscription's currency: in whole units, or in cents with a unit conversion factor of 100. Required to bill it as a percentage.
         :param event_code: The code the usage events it reads carry, immutable; `code` when left out. Several metrics may read one. One of `code` and `event_code` is sent at least.
         :param family: The product family, by code or id; the default family when left out.
         :param filters: Only the events matching every one count; all of them when empty.
@@ -174,6 +176,7 @@ class AsyncMetrics(ApiBaseAsync):
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
                         code=code,
+                        counts_money=counts_money,
                         description=description,
                         event_code=event_code,
                         family=family,
@@ -237,6 +240,7 @@ class AsyncMetrics(ApiBaseAsync):
         *,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
+        counts_money: bool | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
         filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
@@ -256,6 +260,7 @@ class AsyncMetrics(ApiBaseAsync):
 
         :param attributed_to: Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed once a subscription for a resource has invoiced the metric, refused while one is live.
         :param breakdown_by: The event property each invoice line is broken down by; `null` removes it. Refused (`403`) when usage breakdowns are not in the organization's plan.
+        :param counts_money: Refused while a percentage or a price from events bills the metric.
         :param filters: Replaces every filter; `[]` removes them.
         :param unit_conversion: `null` removes it: usage is then priced as aggregated.
         :param unit_plural: Sent with `unit_singular`.
@@ -271,6 +276,7 @@ class AsyncMetrics(ApiBaseAsync):
                     UpdateMetric(
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
+                        counts_money=counts_money,
                         description=description,
                         filters=filters,
                         name=name,
@@ -500,6 +506,7 @@ class Metrics(ApiBaseSync):
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
         code: str | None | Unset = UNSET,
+        counts_money: bool | None = None,
         description: str | None | Unset = UNSET,
         event_code: str | None | Unset = UNSET,
         family: str | None | Unset = UNSET,
@@ -527,6 +534,7 @@ class Metrics(ApiBaseSync):
         :param attributed_to: The customer's own subscriptions when left out.
         :param breakdown_by: The event property each invoice line is broken down by, still priced on its total; refused (`403`) when usage breakdowns are not in the organization's plan.
         :param code: Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
+        :param counts_money: Its usage is an amount of money in the subscription's currency: in whole units, or in cents with a unit conversion factor of 100. Required to bill it as a percentage.
         :param event_code: The code the usage events it reads carry, immutable; `code` when left out. Several metrics may read one. One of `code` and `event_code` is sent at least.
         :param family: The product family, by code or id; the default family when left out.
         :param filters: Only the events matching every one count; all of them when empty.
@@ -550,6 +558,7 @@ class Metrics(ApiBaseSync):
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
                         code=code,
+                        counts_money=counts_money,
                         description=description,
                         event_code=event_code,
                         family=family,
@@ -613,6 +622,7 @@ class Metrics(ApiBaseSync):
         *,
         attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET,
         breakdown_by: str | None | Unset = UNSET,
+        counts_money: bool | None | Unset = UNSET,
         description: str | None | Unset = UNSET,
         filters: t.Sequence[Filter | FilterParam] | None | Unset = UNSET,
         name: str | None | Unset = UNSET,
@@ -632,6 +642,7 @@ class Metrics(ApiBaseSync):
 
         :param attributed_to: Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed once a subscription for a resource has invoiced the metric, refused while one is live.
         :param breakdown_by: The event property each invoice line is broken down by; `null` removes it. Refused (`403`) when usage breakdowns are not in the organization's plan.
+        :param counts_money: Refused while a percentage or a price from events bills the metric.
         :param filters: Replaces every filter; `[]` removes them.
         :param unit_conversion: `null` removes it: usage is then priced as aggregated.
         :param unit_plural: Sent with `unit_singular`.
@@ -647,6 +658,7 @@ class Metrics(ApiBaseSync):
                     UpdateMetric(
                         attributed_to=attributed_to,
                         breakdown_by=breakdown_by,
+                        counts_money=counts_money,
                         description=description,
                         filters=filters,
                         name=name,

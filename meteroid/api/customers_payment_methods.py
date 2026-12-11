@@ -56,7 +56,7 @@ class AsyncCustomersPaymentMethods(ApiBaseAsync):
         """List a customer's payment methods
 
         The instruments the customer saved and has not removed, newest first unless `order=asc`,
-        paged by cursor. Read only: a customer adds one through checkout or the portal.
+        paged by cursor. A customer adds one through checkout or the portal.
 
         :param limit: How many items, 1 to 100; 20 by default.
         :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
@@ -130,6 +130,41 @@ class AsyncCustomersPaymentMethods(ApiBaseAsync):
         )
         return decode_response(response, PaymentMethod)
 
+    async def delete(
+        self,
+        id_or_external_id: str,
+        id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> None:
+        """Remove a customer's payment method
+
+        Detaches it at the payment provider, which can no longer charge it. When it was the default,
+        the customer's newest usable method becomes the default. A subscription it paid falls back to
+        the customer's other methods, or to dunning when none is left. Removing it again is a no-op."""
+        await self._request(
+            ApiRequest(
+                method="delete",
+                path="/api/v2/customers/{id_or_external_id}/payment-methods/{id}",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                    "id": id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+
 
 class AsyncCustomersPaymentMethodsWithRawResponse:
     """The methods of :class:`AsyncCustomersPaymentMethods`, returning an :class:`APIResponse`."""
@@ -137,6 +172,7 @@ class AsyncCustomersPaymentMethodsWithRawResponse:
     def __init__(self, resource: AsyncCustomersPaymentMethods) -> None:
         self.list = async_to_raw_response_wrapper(resource.list)
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
+        self.delete = async_to_raw_response_wrapper(resource.delete)
 
 
 class CustomersPaymentMethods(ApiBaseSync):
@@ -163,7 +199,7 @@ class CustomersPaymentMethods(ApiBaseSync):
         """List a customer's payment methods
 
         The instruments the customer saved and has not removed, newest first unless `order=asc`,
-        paged by cursor. Read only: a customer adds one through checkout or the portal.
+        paged by cursor. A customer adds one through checkout or the portal.
 
         :param limit: How many items, 1 to 100; 20 by default.
         :param after: The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
@@ -235,6 +271,41 @@ class CustomersPaymentMethods(ApiBaseSync):
         )
         return decode_response(response, PaymentMethod)
 
+    def delete(
+        self,
+        id_or_external_id: str,
+        id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> None:
+        """Remove a customer's payment method
+
+        Detaches it at the payment provider, which can no longer charge it. When it was the default,
+        the customer's newest usable method becomes the default. A subscription it paid falls back to
+        the customer's other methods, or to dunning when none is left. Removing it again is a no-op."""
+        self._request(
+            ApiRequest(
+                method="delete",
+                path="/api/v2/customers/{id_or_external_id}/payment-methods/{id}",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                    "id": id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+
 
 class CustomersPaymentMethodsWithRawResponse:
     """The methods of :class:`CustomersPaymentMethods`, returning an :class:`APIResponse`."""
@@ -242,3 +313,4 @@ class CustomersPaymentMethodsWithRawResponse:
     def __init__(self, resource: CustomersPaymentMethods) -> None:
         self.list = to_raw_response_wrapper(resource.list)
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
+        self.delete = to_raw_response_wrapper(resource.delete)

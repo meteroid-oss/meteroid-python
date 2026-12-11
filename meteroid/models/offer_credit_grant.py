@@ -21,8 +21,8 @@ class OfferCreditGrant(BaseModel):
     """In the major unit of `currency`."""
 
     currency: str
-    """ISO 4217. A subscription in another currency is not given it when the offer is its plan's
-    asked by default, and refused it when the offer is named or given by a code."""
+    """ISO 4217. A subscription in a currency with no amount is not given it when the offer is
+    its plan's asked by default, and refused it when the offer is named or given by a code."""
 
     id: OfferGrantId
 
@@ -32,3 +32,6 @@ class OfferCreditGrant(BaseModel):
     """`credit`: names this variant of `OfferGrant`."""
 
     window: OfferGrantWindow
+
+    amounts_decimal: dict[str, Decimal] | None = None
+    """The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it."""

@@ -25,6 +25,9 @@ class CreditDiscount(BaseModel):
     type: t.Literal["credit"] = "credit"
     """`credit`: names this variant of `CouponDiscount`."""
 
+    amounts_decimal: dict[str, Decimal] | None = None
+    """The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it."""
+
     expires_in_days: int | None = None
     """Days the credit stays spendable, 1 to 3660; none: it never expires."""
 
@@ -45,6 +48,9 @@ class _CreditDiscountParamRequired(t.TypedDict):
 
 class CreditDiscountParam(_CreditDiscountParamRequired, total=False):
     """The JSON of :class:`CreditDiscount` as a dict, keyed by its JSON names: methods take either."""
+
+    amounts_decimal: dict[str, Decimal]
+    """The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it."""
 
     expires_in_days: int | None
     """Days the credit stays spendable, 1 to 3660; none: it never expires."""

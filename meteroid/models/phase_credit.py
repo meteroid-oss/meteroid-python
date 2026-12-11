@@ -25,6 +25,9 @@ class PhaseCredit(BaseModel):
     type: t.Literal["credit"] = "credit"
     """`credit`: names this variant of `PhasePromotion`."""
 
+    amounts_decimal: dict[str, Decimal] | None = None
+    """The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it."""
+
     months: int | None = None
 
 
@@ -42,5 +45,8 @@ class _PhaseCreditParamRequired(t.TypedDict):
 
 class PhaseCreditParam(_PhaseCreditParamRequired, total=False):
     """The JSON of :class:`PhaseCredit` as a dict, keyed by its JSON names: methods take either."""
+
+    amounts_decimal: dict[str, Decimal]
+    """The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it."""
 
     months: int

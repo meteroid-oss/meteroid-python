@@ -12,7 +12,7 @@ class MetricsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"aggregation":"mean","archived":true,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_42"},"filters":[{"op":"in","property":"sample","values":["sample"]}],"id":"billable_metric_id_23","name":"sample"}],"has_more":true,"next_cursor":"sample"}',
+            '{"data":[{"aggregation":"mean","archived":true,"attributed_to":{"type":"customer"},"code":"sample","counts_money":true,"created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_83"},"filters":[{"op":"not_equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_67","name":"sample"}],"has_more":true,"next_cursor":"sample"}',
         )
         call(client.metrics.list)
         self.assertEqual(requests, ["GET /api/v2/metrics"])
@@ -21,7 +21,7 @@ class MetricsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
         )
         call(
             client.metrics.create,
@@ -33,7 +33,7 @@ class MetricsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
         )
         call(client.metrics.retrieve, "id_or_code")
         self.assertEqual(requests, ["GET /api/v2/metrics/id_or_code"])
@@ -42,7 +42,7 @@ class MetricsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
         )
         call(client.metrics.update, "id_or_code", body=decode(UpdateMetric, "{}"))
         self.assertEqual(requests, ["PATCH /api/v2/metrics/id_or_code"])
@@ -51,7 +51,7 @@ class MetricsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
         )
         call(client.metrics.archive, "id_or_code")
         self.assertEqual(requests, ["POST /api/v2/metrics/id_or_code/archive"])
@@ -75,7 +75,7 @@ class MetricsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+            '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
         )
         call(client.metrics.unarchive, "id_or_code")
         self.assertEqual(requests, ["POST /api/v2/metrics/id_or_code/unarchive"])
