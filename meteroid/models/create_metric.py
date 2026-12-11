@@ -8,8 +8,10 @@ from ..serialization import UNSET, BaseModel, Unset
 
 if t.TYPE_CHECKING:
     from .aggregation import Aggregation, AggregationLiteral
+    from .amounts_in import AmountsIn, AmountsInLiteral
     from .attributed_to import AttributedTo, AttributedToParam
     from .filter import Filter, FilterParam
+    from .metric_measure import MetricMeasure, MetricMeasureLiteral
     from .unit_conversion import UnitConversion, UnitConversionParam
 
 
@@ -25,6 +27,10 @@ class CreateMetric(BaseModel):
     aggregation_key: str | None | Unset = UNSET
     """The event property aggregated; required but for a count."""
 
+    amounts_in: AmountsIn | AmountsInLiteral | str | None | Unset = UNSET
+    """For a metric of money only: `whole_units` when left out. A metric of money takes no
+    `unit_conversion`."""
+
     attributed_to: AttributedTo | AttributedToParam | None | Unset = UNSET
     """The customer's own subscriptions when left out."""
 
@@ -34,10 +40,6 @@ class CreateMetric(BaseModel):
 
     code: str | None | Unset = UNSET
     """Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out."""
-
-    counts_money: bool | None = None
-    """Its usage is an amount of money in the subscription's currency: in whole units, or in
-    cents with a unit conversion factor of 100. Required to bill it as a percentage."""
 
     description: str | None | Unset = UNSET
 
@@ -54,6 +56,9 @@ class CreateMetric(BaseModel):
     group_by: str | None | Unset = UNSET
     """The event property whose values are billed as lines of their own, each priced alone.
     Immutable."""
+
+    measures: MetricMeasure | MetricMeasureLiteral | str | None | Unset = UNSET
+    """`quantity` when left out."""
 
     product: str | None | Unset = UNSET
     """The product it measures, by code or id."""
@@ -81,6 +86,10 @@ class CreateMetricParam(_CreateMetricParamRequired, total=False):
     aggregation_key: str | None
     """The event property aggregated; required but for a count."""
 
+    amounts_in: AmountsIn | AmountsInLiteral | str | None
+    """For a metric of money only: `whole_units` when left out. A metric of money takes no
+    `unit_conversion`."""
+
     attributed_to: AttributedTo | AttributedToParam | None
     """The customer's own subscriptions when left out."""
 
@@ -90,10 +99,6 @@ class CreateMetricParam(_CreateMetricParamRequired, total=False):
 
     code: str | None
     """Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out."""
-
-    counts_money: bool
-    """Its usage is an amount of money in the subscription's currency: in whole units, or in
-    cents with a unit conversion factor of 100. Required to bill it as a percentage."""
 
     description: str | None
 
@@ -110,6 +115,9 @@ class CreateMetricParam(_CreateMetricParamRequired, total=False):
     group_by: str | None
     """The event property whose values are billed as lines of their own, each priced alone.
     Immutable."""
+
+    measures: MetricMeasure | MetricMeasureLiteral | str | None
+    """`quantity` when left out."""
 
     product: str | None
     """The product it measures, by code or id."""

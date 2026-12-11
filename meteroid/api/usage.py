@@ -75,8 +75,7 @@ class AsyncUsage(ApiBaseAsync):
         """Get a customer's usage
 
         Its usage of each live metric (or of `metric`) over `[from, to)`, across its subscriptions,
-        split by the metric's dimensions; 366 days at most. Counts towards the usage cost reads' rate
-        limit.
+        split by the metric's dimensions; 366 days at most. Counts towards the usage reads' rate limit.
 
         :param from_: The start, inclusive: a date (midnight UTC) or an RFC 3339 date-time.
         :param to: The end, exclusive: a date or an RFC 3339 date-time, at most 366 days after `from`.
@@ -217,6 +216,8 @@ class AsyncUsage(ApiBaseAsync):
     ) -> UsageEstimate:
         """Estimate an event's fee
 
+        Plan feature.
+
         What the event would add to the subscription's next invoice if ingested now, given this
         period's usage; nothing is written. With tiers, volumes or packages, it is what the period's
         price gains with the event. Before discounts, credits and tax. Counts towards the usage reads'
@@ -267,7 +268,7 @@ class AsyncUsage(ApiBaseAsync):
         """Get the usage summary
 
         The tenant's usage of each live metric (or of `metric`) over `[from, to)`, all customers
-        together; 366 days at most. Counts towards the usage cost reads' rate limit.
+        together; 366 days at most. Counts towards the usage reads' rate limit.
 
         :param from_: The start, inclusive: a date (midnight UTC) or an RFC 3339 date-time.
         :param to: The end, exclusive: a date or an RFC 3339 date-time, at most 366 days after `from`.
@@ -358,8 +359,7 @@ class Usage(ApiBaseSync):
         """Get a customer's usage
 
         Its usage of each live metric (or of `metric`) over `[from, to)`, across its subscriptions,
-        split by the metric's dimensions; 366 days at most. Counts towards the usage cost reads' rate
-        limit.
+        split by the metric's dimensions; 366 days at most. Counts towards the usage reads' rate limit.
 
         :param from_: The start, inclusive: a date (midnight UTC) or an RFC 3339 date-time.
         :param to: The end, exclusive: a date or an RFC 3339 date-time, at most 366 days after `from`.
@@ -500,6 +500,8 @@ class Usage(ApiBaseSync):
     ) -> UsageEstimate:
         """Estimate an event's fee
 
+        Plan feature.
+
         What the event would add to the subscription's next invoice if ingested now, given this
         period's usage; nothing is written. With tiers, volumes or packages, it is what the period's
         price gains with the event. Before discounts, credits and tax. Counts towards the usage reads'
@@ -550,7 +552,7 @@ class Usage(ApiBaseSync):
         """Get the usage summary
 
         The tenant's usage of each live metric (or of `metric`) over `[from, to)`, all customers
-        together; 366 days at most. Counts towards the usage cost reads' rate limit.
+        together; 366 days at most. Counts towards the usage reads' rate limit.
 
         :param from_: The start, inclusive: a date (midnight UTC) or an RFC 3339 date-time.
         :param to: The end, exclusive: a date or an RFC 3339 date-time, at most 366 days after `from`.

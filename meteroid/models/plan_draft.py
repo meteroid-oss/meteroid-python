@@ -57,8 +57,8 @@ class PlanDraft(BaseModel):
     """One "Standard" option when left out; 20 at most."""
 
     phases: t.Sequence[PlanPhase | PlanPhaseParam] | None | Unset = UNSET
-    """Taken and ignored, so a version read is written back as is: written with
-    `PUT …/draft/phases`, and kept from the version the draft replaces."""
+    """Taken and ignored, so a version read is written back as is: kept from the version the
+    draft replaces."""
 
     status: VersionStatus | VersionStatusLiteral | str | None | Unset = UNSET
     """The version's own, read-only: taken and ignored, so a version read is written back as is."""
@@ -67,8 +67,8 @@ class PlanDraft(BaseModel):
     """Its prices include tax; `false` when left out."""
 
     term: QuoteTerm | QuoteTermParam | None | Unset = UNSET
-    """Taken and ignored, so a version read is written back as is: written with
-    `PUT …/draft/term`, and kept from the version the draft replaces."""
+    """Taken and ignored, so a version read is written back as is: kept from the version the
+    draft replaces."""
 
 
 class PlanDraftParam(t.TypedDict, total=False):
@@ -104,8 +104,8 @@ class PlanDraftParam(t.TypedDict, total=False):
     """One "Standard" option when left out; 20 at most."""
 
     phases: t.Sequence[PlanPhase | PlanPhaseParam] | None
-    """Taken and ignored, so a version read is written back as is: written with
-    `PUT …/draft/phases`, and kept from the version the draft replaces."""
+    """Taken and ignored, so a version read is written back as is: kept from the version the
+    draft replaces."""
 
     tax_inclusive: bool
     """Its prices include tax; `false` when left out."""

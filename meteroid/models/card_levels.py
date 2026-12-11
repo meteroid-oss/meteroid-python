@@ -9,18 +9,19 @@ from ..serialization import BaseModel
 if t.TYPE_CHECKING:
     from .card_level import CardLevel
     from .levels_more import LevelsMore
+    from .metric_measure import MetricMeasure
 
 
 @dataclasses.dataclass(kw_only=True)
 class CardLevels(BaseModel):
     """The usage levels a visitor picks between."""
 
-    counts_money: bool
-    """Its metric counts money: a level is an amount in the page's currency, its overage rate a
-    share of the amount past it."""
-
     levels: list[CardLevel]
     """By the usage they include, smallest first."""
+
+    measures: MetricMeasure
+    """What its metric measures: for money, a level is an amount in the page's currency and its
+    overage rate a share of the amount past it."""
 
     name: str
     """The charge's name."""

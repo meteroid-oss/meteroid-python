@@ -9,7 +9,7 @@ from ..serialization import BaseModel
 
 @dataclasses.dataclass(kw_only=True)
 class SpendLimitReached(BaseModel):
-    """A spend limit whose usage charges reached its amount (Enterprise edition)."""
+    """A spend limit whose usage charges reached its amount."""
 
     action: str
 

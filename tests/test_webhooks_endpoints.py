@@ -12,7 +12,7 @@ class WebhooksEndpointsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"data":[{"archived":false,"consecutive_failures":2147483647,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":true,"event_types":["plan.published"],"headers":[{"name":"sample","sensitive":true,"set":true}],"id":"webhook_endpoint_id_39","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}],"has_more":true,"next_cursor":"sample"}',
+            '{"data":[{"archived":false,"consecutive_failures":2147483647,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":true,"event_types":["payment.reinstated"],"headers":[{"name":"sample","sensitive":true,"set":true}],"id":"webhook_endpoint_id_39","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}],"has_more":true,"next_cursor":"sample"}',
         )
         call(client.webhooks.endpoints.list)
         self.assertEqual(requests, ["GET /api/v2/webhooks/endpoints"])
@@ -21,7 +21,7 @@ class WebhooksEndpointsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample","secret":"sample"}',
+            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample","secret":"sample"}',
         )
         call(
             client.webhooks.endpoints.create,
@@ -33,7 +33,7 @@ class WebhooksEndpointsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}',
+            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}',
         )
         call(client.webhooks.endpoints.retrieve, "id")
         self.assertEqual(requests, ["GET /api/v2/webhooks/endpoints/id"])
@@ -42,7 +42,7 @@ class WebhooksEndpointsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}',
+            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}',
         )
         call(
             client.webhooks.endpoints.update,
@@ -55,7 +55,7 @@ class WebhooksEndpointsTest(unittest.TestCase):
         client, requests = mock(
             200,
             "application/json",
-            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}',
+            '{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}',
         )
         call(client.webhooks.endpoints.archive, "id")
         self.assertEqual(requests, ["POST /api/v2/webhooks/endpoints/id/archive"])

@@ -82,3 +82,7 @@ class DocumentLine(BaseModel):
     unit_price: Decimal | None = None
     """What each unit bills, in the currency's major unit: on a prorated line, `amount` over
     `quantity`. Absent as `quantity` is."""
+
+    unit_price_is_rate: bool | None = None
+    """`unit_price` is a rate of `quantity`, an amount of money: `0.029` bills 2.9% of it.
+    Present on such a line only."""

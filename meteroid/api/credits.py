@@ -157,8 +157,7 @@ class AsyncCredits(ApiBaseAsync):
         Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
         one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
         effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
-        fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
-        (`PATCH /api/v2/credit-units/{id_or_code}`).
+        fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`.
 
         :param amount: Credit bought, positive: minor units of the currency, sold one for one untaxed (the usage it pays is taxed when invoiced); or minor units of `credit_unit`, sold at its price per credit in the customer's currency, taxed under the unit's product.
         :param collection: How it is paid; `charge` by default.
@@ -324,8 +323,7 @@ class Credits(ApiBaseSync):
         Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
         one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
         effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
-        fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
-        (`PATCH /api/v2/credit-units/{id_or_code}`).
+        fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`.
 
         :param amount: Credit bought, positive: minor units of the currency, sold one for one untaxed (the usage it pays is taxed when invoiced); or minor units of `credit_unit`, sold at its price per credit in the customer's currency, taxed under the unit's product.
         :param collection: How it is paid; `charge` by default.

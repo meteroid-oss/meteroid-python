@@ -191,6 +191,10 @@ if _t.TYPE_CHECKING:
         SubscriptionsAmendments,
     )
     from .subscriptions_coupons import AsyncSubscriptionsCoupons, SubscriptionsCoupons
+    from .subscriptions_end_term_early import (
+        AsyncSubscriptionsEndTermEarly,
+        SubscriptionsEndTermEarly,
+    )
     from .subscriptions_levels import AsyncSubscriptionsLevels, SubscriptionsLevels
     from .subscriptions_phases import AsyncSubscriptionsPhases, SubscriptionsPhases
     from .subscriptions_plan_change import (
@@ -309,6 +313,8 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "SubscriptionsAmendments": "subscriptions_amendments",
     "AsyncSubscriptionsCoupons": "subscriptions_coupons",
     "SubscriptionsCoupons": "subscriptions_coupons",
+    "AsyncSubscriptionsEndTermEarly": "subscriptions_end_term_early",
+    "SubscriptionsEndTermEarly": "subscriptions_end_term_early",
     "AsyncSubscriptionsLevels": "subscriptions_levels",
     "SubscriptionsLevels": "subscriptions_levels",
     "AsyncSubscriptionsPhases": "subscriptions_phases",
@@ -557,6 +563,8 @@ __all__ = [
     "SubscriptionsAmendments",
     "AsyncSubscriptionsCoupons",
     "SubscriptionsCoupons",
+    "AsyncSubscriptionsEndTermEarly",
+    "SubscriptionsEndTermEarly",
     "AsyncSubscriptionsLevels",
     "SubscriptionsLevels",
     "AsyncSubscriptionsPhases",
