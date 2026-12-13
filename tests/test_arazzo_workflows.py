@@ -12157,77 +12157,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_7() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_7),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":4}]],"text":"$response.body#/accepted == 4"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_8() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["llm-usage-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["llm-tokens-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_8),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_9() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -12258,7 +12187,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_9),
+            lambda: _sdk_call(call_7),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \\"active\\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]'
@@ -12267,6 +12196,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":4}]],"text":"$response.body#/accepted == 4"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["llm-usage-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["llm-tokens-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_10() -> Response:
@@ -12630,77 +12630,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_8() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_8),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_9() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["llm-zero-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["llm-zero-tokens-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_9),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_10() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -12731,7 +12660,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_10),
+            lambda: _sdk_call(call_8),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
@@ -12740,6 +12669,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_9() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["llm-zero-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["llm-zero-tokens-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_11() -> Response:
@@ -13135,77 +13135,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_7() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_7),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_8() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["llm-close-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["llm-close-tokens-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_8),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_9() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -13236,7 +13165,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_9),
+            lambda: _sdk_call(call_7),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
@@ -13245,6 +13174,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_8() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["llm-close-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["llm-close-tokens-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_10() -> Response:
@@ -13794,77 +13794,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_11() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_11),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_12() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["llm-ent-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["llm-ent-tokens-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_12),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_13() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -13895,7 +13824,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_13),
+            lambda: _sdk_call(call_11),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/charges/0/prices/0/model/multiplier","subject":"body","value":"0.8"}]],"text":"$response.body#/charges/0/prices/0/model/multiplier == \\"0.8\\""}]'
@@ -13904,6 +13833,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["llm-ent-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["llm-ent-tokens-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_14() -> Response:
@@ -14262,77 +14262,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_11() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_11),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_12() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["llm-team-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["llm-team-tokens-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_12),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_13() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -14363,7 +14292,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_13),
+            lambda: _sdk_call(call_11),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":10000}]],"text":"$response.body#/mrr/amount == 10000"}]'
@@ -14374,6 +14303,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             0,
         )
         ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["llm-team-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["llm-team-tokens-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
 
         def call_14() -> Response:
             body = from_json_value(
@@ -14813,77 +14813,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_6() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_6),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_7() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["llm-cap-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["llm-cap-tokens-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_7),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_8() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -14914,7 +14843,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_8),
+            lambda: _sdk_call(call_6),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
@@ -14923,6 +14852,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["llm-cap-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["llm-cap-tokens-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"720000"}]],"text":"$response.body#/metrics/0/quantity == \\"720000\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_9() -> Response:
@@ -15846,77 +15846,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_11() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_11),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_12() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["dwh-cap-hours-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_12),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"17.5"}]],"text":"$response.body#/metrics/0/quantity == \\"17.5\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_13() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -15947,7 +15876,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_13),
+            lambda: _sdk_call(call_11),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/plan/option","subject":"body","value":"annual"}]],"text":"$response.body#/plan/option == \\"annual\\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":20833}]],"text":"$response.body#/mrr/amount == 20833"}]'
@@ -15958,6 +15887,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             0,
         )
         ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["dwh-cap-hours-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"17.5"}]],"text":"$response.body#/metrics/0/quantity == \\"17.5\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
 
         def call_14() -> Response:
             raw = client.invoices.with_raw_response.list(
@@ -16495,77 +16495,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_11() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov1-",{"$expr":"inputs.run"}]},"properties":{"hours":125,"size":"l","warehouse":"backfill"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov2-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov3-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov4-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_11),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_12() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["dwh-over-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["dwh-over-hours-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_12),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"142.5"}]],"text":"$response.body#/metrics/0/quantity == \\"142.5\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_13() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -16596,7 +16525,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_13),
+            lambda: _sdk_call(call_11),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
@@ -16607,6 +16536,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             0,
         )
         ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
+
+        def call_12() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov1-",{"$expr":"inputs.run"}]},"properties":{"hours":125,"size":"l","warehouse":"backfill"}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov2-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov3-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov4-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_12),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_13() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["dwh-over-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["dwh-over-hours-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_13),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"142.5"}]],"text":"$response.body#/metrics/0/quantity == \\"142.5\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
+        )
 
         def call_14() -> Response:
             raw = client.invoices.with_raw_response.list(
@@ -17260,77 +17260,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_15() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_15),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_16() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["dwh-pre-hours-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_16),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"17.5"}]],"text":"$response.body#/metrics/0/quantity == \\"17.5\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_17() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -17361,7 +17290,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_17),
+            lambda: _sdk_call(call_15),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
@@ -17370,6 +17299,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_16() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_16),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_17() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["dwh-pre-hours-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_17),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"17.5"}]],"text":"$response.body#/metrics/0/quantity == \\"17.5\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_18() -> Response:
@@ -17828,77 +17828,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_13() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "ingest",
-            lambda: _sdk_call(call_13),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_14() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["dwh-up-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["dwh-up-hours-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_14),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"17.5"}]],"text":"$response.body#/metrics/0/quantity == \\"17.5\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_15() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -17929,7 +17858,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_15),
+            lambda: _sdk_call(call_13),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]'
@@ -17938,6 +17867,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_14() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest",
+            lambda: _sdk_call(call_14),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_15() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["dwh-up-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["dwh-up-hours-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_15),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"17.5"}]],"text":"$response.body#/metrics/0/quantity == \\"17.5\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_16() -> Response:
@@ -22760,7 +22760,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.IngestEvents,
                 _resolve(
                     json.loads(
-                        '{"events":[{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-1-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":8},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:05:00Z"]}},{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-2-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":12},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:10:00Z"]}},{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-3-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":10},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:15:00Z"]}}]}'
+                        '{"events":[{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-1-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":8}},{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-2-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":12}}]}'
                     ),
                     ctx,
                 ),
@@ -22779,7 +22779,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_8),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":3}]],"text":"$response.body#/accepted == 3"}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":2}]],"text":"$response.body#/accepted == 2"}]'
                 ),
                 ctx,
             ),
@@ -22788,6 +22788,38 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_9() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-3-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":10}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest-last",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":1}]],"text":"$response.body#/accepted == 1"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
             raw = client.usage.with_raw_response.retrieve_for_customer(
                 _str(
                     _resolve(
@@ -22815,7 +22847,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "peak-usage",
-            lambda: _sdk_call(call_9),
+            lambda: _sdk_call(call_10),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"12"}]],"text":"$response.body#/metrics/0/quantity == \\"12\\""}]'
@@ -22826,7 +22858,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             30,
         )
 
-        def call_10() -> Response:
+        def call_11() -> Response:
             raw = client.usage.with_raw_response.retrieve_for_customer(
                 _str(
                     _resolve(
@@ -22854,7 +22886,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "latest-usage",
-            lambda: _sdk_call(call_10),
+            lambda: _sdk_call(call_11),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"10"}]],"text":"$response.body#/metrics/0/quantity == \\"10\\""}]'
@@ -22865,7 +22897,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             30,
         )
 
-        def call_11() -> Response:
+        def call_12() -> Response:
             raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
                 _str(
                     _resolve(
@@ -22883,7 +22915,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "upcoming-invoice",
-            lambda: _sdk_call(call_11),
+            lambda: _sdk_call(call_12),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/lines/0/quantity","subject":"body","value":"12"}]],"text":"$response.body#/lines/0/quantity == \\"12\\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price","subject":"body","value":"18"}]],"text":"$response.body#/lines/0/unit_price == \\"18\\""},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":21600}]],"text":"$response.body#/total == 21600"}]'
@@ -24629,6 +24661,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx: Context = {}
         ctx["inputs.run"] = _unique("run")
         ctx["inputs.today"] = _input("METEROID_TEST_INPUT_TODAY", True)
+        ctx["inputs.tomorrow"] = _input("METEROID_TEST_INPUT_TOMORROW", True)
 
         def call_1() -> Response:
             body = from_json_value(
@@ -24837,7 +24870,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.IngestEvents,
                 _resolve(
                     json.loads(
-                        '{"events":[{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-1-",{"$expr":"inputs.run"}]},"properties":{"gb":300,"service":"api"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:01:00Z"]}},{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-2-",{"$expr":"inputs.run"}]},"properties":{"gb":200,"service":"web"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:02:00Z"]}},{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-3-",{"$expr":"inputs.run"}]},"properties":{"gb":500,"service":"worker"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:03:00Z"]}}]}'
+                        '{"events":[{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-1-",{"$expr":"inputs.run"}]},"properties":{"gb":300,"service":"api"}},{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-2-",{"$expr":"inputs.run"}]},"properties":{"gb":200,"service":"web"}}]}'
                     ),
                     ctx,
                 ),
@@ -24865,6 +24898,38 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_8() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-3-",{"$expr":"inputs.run"}]},"properties":{"gb":500,"service":"worker"}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "ingest-worker",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
             raw = client.usage.with_raw_response.retrieve_for_subscription(
                 _str(
                     _resolve(
@@ -24890,7 +24955,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "usage-before",
-            lambda: _sdk_call(call_8),
+            lambda: _sdk_call(call_9),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"1000"}]],"text":"$response.body#/metrics/0/quantity == \\"1000\\""}]'
@@ -24901,7 +24966,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             30,
         )
 
-        def call_9() -> Response:
+        def call_10() -> Response:
             raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
                 _str(
                     _resolve(
@@ -24919,7 +24984,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "upcoming-before",
-            lambda: _sdk_call(call_9),
+            lambda: _sdk_call(call_10),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":8000}]],"text":"$response.body#/total == 8000"}]'
@@ -24930,12 +24995,54 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             30,
         )
 
-        def call_10() -> Response:
+        def call_11() -> Response:
+            raw = client.usage.events.with_raw_response.list_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["obs-ec-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["obs-ec-logs-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+            )
+            data = raw.parse().body
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "worker-batch",
+            lambda: _sdk_call(call_11),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/properties/service","subject":"body","value":"worker"}]],"text":"$response.body#/data/2/properties/service == \\"worker\\""}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+        ctx["steps.worker-batch.outputs.timestamp"] = _pointer(
+            body, "/data/2/timestamp"
+        )
+
+        def call_12() -> Response:
             body = from_json_value(
                 models.AmendEvent,
                 _resolve(
                     json.loads(
-                        '{"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"properties":{"gb":50,"service":"worker"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:03:00Z"]}}'
+                        '{"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"properties":{"gb":50,"service":"worker"},"timestamp":{"$expr":"steps.worker-batch.outputs.timestamp"}}'
                     ),
                     ctx,
                 ),
@@ -24975,7 +25082,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "amend",
-            lambda: _sdk_call(call_10),
+            lambda: _sdk_call(call_12),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
@@ -24986,7 +25093,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             0,
         )
 
-        def call_11() -> Response:
+        def call_13() -> Response:
             body = from_json_value(
                 models.VoidEvent,
                 _resolve(
@@ -25031,7 +25138,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "void",
-            lambda: _sdk_call(call_11),
+            lambda: _sdk_call(call_13),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]'
@@ -25042,7 +25149,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             0,
         )
 
-        def call_12() -> Response:
+        def call_14() -> Response:
             body = from_json_value(
                 models.VoidEvent,
                 _resolve(
@@ -25076,7 +25183,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "void-unknown",
-            lambda: _sdk_call(call_12),
+            lambda: _sdk_call(call_14),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":404}]],"text":"$statusCode == 404"}]'
@@ -25087,7 +25194,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             0,
         )
 
-        def call_13() -> Response:
+        def call_15() -> Response:
             raw = client.usage.with_raw_response.retrieve_for_subscription(
                 _str(
                     _resolve(
@@ -25113,7 +25220,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "usage-after",
-            lambda: _sdk_call(call_13),
+            lambda: _sdk_call(call_15),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"350"}]],"text":"$response.body#/metrics/0/quantity == \\"350\\""}]'
@@ -25124,7 +25231,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             30,
         )
 
-        def call_14() -> Response:
+        def call_16() -> Response:
             raw = client.subscriptions.with_raw_response.retrieve_upcoming_invoice(
                 _str(
                     _resolve(
@@ -25142,7 +25249,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "upcoming-after",
-            lambda: _sdk_call(call_14),
+            lambda: _sdk_call(call_16),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/0/quantity","subject":"body","value":"350"}]],"text":"$response.body#/lines/0/quantity == \\"350\\""},{"any":[[{"op":"==","pointer":"/lines/0/sub_lines/0/unit_price","subject":"body","value":"0.1"}]],"text":"$response.body#/lines/0/sub_lines/0/unit_price == \\"0.1\\""},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3500}]],"text":"$response.body#/total == 3500"}]'
@@ -25167,7 +25274,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.CreateMetric,
                 _resolve(
                     json.loads(
-                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}'
+                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"measures":"money","name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}'
                     ),
                     ctx,
                 ),
@@ -25608,7 +25715,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_13),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":2}]],"text":"$response.body#/lines/length == 2"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":1250}]],"text":"$response.body#/subtotal == 1250"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Card processing"}]],"text":"$response.body#/lines/0/name == \\"Card processing\\""},{"any":[[{"op":"==","pointer":"/lines/0/billing","subject":"body","value":"usage"}]],"text":"$response.body#/lines/0/billing == \\"usage\\""},{"any":[[{"op":"==","pointer":"/lines/0/quantity","subject":"body","value":"400"}]],"text":"$response.body#/lines/0/quantity == \\"400\\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price","subject":"body","value":"0.029"}]],"text":"$response.body#/lines/0/unit_price == \\"0.029\\""},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":1160}]],"text":"$response.body#/lines/0/amount == 1160"},{"any":[[{"op":"==","pointer":"/lines/1/name","subject":"body","value":"Transaction fee"}]],"text":"$response.body#/lines/1/name == \\"Transaction fee\\""},{"any":[[{"op":"==","pointer":"/lines/1/quantity","subject":"body","value":"3"}]],"text":"$response.body#/lines/1/quantity == \\"3\\""},{"any":[[{"op":"==","pointer":"/lines/1/unit_price","subject":"body","value":"0.3"}]],"text":"$response.body#/lines/1/unit_price == \\"0.3\\""},{"any":[[{"op":"==","pointer":"/lines/1/amount","subject":"body","value":90}]],"text":"$response.body#/lines/1/amount == 90"}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":2}]],"text":"$response.body#/lines/length == 2"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":1250}]],"text":"$response.body#/subtotal == 1250"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Card processing"}]],"text":"$response.body#/lines/0/name == \\"Card processing\\""},{"any":[[{"op":"==","pointer":"/lines/0/billing","subject":"body","value":"usage"}]],"text":"$response.body#/lines/0/billing == \\"usage\\""},{"any":[[{"op":"==","pointer":"/lines/0/quantity","subject":"body","value":"400"}]],"text":"$response.body#/lines/0/quantity == \\"400\\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price","subject":"body","value":"0.029"}]],"text":"$response.body#/lines/0/unit_price == \\"0.029\\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price_is_rate","subject":"body","value":true}]],"text":"$response.body#/lines/0/unit_price_is_rate == true"},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":1160}]],"text":"$response.body#/lines/0/amount == 1160"},{"any":[[{"op":"==","pointer":"/lines/1/name","subject":"body","value":"Transaction fee"}]],"text":"$response.body#/lines/1/name == \\"Transaction fee\\""},{"any":[[{"op":"==","pointer":"/lines/1/quantity","subject":"body","value":"3"}]],"text":"$response.body#/lines/1/quantity == \\"3\\""},{"any":[[{"op":"==","pointer":"/lines/1/unit_price","subject":"body","value":"0.3"}]],"text":"$response.body#/lines/1/unit_price == \\"0.3\\""},{"any":[[{"op":"==","pointer":"/lines/1/amount","subject":"body","value":90}]],"text":"$response.body#/lines/1/amount == 90"}]'
                 ),
                 ctx,
             ),
@@ -25630,7 +25737,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.CreateMetric,
                 _resolve(
                     json.loads(
-                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}'
+                        '{"aggregation":"sum","aggregation_key":"amount","amounts_in":"minor_units","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"measures":"money","name":"Card volume"}'
                     ),
                     ctx,
                 ),
@@ -25853,7 +25960,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.IngestEvents,
                 _resolve(
                     json.loads(
-                        '{"allow_backfilling":true,"events":[{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-1-",{"$expr":"inputs.run"}]},"properties":{"amount":4000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T09:00:00Z"]}},{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-2-",{"$expr":"inputs.run"}]},"properties":{"amount":6000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T15:00:00Z"]}}]}'
+                        '{"allow_backfilling":true,"events":[{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-1-",{"$expr":"inputs.run"}]},"properties":{"amount":400000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T09:00:00Z"]}},{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-2-",{"$expr":"inputs.run"}]},"properties":{"amount":600000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T15:00:00Z"]}}]}'
                     ),
                     ctx,
                 ),
@@ -25913,7 +26020,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_9),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"10000"}]],"text":"$response.body#/metrics/0/quantity == \\"10000\\""}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"1000000"}]],"text":"$response.body#/metrics/0/quantity == \\"1000000\\""}]'
                 ),
                 ctx,
             ),
@@ -26316,77 +26423,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_8() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["pay_scale_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-scale-1-",{"$expr":"inputs.run"}]},"properties":{"amount":6000}},{"code":{"$concat":["pay_scale_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-scale-2-",{"$expr":"inputs.run"}]},"properties":{"amount":"7000.40"}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "payments",
-            lambda: _sdk_call(call_8),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":2}]],"text":"$response.body#/accepted == 2"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_9() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["pay-scale-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["pay-scale-volume-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "volume-metered",
-            lambda: _sdk_call(call_9),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"13000.4"}]],"text":"$response.body#/metrics/0/quantity == \\"13000.4\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_10() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -26417,7 +26453,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_10),
+            lambda: _sdk_call(call_8),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]'
@@ -26426,6 +26462,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_9() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["pay_scale_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-scale-1-",{"$expr":"inputs.run"}]},"properties":{"amount":6000}},{"code":{"$concat":["pay_scale_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-scale-2-",{"$expr":"inputs.run"}]},"properties":{"amount":"7000.40"}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "payments",
+            lambda: _sdk_call(call_9),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":2}]],"text":"$response.body#/accepted == 2"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_10() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["pay-scale-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["pay-scale-volume-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "volume-metered",
+            lambda: _sdk_call(call_10),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"13000.4"}]],"text":"$response.body#/metrics/0/quantity == \\"13000.4\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_11() -> Response:
@@ -26500,7 +26607,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.CreateMetric,
                 _resolve(
                     json.loads(
-                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}'
+                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"measures":"money","name":"Invoiced volume"}'
                     ),
                     ctx,
                 ),
@@ -29033,7 +29140,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.CreateMetric,
                 _resolve(
                     json.loads(
-                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}'
+                        '{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"measures":"money","name":"Card volume"}'
                     ),
                     ctx,
                 ),
@@ -32495,7 +32602,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 models.IngestEvents,
                 _resolve(
                     json.loads(
-                        '{"events":[{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-us-",{"$expr":"inputs.run"}]},"properties":{"country":"US","segments":1000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:00Z"]}},{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-mx-",{"$expr":"inputs.run"}]},"properties":{"country":"MX","segments":20},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:30:00Z"]}}]}'
+                        '{"events":[{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-us-",{"$expr":"inputs.run"}]},"properties":{"country":"US","segments":1000}}]}'
                     ),
                     ctx,
                 ),
@@ -32523,6 +32630,38 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_8() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-mx-",{"$expr":"inputs.run"}]},"properties":{"country":"MX","segments":20}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "traffic-later",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_9() -> Response:
             raw = client.usage.events.with_raw_response.list_for_customer(
                 _str(
                     _resolve(
@@ -32550,7 +32689,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "events",
-            lambda: _sdk_call(call_8),
+            lambda: _sdk_call(call_9),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/0/properties/country","subject":"body","value":"US"}]],"text":"$response.body#/data/0/properties/country == \\"US\\""},{"any":[[{"op":"==","pointer":"/data/0/quantity","subject":"body","value":"1000"}]],"text":"$response.body#/data/0/quantity == \\"1000\\""},{"any":[[{"op":"==","pointer":"/data/0/cost/amount_decimal","subject":"body","value":"7.9"}]],"text":"$response.body#/data/0/cost/amount_decimal == \\"7.9\\""},{"any":[[{"op":"==","pointer":"/data/1/cost/amount_decimal","subject":"body","value":"2"}]],"text":"$response.body#/data/1/cost/amount_decimal == \\"2\\""}]'
@@ -32561,7 +32700,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             15,
         )
 
-        def call_9() -> Response:
+        def call_10() -> Response:
             raw = client.usage.events.with_raw_response.list_for_subscription(
                 _str(
                     _resolve(
@@ -32589,7 +32728,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscription-events",
-            lambda: _sdk_call(call_9),
+            lambda: _sdk_call(call_10),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"}]'
@@ -33676,77 +33815,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_6() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-1-",{"$expr":"inputs.run"}]},"properties":{"count":2400}},{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-2-",{"$expr":"inputs.run"}]},"properties":{"count":2800}},{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-3-",{"$expr":"inputs.run"}]},"properties":{"count":2650}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "contact-counts",
-            lambda: _sdk_call(call_6),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":3}]],"text":"$response.body#/accepted == 3"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_7() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads('{"$concat":["em-over-",{"$expr":"inputs.run"}]}'),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["em-ov-contacts-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_7),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"2800"}]],"text":"$response.body#/metrics/0/quantity == \\"2800\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_8() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -33777,7 +33845,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_8),
+            lambda: _sdk_call(call_6),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":6000}]],"text":"$response.body#/mrr/amount == 6000"}]'
@@ -33786,6 +33854,77 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-1-",{"$expr":"inputs.run"}]},"properties":{"count":2400}},{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-2-",{"$expr":"inputs.run"}]},"properties":{"count":2800}},{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-3-",{"$expr":"inputs.run"}]},"properties":{"count":2650}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "contact-counts",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":3}]],"text":"$response.body#/accepted == 3"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads('{"$concat":["em-over-",{"$expr":"inputs.run"}]}'),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["em-ov-contacts-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"2800"}]],"text":"$response.body#/metrics/0/quantity == \\"2800\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_9() -> Response:
@@ -35260,79 +35399,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_6() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["em_pg_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-occ-1-",{"$expr":"inputs.run"}]},"properties":{"recipients":8000}},{"code":{"$concat":["em_pg_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-occ-2-",{"$expr":"inputs.run"}]},"properties":{"recipients":4300}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "campaigns",
-            lambda: _sdk_call(call_6),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_7() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["em-occasional-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["em-pg-sends-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_7),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"12300"}]],"text":"$response.body#/metrics/0/quantity == \\"12300\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_8() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -35363,7 +35429,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_8),
+            lambda: _sdk_call(call_6),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]'
@@ -35372,6 +35438,79 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["em_pg_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-occ-1-",{"$expr":"inputs.run"}]},"properties":{"recipients":8000}},{"code":{"$concat":["em_pg_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-occ-2-",{"$expr":"inputs.run"}]},"properties":{"recipients":4300}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "campaigns",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["em-occasional-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["em-pg-sends-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"12300"}]],"text":"$response.body#/metrics/0/quantity == \\"12300\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_9() -> Response:
@@ -35573,79 +35712,6 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_6() -> Response:
             body = from_json_value(
-                models.IngestEvents,
-                _resolve(
-                    json.loads(
-                        '{"events":[{"code":{"$concat":["em_es_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-plan-1-",{"$expr":"inputs.run"}]},"properties":{"recipients":8000}},{"code":{"$concat":["em_es_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-plan-2-",{"$expr":"inputs.run"}]},"properties":{"recipients":4300}}]}'
-                    ),
-                    ctx,
-                ),
-            )
-            args, kwargs = _body_args(client.events.ingest, [], body)
-            raw = client.events.with_raw_response.ingest(*args, **kwargs)
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "campaigns",
-            lambda: _sdk_call(call_6),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
-                ),
-                ctx,
-            ),
-            0,
-            0,
-        )
-
-        def call_7() -> Response:
-            raw = client.usage.with_raw_response.retrieve_for_customer(
-                _str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["em-planner-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
-                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
-                metric=_str(
-                    _resolve(
-                        json.loads(
-                            '{"$concat":["em-es-sends-",{"$expr":"inputs.run"}]}'
-                        ),
-                        ctx,
-                    )
-                ),
-            )
-            data = raw.parse()
-            return (
-                raw.status_code,
-                json.loads(json.dumps(to_json_value(data))),
-                dict(raw.headers),
-            )
-
-        status, body, headers = _step(
-            "usage",
-            lambda: _sdk_call(call_7),
-            _resolve(
-                json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"12300"}]],"text":"$response.body#/metrics/0/quantity == \\"12300\\""}]'
-                ),
-                ctx,
-            ),
-            2000,
-            15,
-        )
-
-        def call_8() -> Response:
-            body = from_json_value(
                 models.CreateSubscription,
                 _resolve(
                     json.loads(
@@ -35676,7 +35742,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         status, body, headers = _step(
             "subscribe",
-            lambda: _sdk_call(call_8),
+            lambda: _sdk_call(call_6),
             _resolve(
                 json.loads(
                     '[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]'
@@ -35685,6 +35751,79 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             ),
             0,
             0,
+        )
+
+        def call_7() -> Response:
+            body = from_json_value(
+                models.IngestEvents,
+                _resolve(
+                    json.loads(
+                        '{"events":[{"code":{"$concat":["em_es_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-plan-1-",{"$expr":"inputs.run"}]},"properties":{"recipients":8000}},{"code":{"$concat":["em_es_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-plan-2-",{"$expr":"inputs.run"}]},"properties":{"recipients":4300}}]}'
+                    ),
+                    ctx,
+                ),
+            )
+            args, kwargs = _body_args(client.events.ingest, [], body)
+            raw = client.events.with_raw_response.ingest(*args, **kwargs)
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "campaigns",
+            lambda: _sdk_call(call_7),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]'
+                ),
+                ctx,
+            ),
+            0,
+            0,
+        )
+
+        def call_8() -> Response:
+            raw = client.usage.with_raw_response.retrieve_for_customer(
+                _str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["em-planner-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+                from_=_str(_resolve(json.loads('{"$expr":"inputs.today"}'), ctx)),
+                to=_str(_resolve(json.loads('{"$expr":"inputs.tomorrow"}'), ctx)),
+                metric=_str(
+                    _resolve(
+                        json.loads(
+                            '{"$concat":["em-es-sends-",{"$expr":"inputs.run"}]}'
+                        ),
+                        ctx,
+                    )
+                ),
+            )
+            data = raw.parse()
+            return (
+                raw.status_code,
+                json.loads(json.dumps(to_json_value(data))),
+                dict(raw.headers),
+            )
+
+        status, body, headers = _step(
+            "usage",
+            lambda: _sdk_call(call_8),
+            _resolve(
+                json.loads(
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"12300"}]],"text":"$response.body#/metrics/0/quantity == \\"12300\\""}]'
+                ),
+                ctx,
+            ),
+            2000,
+            15,
         )
 
         def call_9() -> Response:
@@ -52920,16 +53059,16 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_11() -> Response:
             body = from_json_value(
-                models.CancelSubscription,
+                models.EndTermEarlyInput,
                 _resolve(
                     json.loads(
-                        '{"end_term_early":{"reason":"Customer acquired by a competitor","waive_charges":true},"when":{"type":"immediate"}}'
+                        '{"reason":"Customer acquired by a competitor","waive_charges":true,"when":{"type":"immediate"}}'
                     ),
                     ctx,
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.preview_cancellation,
+                client.subscriptions.end_term_early.preview,
                 [
                     _str(
                         _resolve(
@@ -52942,7 +53081,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.with_raw_response.preview_cancellation(
+            raw = client.subscriptions.end_term_early.with_raw_response.preview(
                 *args, **kwargs
             )
             data = raw.parse()
@@ -52967,16 +53106,16 @@ class ArazzoWorkflowsTest(unittest.TestCase):
 
         def call_12() -> Response:
             body = from_json_value(
-                models.CancelSubscription,
+                models.EndTermEarlyInput,
                 _resolve(
                     json.loads(
-                        '{"end_term_early":{"reason":"Customer acquired by a competitor","waive_charges":true},"reason":"Budget cut","when":{"type":"immediate"}}'
+                        '{"reason":"Customer acquired by a competitor","waive_charges":true,"when":{"type":"immediate"}}'
                     ),
                     ctx,
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.cancel,
+                client.subscriptions.end_term_early.create,
                 [
                     _str(
                         _resolve(
@@ -52989,7 +53128,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.with_raw_response.cancel(
+            raw = client.subscriptions.end_term_early.with_raw_response.create(
                 *args,
                 **kwargs,
                 idempotency_key=_str(
