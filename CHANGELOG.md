@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.2.0...v2.3.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#49](https://github.com/meteroid-oss/meteroid-python/issues/49)) ([e961d33](https://github.com/meteroid-oss/meteroid-python/commit/e961d3324f0267d65e8eb228de54779e36fecea6))
+
 ## [2.2.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.1.0...v2.2.0) (2026-12-11)
 
 
