@@ -208,7 +208,7 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | `client.customers.retrieve(id_or_external_id: str) -> Customer` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](meteroid/models/customer.py) |
 | `client.customers.update(id_or_external_id: str, *, acquisition=..., billing_address=..., currency=..., custom_properties=..., email=..., external_id=..., first_name=..., invoicing=..., last_name=..., name=..., phone=..., shipping_address=..., tax=..., type=...) -> Customer` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](meteroid/models/customer.py) |
 | `client.customers.archive(id_or_external_id: str, *, idempotency_key=...) -> Customer` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](meteroid/models/customer.py) |
-| `client.customers.create_portal_token(id_or_external_id: str, *, attributes=..., expires_in=..., resource=..., scopes=..., idempotency_key=...) -> PortalToken` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](meteroid/models/portal_token.py) |
+| `client.customers.create_portal_token(id_or_external_id: str, *, attributes=..., expires_in=..., resource=..., return_url=..., scopes=..., idempotency_key=...) -> PortalToken` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](meteroid/models/portal_token.py) |
 | `client.customers.unarchive(id_or_external_id: str, *, idempotency_key=...) -> Customer` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](meteroid/models/customer.py) |
 
 ### Customers payment methods

@@ -402,6 +402,7 @@ class AsyncCustomers(ApiBaseAsync):
         attributes: dict[str, str] | None = None,
         expires_in: int | None | Unset = UNSET,
         resource: ResourceName | ResourceNameParam | None | Unset = UNSET,
+        return_url: str | None | Unset = UNSET,
         scopes: t.Sequence[PortalScope | PortalScopeLiteral] | None | Unset = UNSET,
         idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -418,6 +419,7 @@ class AsyncCustomers(ApiBaseAsync):
         :param attributes: The attributes it may assert, `{"site.environment": "staging"}`.
         :param expires_in: Lifetime in seconds, 60 to 2592000 (30 days); a day by default.
         :param resource: The one resource a browser holding the token may check and read the entitlements of (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
+        :param return_url: Your page to send the customer back to after a payment provider's own page (adding a card or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on the portal.
         :param scopes: Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in a browser.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
@@ -435,6 +437,7 @@ class AsyncCustomers(ApiBaseAsync):
                         attributes=attributes,
                         expires_in=expires_in,
                         resource=resource,
+                        return_url=return_url,
                         scopes=scopes,
                     ),
                     CreatePortalToken,
@@ -847,6 +850,7 @@ class Customers(ApiBaseSync):
         attributes: dict[str, str] | None = None,
         expires_in: int | None | Unset = UNSET,
         resource: ResourceName | ResourceNameParam | None | Unset = UNSET,
+        return_url: str | None | Unset = UNSET,
         scopes: t.Sequence[PortalScope | PortalScopeLiteral] | None | Unset = UNSET,
         idempotency_key: str | None = None,
         extra_headers: t.Mapping[str, str] | None = None,
@@ -863,6 +867,7 @@ class Customers(ApiBaseSync):
         :param attributes: The attributes it may assert, `{"site.environment": "staging"}`.
         :param expires_in: Lifetime in seconds, 60 to 2592000 (30 days); a day by default.
         :param resource: The one resource a browser holding the token may check and read the entitlements of (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
+        :param return_url: Your page to send the customer back to after a payment provider's own page (adding a card or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on the portal.
         :param scopes: Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in a browser.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
@@ -880,6 +885,7 @@ class Customers(ApiBaseSync):
                         attributes=attributes,
                         expires_in=expires_in,
                         resource=resource,
+                        return_url=return_url,
                         scopes=scopes,
                     ),
                     CreatePortalToken,
