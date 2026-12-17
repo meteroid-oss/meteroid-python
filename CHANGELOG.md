@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.5.0...v2.6.0) (2026-12-17)
+
+
+### Features
+
+* **api:** update `POST /api/v2/customers/{id_or_external_id}/portal-token` ([c714f6b](https://github.com/meteroid-oss/meteroid-python/commit/c714f6b7567681a6e991ef4b49ce356fcc553996))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#55](https://github.com/meteroid-oss/meteroid-python/issues/55)) ([c714f6b](https://github.com/meteroid-oss/meteroid-python/commit/c714f6b7567681a6e991ef4b49ce356fcc553996))
+
 ## [2.5.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.4.0...v2.5.0) (2026-12-17)
 
 
