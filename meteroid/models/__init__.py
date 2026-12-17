@@ -459,6 +459,7 @@ if _t.TYPE_CHECKING:
     from .invoice_id import InvoiceId
     from .invoice_line_input import InvoiceLineInput, InvoiceLineInputParam
     from .invoice_list import InvoiceList
+    from .invoice_marked_uncollectible_event import InvoiceMarkedUncollectibleEvent
     from .invoice_paid_event import InvoicePaidEvent
     from .invoice_payment import InvoicePayment
     from .invoice_payment_link import InvoicePaymentLink
@@ -1739,6 +1740,7 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "InvoiceLineInput": "invoice_line_input",
     "InvoiceLineInputParam": "invoice_line_input",
     "InvoiceList": "invoice_list",
+    "InvoiceMarkedUncollectibleEvent": "invoice_marked_uncollectible_event",
     "InvoicePaidEvent": "invoice_paid_event",
     "InvoicePayment": "invoice_payment",
     "InvoicePaymentLink": "invoice_payment_link",
@@ -3170,6 +3172,7 @@ __all__ = [
     "InvoiceLineInput",
     "InvoiceLineInputParam",
     "InvoiceList",
+    "InvoiceMarkedUncollectibleEvent",
     "InvoicePaidEvent",
     "InvoicePayment",
     "InvoicePaymentLink",

@@ -20,6 +20,7 @@ class EventType(StrEnum):
     INVOICE_PAID = "invoice.paid"
     INVOICE_VOIDED = "invoice.voided"
     INVOICE_CLOSED = "invoice.closed"
+    INVOICE_MARKED_UNCOLLECTIBLE = "invoice.marked_uncollectible"
     INVOICE_CONSOLIDATED = "invoice.consolidated"
     INVOICE_DELETED = "invoice.deleted"
     INVOICE_ACCOUNTING_PDF_GENERATED = "invoice.accounting_pdf_generated"
@@ -107,6 +108,7 @@ EventTypeLiteral: t.TypeAlias = t.Literal[
     "invoice.paid",
     "invoice.voided",
     "invoice.closed",
+    "invoice.marked_uncollectible",
     "invoice.consolidated",
     "invoice.deleted",
     "invoice.accounting_pdf_generated",
