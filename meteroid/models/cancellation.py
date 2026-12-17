@@ -10,7 +10,7 @@ from ..serialization import BaseModel
 @dataclasses.dataclass(kw_only=True)
 class Cancellation(BaseModel):
     """A cancellation waiting for its date: revoke it with `POST …/cancel/revoke` (or `DELETE
-    …/schedule/{id}`, the same)."""
+    …/scheduled-changes/{id}`, the same)."""
 
     effective_date: date
     """The day the subscription ends."""

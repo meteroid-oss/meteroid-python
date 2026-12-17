@@ -196,7 +196,6 @@ if _t.TYPE_CHECKING:
         SubscriptionsEndTermEarly,
     )
     from .subscriptions_levels import AsyncSubscriptionsLevels, SubscriptionsLevels
-    from .subscriptions_phases import AsyncSubscriptionsPhases, SubscriptionsPhases
     from .subscriptions_plan_change import (
         AsyncSubscriptionsPlanChange,
         SubscriptionsPlanChange,
@@ -205,9 +204,13 @@ if _t.TYPE_CHECKING:
         AsyncSubscriptionsQuantities,
         SubscriptionsQuantities,
     )
-    from .subscriptions_schedule import (
-        AsyncSubscriptionsSchedule,
-        SubscriptionsSchedule,
+    from .subscriptions_scheduled_changes import (
+        AsyncSubscriptionsScheduledChanges,
+        SubscriptionsScheduledChanges,
+    )
+    from .subscriptions_timeline import (
+        AsyncSubscriptionsTimeline,
+        SubscriptionsTimeline,
     )
     from .subscriptions_trial import AsyncSubscriptionsTrial, SubscriptionsTrial
     from .tenant_api import AsyncTenantApi, TenantApi
@@ -317,14 +320,14 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "SubscriptionsEndTermEarly": "subscriptions_end_term_early",
     "AsyncSubscriptionsLevels": "subscriptions_levels",
     "SubscriptionsLevels": "subscriptions_levels",
-    "AsyncSubscriptionsPhases": "subscriptions_phases",
-    "SubscriptionsPhases": "subscriptions_phases",
     "AsyncSubscriptionsPlanChange": "subscriptions_plan_change",
     "SubscriptionsPlanChange": "subscriptions_plan_change",
     "AsyncSubscriptionsQuantities": "subscriptions_quantities",
     "SubscriptionsQuantities": "subscriptions_quantities",
-    "AsyncSubscriptionsSchedule": "subscriptions_schedule",
-    "SubscriptionsSchedule": "subscriptions_schedule",
+    "AsyncSubscriptionsScheduledChanges": "subscriptions_scheduled_changes",
+    "SubscriptionsScheduledChanges": "subscriptions_scheduled_changes",
+    "AsyncSubscriptionsTimeline": "subscriptions_timeline",
+    "SubscriptionsTimeline": "subscriptions_timeline",
     "AsyncSubscriptionsTrial": "subscriptions_trial",
     "SubscriptionsTrial": "subscriptions_trial",
     "AsyncTenantApi": "tenant_api",
@@ -567,14 +570,14 @@ __all__ = [
     "SubscriptionsEndTermEarly",
     "AsyncSubscriptionsLevels",
     "SubscriptionsLevels",
-    "AsyncSubscriptionsPhases",
-    "SubscriptionsPhases",
     "AsyncSubscriptionsPlanChange",
     "SubscriptionsPlanChange",
     "AsyncSubscriptionsQuantities",
     "SubscriptionsQuantities",
-    "AsyncSubscriptionsSchedule",
-    "SubscriptionsSchedule",
+    "AsyncSubscriptionsScheduledChanges",
+    "SubscriptionsScheduledChanges",
+    "AsyncSubscriptionsTimeline",
+    "SubscriptionsTimeline",
     "AsyncSubscriptionsTrial",
     "SubscriptionsTrial",
     "AsyncTenantApi",

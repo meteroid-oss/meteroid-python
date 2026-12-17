@@ -11,8 +11,7 @@ if t.TYPE_CHECKING:
 
 
 @dataclasses.dataclass(kw_only=True)
-class Schedule(BaseModel):
-    """The changes of a subscription waiting for their date."""
+class ScheduledChangeList(BaseModel):
+    """The changes of a subscription waiting for their date, soonest first: not paged."""
 
-    changes: list[ScheduledChange]
-    """Soonest first."""
+    data: list[ScheduledChange]

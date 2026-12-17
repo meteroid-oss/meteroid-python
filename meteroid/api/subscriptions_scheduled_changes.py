@@ -1,5 +1,5 @@
 # this file is @generated
-"""Subscriptions schedule API."""
+"""Subscriptions scheduled changes API."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import typing as t
 
 from .. import models as _models
 from ..models import (
-    Schedule,
+    ScheduledChangeList,
     Subscription,
 )
 from ..serialization import UNSET, Unset
@@ -21,15 +21,15 @@ from .common import (
 )
 
 
-class AsyncSubscriptionsSchedule(ApiBaseAsync):
-    """Subscriptions schedule API, for asyncio."""
+class AsyncSubscriptionsScheduledChanges(ApiBaseAsync):
+    """Subscriptions scheduled changes API, for asyncio."""
 
     @property
-    def with_raw_response(self) -> AsyncSubscriptionsScheduleWithRawResponse:
+    def with_raw_response(self) -> AsyncSubscriptionsScheduledChangesWithRawResponse:
         """These methods, returning an :class:`APIResponse` with the status and headers."""
-        return AsyncSubscriptionsScheduleWithRawResponse(self)
+        return AsyncSubscriptionsScheduledChangesWithRawResponse(self)
 
-    async def retrieve(
+    async def list(
         self,
         id_or_external_id: str,
         *,
@@ -38,15 +38,16 @@ class AsyncSubscriptionsSchedule(ApiBaseAsync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> Schedule:
-        """Get a subscription's schedule
+    ) -> ScheduledChangeList:
+        """List a subscription's scheduled changes
 
-        The changes waiting for their date, soonest first: plan changes, cancellations and amendments
-        scheduled for the period's end or a date. `DELETE …/schedule/{id}` revokes one."""
+        The changes waiting for their date, soonest first: plan changes, cancellations, amendments and
+        phases (Enterprise) scheduled for the period's end or a date. `DELETE
+        …/scheduled-changes/{id}` revokes one."""
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v2/subscriptions/{id_or_external_id}/schedule",
+                path="/api/v2/subscriptions/{id_or_external_id}/scheduled-changes",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -60,7 +61,7 @@ class AsyncSubscriptionsSchedule(ApiBaseAsync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, Schedule)
+        return decode_response(response, ScheduledChangeList)
 
     async def revoke(
         self,
@@ -75,13 +76,13 @@ class AsyncSubscriptionsSchedule(ApiBaseAsync):
     ) -> Subscription:
         """Revoke a scheduled change
 
-        Withdraws a change waiting for its date, by its id in `GET …/schedule` (or the
+        Withdraws a change waiting for its date, by its id in `GET …/scheduled-changes` (or the
         `scheduled_change` its change answered): a plan change, an amendment or a cancellation (for a
         cancellation, the same as `POST …/cancel/revoke`). The subscription stays as it is."""
         response = await self._request(
             ApiRequest(
                 method="delete",
-                path="/api/v2/subscriptions/{id_or_external_id}/schedule/{id}",
+                path="/api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                     "id": id,
@@ -99,23 +100,23 @@ class AsyncSubscriptionsSchedule(ApiBaseAsync):
         return decode_response(response, Subscription)
 
 
-class AsyncSubscriptionsScheduleWithRawResponse:
-    """The methods of :class:`AsyncSubscriptionsSchedule`, returning an :class:`APIResponse`."""
+class AsyncSubscriptionsScheduledChangesWithRawResponse:
+    """The methods of :class:`AsyncSubscriptionsScheduledChanges`, returning an :class:`APIResponse`."""
 
-    def __init__(self, resource: AsyncSubscriptionsSchedule) -> None:
-        self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
+    def __init__(self, resource: AsyncSubscriptionsScheduledChanges) -> None:
+        self.list = async_to_raw_response_wrapper(resource.list)
         self.revoke = async_to_raw_response_wrapper(resource.revoke)
 
 
-class SubscriptionsSchedule(ApiBaseSync):
-    """Subscriptions schedule API."""
+class SubscriptionsScheduledChanges(ApiBaseSync):
+    """Subscriptions scheduled changes API."""
 
     @property
-    def with_raw_response(self) -> SubscriptionsScheduleWithRawResponse:
+    def with_raw_response(self) -> SubscriptionsScheduledChangesWithRawResponse:
         """These methods, returning an :class:`APIResponse` with the status and headers."""
-        return SubscriptionsScheduleWithRawResponse(self)
+        return SubscriptionsScheduledChangesWithRawResponse(self)
 
-    def retrieve(
+    def list(
         self,
         id_or_external_id: str,
         *,
@@ -124,15 +125,16 @@ class SubscriptionsSchedule(ApiBaseSync):
         extra_body: t.Mapping[str, object] | None = None,
         timeout: Timeout | Unset = UNSET,
         max_retries: int | None = None,
-    ) -> Schedule:
-        """Get a subscription's schedule
+    ) -> ScheduledChangeList:
+        """List a subscription's scheduled changes
 
-        The changes waiting for their date, soonest first: plan changes, cancellations and amendments
-        scheduled for the period's end or a date. `DELETE …/schedule/{id}` revokes one."""
+        The changes waiting for their date, soonest first: plan changes, cancellations, amendments and
+        phases (Enterprise) scheduled for the period's end or a date. `DELETE
+        …/scheduled-changes/{id}` revokes one."""
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v2/subscriptions/{id_or_external_id}/schedule",
+                path="/api/v2/subscriptions/{id_or_external_id}/scheduled-changes",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -146,7 +148,7 @@ class SubscriptionsSchedule(ApiBaseSync):
                 max_retries=max_retries,
             )
         )
-        return decode_response(response, Schedule)
+        return decode_response(response, ScheduledChangeList)
 
     def revoke(
         self,
@@ -161,13 +163,13 @@ class SubscriptionsSchedule(ApiBaseSync):
     ) -> Subscription:
         """Revoke a scheduled change
 
-        Withdraws a change waiting for its date, by its id in `GET …/schedule` (or the
+        Withdraws a change waiting for its date, by its id in `GET …/scheduled-changes` (or the
         `scheduled_change` its change answered): a plan change, an amendment or a cancellation (for a
         cancellation, the same as `POST …/cancel/revoke`). The subscription stays as it is."""
         response = self._request(
             ApiRequest(
                 method="delete",
-                path="/api/v2/subscriptions/{id_or_external_id}/schedule/{id}",
+                path="/api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                     "id": id,
@@ -185,9 +187,9 @@ class SubscriptionsSchedule(ApiBaseSync):
         return decode_response(response, Subscription)
 
 
-class SubscriptionsScheduleWithRawResponse:
-    """The methods of :class:`SubscriptionsSchedule`, returning an :class:`APIResponse`."""
+class SubscriptionsScheduledChangesWithRawResponse:
+    """The methods of :class:`SubscriptionsScheduledChanges`, returning an :class:`APIResponse`."""
 
-    def __init__(self, resource: SubscriptionsSchedule) -> None:
-        self.retrieve = to_raw_response_wrapper(resource.retrieve)
+    def __init__(self, resource: SubscriptionsScheduledChanges) -> None:
+        self.list = to_raw_response_wrapper(resource.list)
         self.revoke = to_raw_response_wrapper(resource.revoke)

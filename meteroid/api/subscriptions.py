@@ -86,12 +86,6 @@ from .subscriptions_levels import (
     SubscriptionsLevels,
     SubscriptionsLevelsWithRawResponse,
 )
-from .subscriptions_phases import (
-    AsyncSubscriptionsPhases,
-    AsyncSubscriptionsPhasesWithRawResponse,
-    SubscriptionsPhases,
-    SubscriptionsPhasesWithRawResponse,
-)
 from .subscriptions_plan_change import (
     AsyncSubscriptionsPlanChange,
     AsyncSubscriptionsPlanChangeWithRawResponse,
@@ -104,11 +98,17 @@ from .subscriptions_quantities import (
     SubscriptionsQuantities,
     SubscriptionsQuantitiesWithRawResponse,
 )
-from .subscriptions_schedule import (
-    AsyncSubscriptionsSchedule,
-    AsyncSubscriptionsScheduleWithRawResponse,
-    SubscriptionsSchedule,
-    SubscriptionsScheduleWithRawResponse,
+from .subscriptions_scheduled_changes import (
+    AsyncSubscriptionsScheduledChanges,
+    AsyncSubscriptionsScheduledChangesWithRawResponse,
+    SubscriptionsScheduledChanges,
+    SubscriptionsScheduledChangesWithRawResponse,
+)
+from .subscriptions_timeline import (
+    AsyncSubscriptionsTimeline,
+    AsyncSubscriptionsTimelineWithRawResponse,
+    SubscriptionsTimeline,
+    SubscriptionsTimelineWithRawResponse,
 )
 from .subscriptions_trial import (
     AsyncSubscriptionsTrial,
@@ -165,11 +165,6 @@ class AsyncSubscriptions(ApiBaseAsync):
         return AsyncSubscriptionsLevels(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def phases(self) -> AsyncSubscriptionsPhases:
-        """The phases API."""
-        return AsyncSubscriptionsPhases(self._cfg, self._httpx_client)
-
-    @functools.cached_property
     def plan_change(self) -> AsyncSubscriptionsPlanChange:
         """The plan change API."""
         return AsyncSubscriptionsPlanChange(self._cfg, self._httpx_client)
@@ -180,9 +175,14 @@ class AsyncSubscriptions(ApiBaseAsync):
         return AsyncSubscriptionsQuantities(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def schedule(self) -> AsyncSubscriptionsSchedule:
-        """The schedule API."""
-        return AsyncSubscriptionsSchedule(self._cfg, self._httpx_client)
+    def scheduled_changes(self) -> AsyncSubscriptionsScheduledChanges:
+        """The scheduled changes API."""
+        return AsyncSubscriptionsScheduledChanges(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def timeline(self) -> AsyncSubscriptionsTimeline:
+        """The timeline API."""
+        return AsyncSubscriptionsTimeline(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def trial(self) -> AsyncSubscriptionsTrial:
@@ -658,7 +658,7 @@ class AsyncSubscriptions(ApiBaseAsync):
         """Revoke a cancellation
 
         Withdraws the cancellation waiting for its date: the subscription renews again. The same as
-        `DELETE …/schedule/{id}` with the cancellation's id, without reading the schedule first.
+        `DELETE …/scheduled-changes/{id}` with the cancellation's id, without listing them first.
 
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
@@ -862,11 +862,6 @@ class AsyncSubscriptionsWithRawResponse:
         return AsyncSubscriptionsLevelsWithRawResponse(self._resource.levels)
 
     @property
-    def phases(self) -> AsyncSubscriptionsPhasesWithRawResponse:
-        """The phases API."""
-        return AsyncSubscriptionsPhasesWithRawResponse(self._resource.phases)
-
-    @property
     def plan_change(self) -> AsyncSubscriptionsPlanChangeWithRawResponse:
         """The plan change API."""
         return AsyncSubscriptionsPlanChangeWithRawResponse(self._resource.plan_change)
@@ -877,9 +872,16 @@ class AsyncSubscriptionsWithRawResponse:
         return AsyncSubscriptionsQuantitiesWithRawResponse(self._resource.quantities)
 
     @property
-    def schedule(self) -> AsyncSubscriptionsScheduleWithRawResponse:
-        """The schedule API."""
-        return AsyncSubscriptionsScheduleWithRawResponse(self._resource.schedule)
+    def scheduled_changes(self) -> AsyncSubscriptionsScheduledChangesWithRawResponse:
+        """The scheduled changes API."""
+        return AsyncSubscriptionsScheduledChangesWithRawResponse(
+            self._resource.scheduled_changes
+        )
+
+    @property
+    def timeline(self) -> AsyncSubscriptionsTimelineWithRawResponse:
+        """The timeline API."""
+        return AsyncSubscriptionsTimelineWithRawResponse(self._resource.timeline)
 
     @property
     def trial(self) -> AsyncSubscriptionsTrialWithRawResponse:
@@ -916,11 +918,6 @@ class Subscriptions(ApiBaseSync):
         return SubscriptionsLevels(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def phases(self) -> SubscriptionsPhases:
-        """The phases API."""
-        return SubscriptionsPhases(self._cfg, self._httpx_client)
-
-    @functools.cached_property
     def plan_change(self) -> SubscriptionsPlanChange:
         """The plan change API."""
         return SubscriptionsPlanChange(self._cfg, self._httpx_client)
@@ -931,9 +928,14 @@ class Subscriptions(ApiBaseSync):
         return SubscriptionsQuantities(self._cfg, self._httpx_client)
 
     @functools.cached_property
-    def schedule(self) -> SubscriptionsSchedule:
-        """The schedule API."""
-        return SubscriptionsSchedule(self._cfg, self._httpx_client)
+    def scheduled_changes(self) -> SubscriptionsScheduledChanges:
+        """The scheduled changes API."""
+        return SubscriptionsScheduledChanges(self._cfg, self._httpx_client)
+
+    @functools.cached_property
+    def timeline(self) -> SubscriptionsTimeline:
+        """The timeline API."""
+        return SubscriptionsTimeline(self._cfg, self._httpx_client)
 
     @functools.cached_property
     def trial(self) -> SubscriptionsTrial:
@@ -1407,7 +1409,7 @@ class Subscriptions(ApiBaseSync):
         """Revoke a cancellation
 
         Withdraws the cancellation waiting for its date: the subscription renews again. The same as
-        `DELETE …/schedule/{id}` with the cancellation's id, without reading the schedule first.
+        `DELETE …/scheduled-changes/{id}` with the cancellation's id, without listing them first.
 
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
@@ -1607,11 +1609,6 @@ class SubscriptionsWithRawResponse:
         return SubscriptionsLevelsWithRawResponse(self._resource.levels)
 
     @property
-    def phases(self) -> SubscriptionsPhasesWithRawResponse:
-        """The phases API."""
-        return SubscriptionsPhasesWithRawResponse(self._resource.phases)
-
-    @property
     def plan_change(self) -> SubscriptionsPlanChangeWithRawResponse:
         """The plan change API."""
         return SubscriptionsPlanChangeWithRawResponse(self._resource.plan_change)
@@ -1622,9 +1619,16 @@ class SubscriptionsWithRawResponse:
         return SubscriptionsQuantitiesWithRawResponse(self._resource.quantities)
 
     @property
-    def schedule(self) -> SubscriptionsScheduleWithRawResponse:
-        """The schedule API."""
-        return SubscriptionsScheduleWithRawResponse(self._resource.schedule)
+    def scheduled_changes(self) -> SubscriptionsScheduledChangesWithRawResponse:
+        """The scheduled changes API."""
+        return SubscriptionsScheduledChangesWithRawResponse(
+            self._resource.scheduled_changes
+        )
+
+    @property
+    def timeline(self) -> SubscriptionsTimelineWithRawResponse:
+        """The timeline API."""
+        return SubscriptionsTimelineWithRawResponse(self._resource.timeline)
 
     @property
     def trial(self) -> SubscriptionsTrialWithRawResponse:
