@@ -6698,7 +6698,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.downgrade.outputs.change"] = _pointer(body, "/scheduled_change")
 
         def call_14() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.retrieve(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.list(
                 _str(
                     _resolve(
                         json.loads(
@@ -6720,7 +6720,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_14),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/changes/0/type == \\"plan_change\\""}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/type == \\"plan_change\\""}]'
                 ),
                 ctx,
             ),
@@ -6760,7 +6760,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_16() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.revoke(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.revoke(
                 _str(
                     _resolve(
                         json.loads(
@@ -6796,7 +6796,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_17() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.retrieve(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.list(
                 _str(
                     _resolve(
                         json.loads(
@@ -6818,7 +6818,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_17),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":0}]],"text":"$response.body#/changes/length == 0"}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}]'
                 ),
                 ctx,
             ),
@@ -9076,7 +9076,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_13() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.retrieve(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.list(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["crm-deal-",{"$expr":"inputs.run"}]}'),
@@ -9096,7 +9096,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_13),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/changes/0/type == \\"amendment\\""}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/data/0/type == \\"amendment\\""}]'
                 ),
                 ctx,
             ),
@@ -20635,7 +20635,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_16() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.retrieve(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.list(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}'),
@@ -20655,7 +20655,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_16),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/changes/0/type == \\"amendment\\""}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/data/0/type == \\"amendment\\""}]'
                 ),
                 ctx,
             ),
@@ -20664,7 +20664,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_17() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.revoke(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.revoke(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}'),
@@ -33585,7 +33585,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_14() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.revoke(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.revoke(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["em-grow-",{"$expr":"inputs.run"}]}'),
@@ -38718,7 +38718,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.to-duo.outputs.scheduled"] = _pointer(body, "/scheduled_change")
 
         def call_11() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.retrieve(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.list(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["cs-noah-",{"$expr":"inputs.run"}]}'),
@@ -38738,7 +38738,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
             lambda: _sdk_call(call_11),
             _resolve(
                 json.loads(
-                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/changes/0/type == \\"plan_change\\""},{"any":[[{"op":"==","pointer":"/changes/0/id","subject":"body","value":{"$expr":"steps.to-duo.outputs.scheduled"}}]],"text":"$response.body#/changes/0/id == $steps.to-duo.outputs.scheduled"}]'
+                    '[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/type == \\"plan_change\\""},{"any":[[{"op":"==","pointer":"/data/0/id","subject":"body","value":{"$expr":"steps.to-duo.outputs.scheduled"}}]],"text":"$response.body#/data/0/id == $steps.to-duo.outputs.scheduled"}]'
                 ),
                 ctx,
             ),
@@ -38842,7 +38842,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_15() -> Response:
-            raw = client.subscriptions.schedule.with_raw_response.revoke(
+            raw = client.subscriptions.scheduled_changes.with_raw_response.revoke(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["cs-noah-",{"$expr":"inputs.run"}]}'),
@@ -45845,7 +45845,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_9() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["tc-uplift-",{"$expr":"inputs.run"}]}'),
@@ -51004,7 +51004,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
 
         def call_11() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}'),
@@ -51037,7 +51037,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_12() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}'),
@@ -51322,7 +51322,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.subscribe.outputs.trial_end"] = _pointer(body, "/trial/end_date")
 
         def call_7() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-trial-",{"$expr":"inputs.run"}]}'),
@@ -51554,7 +51554,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.subscribe.outputs.charge"] = _pointer(body, "/charges/0/plan_charge")
 
         def call_6() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}'),
@@ -51595,7 +51595,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.phases.preview,
+                client.subscriptions.timeline.preview,
                 [
                     _str(
                         _resolve(
@@ -51608,7 +51608,9 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.phases.with_raw_response.preview(*args, **kwargs)
+            raw = client.subscriptions.timeline.with_raw_response.preview(
+                *args, **kwargs
+            )
             data = raw.parse()
             return (
                 raw.status_code,
@@ -51631,7 +51633,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.preview.outputs.total"] = _pointer(body, "/projection/total")
 
         def call_8() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}'),
@@ -51670,7 +51672,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.phases.edit,
+                client.subscriptions.timeline.edit,
                 [
                     _str(
                         _resolve(
@@ -51683,7 +51685,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.phases.with_raw_response.edit(
+            raw = client.subscriptions.timeline.with_raw_response.edit(
                 *args,
                 **kwargs,
                 idempotency_key=_str(
@@ -51716,7 +51718,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_10() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}'),
@@ -51755,7 +51757,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.phases.edit,
+                client.subscriptions.timeline.edit,
                 [
                     _str(
                         _resolve(
@@ -51768,7 +51770,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.phases.with_raw_response.edit(
+            raw = client.subscriptions.timeline.with_raw_response.edit(
                 *args,
                 **kwargs,
                 idempotency_key=_str(
@@ -51811,7 +51813,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.phases.edit,
+                client.subscriptions.timeline.edit,
                 [
                     _str(
                         _resolve(
@@ -51824,7 +51826,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.phases.with_raw_response.edit(
+            raw = client.subscriptions.timeline.with_raw_response.edit(
                 *args,
                 **kwargs,
                 idempotency_key=_str(
@@ -52181,7 +52183,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.converted.outputs.subscription"] = _pointer(body, "/subscription/id")
 
         def call_11() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$expr":"steps.converted.outputs.subscription"}'),
@@ -52506,7 +52508,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_9() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-offer-",{"$expr":"inputs.run"}]}'),
@@ -52822,7 +52824,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_6() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-lock-",{"$expr":"inputs.run"}]}'),
@@ -53668,7 +53670,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         )
 
         def call_6() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-notice-",{"$expr":"inputs.run"}]}'),
@@ -53708,7 +53710,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.phases.edit,
+                client.subscriptions.timeline.edit,
                 [
                     _str(
                         _resolve(
@@ -53721,7 +53723,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.phases.with_raw_response.edit(
+            raw = client.subscriptions.timeline.with_raw_response.edit(
                 *args,
                 **kwargs,
                 idempotency_key=_str(
@@ -53764,7 +53766,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ),
             )
             args, kwargs = _body_args(
-                client.subscriptions.phases.edit,
+                client.subscriptions.timeline.edit,
                 [
                     _str(
                         _resolve(
@@ -53777,7 +53779,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
                 ],
                 body,
             )
-            raw = client.subscriptions.phases.with_raw_response.edit(
+            raw = client.subscriptions.timeline.with_raw_response.edit(
                 *args,
                 **kwargs,
                 idempotency_key=_str(
@@ -54141,7 +54143,7 @@ class ArazzoWorkflowsTest(unittest.TestCase):
         ctx["steps.subscribe.outputs.id"] = _pointer(body, "/id")
 
         def call_10() -> Response:
-            raw = client.subscriptions.phases.with_raw_response.retrieve(
+            raw = client.subscriptions.timeline.with_raw_response.retrieve(
                 _str(
                     _resolve(
                         json.loads('{"$concat":["ct-tpl-",{"$expr":"inputs.run"}]}'),

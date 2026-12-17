@@ -1,5 +1,5 @@
 # this file is @generated
-"""Subscriptions phases API."""
+"""Subscriptions timeline API."""
 
 from __future__ import annotations
 
@@ -30,13 +30,13 @@ if t.TYPE_CHECKING:
     )
 
 
-class AsyncSubscriptionsPhases(ApiBaseAsync):
-    """Subscriptions phases API, for asyncio."""
+class AsyncSubscriptionsTimeline(ApiBaseAsync):
+    """Subscriptions timeline API, for asyncio."""
 
     @property
-    def with_raw_response(self) -> AsyncSubscriptionsPhasesWithRawResponse:
+    def with_raw_response(self) -> AsyncSubscriptionsTimelineWithRawResponse:
         """These methods, returning an :class:`APIResponse` with the status and headers."""
-        return AsyncSubscriptionsPhasesWithRawResponse(self)
+        return AsyncSubscriptionsTimelineWithRawResponse(self)
 
     async def retrieve(
         self,
@@ -63,7 +63,7 @@ class AsyncSubscriptionsPhases(ApiBaseAsync):
         response = await self._request(
             ApiRequest(
                 method="get",
-                path="/api/v2/subscriptions/{id_or_external_id}/phases",
+                path="/api/v2/subscriptions/{id_or_external_id}/timeline",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -111,7 +111,7 @@ class AsyncSubscriptionsPhases(ApiBaseAsync):
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v2/subscriptions/{id_or_external_id}/phases",
+                path="/api/v2/subscriptions/{id_or_external_id}/timeline",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -160,7 +160,7 @@ class AsyncSubscriptionsPhases(ApiBaseAsync):
         response = await self._request(
             ApiRequest(
                 method="post",
-                path="/api/v2/subscriptions/{id_or_external_id}/phases/preview",
+                path="/api/v2/subscriptions/{id_or_external_id}/timeline/preview",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -184,22 +184,22 @@ class AsyncSubscriptionsPhases(ApiBaseAsync):
         return decode_response(response, TimelinePreview)
 
 
-class AsyncSubscriptionsPhasesWithRawResponse:
-    """The methods of :class:`AsyncSubscriptionsPhases`, returning an :class:`APIResponse`."""
+class AsyncSubscriptionsTimelineWithRawResponse:
+    """The methods of :class:`AsyncSubscriptionsTimeline`, returning an :class:`APIResponse`."""
 
-    def __init__(self, resource: AsyncSubscriptionsPhases) -> None:
+    def __init__(self, resource: AsyncSubscriptionsTimeline) -> None:
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.edit = async_to_raw_response_wrapper(resource.edit)
         self.preview = async_to_raw_response_wrapper(resource.preview)
 
 
-class SubscriptionsPhases(ApiBaseSync):
-    """Subscriptions phases API."""
+class SubscriptionsTimeline(ApiBaseSync):
+    """Subscriptions timeline API."""
 
     @property
-    def with_raw_response(self) -> SubscriptionsPhasesWithRawResponse:
+    def with_raw_response(self) -> SubscriptionsTimelineWithRawResponse:
         """These methods, returning an :class:`APIResponse` with the status and headers."""
-        return SubscriptionsPhasesWithRawResponse(self)
+        return SubscriptionsTimelineWithRawResponse(self)
 
     def retrieve(
         self,
@@ -226,7 +226,7 @@ class SubscriptionsPhases(ApiBaseSync):
         response = self._request(
             ApiRequest(
                 method="get",
-                path="/api/v2/subscriptions/{id_or_external_id}/phases",
+                path="/api/v2/subscriptions/{id_or_external_id}/timeline",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -274,7 +274,7 @@ class SubscriptionsPhases(ApiBaseSync):
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v2/subscriptions/{id_or_external_id}/phases",
+                path="/api/v2/subscriptions/{id_or_external_id}/timeline",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -323,7 +323,7 @@ class SubscriptionsPhases(ApiBaseSync):
         response = self._request(
             ApiRequest(
                 method="post",
-                path="/api/v2/subscriptions/{id_or_external_id}/phases/preview",
+                path="/api/v2/subscriptions/{id_or_external_id}/timeline/preview",
                 path_params={
                     "id_or_external_id": id_or_external_id,
                 },
@@ -347,10 +347,10 @@ class SubscriptionsPhases(ApiBaseSync):
         return decode_response(response, TimelinePreview)
 
 
-class SubscriptionsPhasesWithRawResponse:
-    """The methods of :class:`SubscriptionsPhases`, returning an :class:`APIResponse`."""
+class SubscriptionsTimelineWithRawResponse:
+    """The methods of :class:`SubscriptionsTimeline`, returning an :class:`APIResponse`."""
 
-    def __init__(self, resource: SubscriptionsPhases) -> None:
+    def __init__(self, resource: SubscriptionsTimeline) -> None:
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.edit = to_raw_response_wrapper(resource.edit)
         self.preview = to_raw_response_wrapper(resource.preview)

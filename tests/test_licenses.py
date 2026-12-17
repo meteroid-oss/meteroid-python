@@ -2,7 +2,7 @@
 # ruff: noqa: I001  (where the package sorts depends on whether it is generated yet)
 import unittest
 
-from meteroid.models import CreateLicense, SignOfflineLicense, RevokeLicense
+from meteroid.models import CreateLicense, RevokeLicense, SignOfflineLicense
 
 from perseid_mock import call, decode, mock
 
@@ -40,15 +40,6 @@ class LicensesTest(unittest.TestCase):
         call(client.licenses.retrieve_activation_code, "id")
         self.assertEqual(requests, ["GET /api/v2/licenses/id/activation-code"])
 
-    def test_sign_offline(self) -> None:
-        client, requests = mock(
-            200,
-            "application/json",
-            '{"license":{"auto_issued":false,"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_41","name":"sample"},"delivery":"online","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_78","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":false,"status":"revoked","subscription":{"id":"subscription_id_8"},"validity_days":-123456789},"offline_license":"sample"}',
-        )
-        call(client.licenses.sign_offline, "id", body=decode(SignOfflineLicense, "{}"))
-        self.assertEqual(requests, ["POST /api/v2/licenses/id/offline"])
-
     def test_revoke(self) -> None:
         client, requests = mock(
             200,
@@ -57,6 +48,15 @@ class LicensesTest(unittest.TestCase):
         )
         call(client.licenses.revoke, "id", body=decode(RevokeLicense, "{}"))
         self.assertEqual(requests, ["POST /api/v2/licenses/id/revoke"])
+
+    def test_sign_offline(self) -> None:
+        client, requests = mock(
+            200,
+            "application/json",
+            '{"license":{"auto_issued":false,"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_41","name":"sample"},"delivery":"online","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_78","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":false,"status":"revoked","subscription":{"id":"subscription_id_8"},"validity_days":-123456789},"offline_license":"sample"}',
+        )
+        call(client.licenses.sign_offline, "id", body=decode(SignOfflineLicense, "{}"))
+        self.assertEqual(requests, ["POST /api/v2/licenses/id/sign-offline"])
 
     def test_list_signing_keys(self) -> None:
         client, requests = mock(

@@ -878,9 +878,9 @@ if _t.TYPE_CHECKING:
     from .rollout_track import RolloutTrack, RolloutTrackLiteral
     from .rollover import Rollover, RolloverParam
     from .rounding import Rounding, RoundingLiteral
-    from .schedule import Schedule
     from .schedule_rollout import ScheduleRollout, ScheduleRolloutParam
     from .scheduled_change import ScheduledChange
+    from .scheduled_change_list import ScheduledChangeList
     from .scheduled_change_type import ScheduledChangeType, ScheduledChangeTypeLiteral
     from .scheduled_event_id import ScheduledEventId
     from .seat_activation import SeatActivation, SeatActivationLiteral
@@ -2265,10 +2265,10 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "RolloverParam": "rollover",
     "Rounding": "rounding",
     "RoundingLiteral": "rounding",
-    "Schedule": "schedule",
     "ScheduleRollout": "schedule_rollout",
     "ScheduleRolloutParam": "schedule_rollout",
     "ScheduledChange": "scheduled_change",
+    "ScheduledChangeList": "scheduled_change_list",
     "ScheduledChangeType": "scheduled_change_type",
     "ScheduledChangeTypeLiteral": "scheduled_change_type",
     "ScheduledEventId": "scheduled_event_id",
@@ -3696,10 +3696,10 @@ __all__ = [
     "RolloverParam",
     "Rounding",
     "RoundingLiteral",
-    "Schedule",
     "ScheduleRollout",
     "ScheduleRolloutParam",
     "ScheduledChange",
+    "ScheduledChangeList",
     "ScheduledChangeType",
     "ScheduledChangeTypeLiteral",
     "ScheduledEventId",

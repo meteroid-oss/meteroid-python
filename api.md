@@ -13,7 +13,7 @@ A method answering a file returns a `BinaryResponse` (`AsyncBinaryResponse`), it
 `read()` gives the bytes, `iter_bytes()` the chunks as they arrive and `write_to_file(path)`
 streams them to disk. Use it in a `with` block when the body may be left unread.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions scheduled changes](#subscriptions-scheduled-changes) · [Subscriptions timeline](#subscriptions-timeline) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -334,8 +334,8 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | `client.licenses.create(*, customer=..., delivery=..., ephemeral_hours=..., instance_id=..., metadata=..., subscription=..., validity_days=..., idempotency_key=...) -> IssuedLicenseResponse` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](meteroid/models/issued_license_response.py) |
 | `client.licenses.retrieve(id: str) -> License` | `GET /api/v2/licenses/{id}` | [`License`](meteroid/models/license.py) |
 | `client.licenses.retrieve_activation_code(id: str) -> ActivationCode` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](meteroid/models/activation_code.py) |
-| `client.licenses.sign_offline(id: str, *, instance_id=..., validity_days=..., idempotency_key=...) -> OfflineLicense` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](meteroid/models/offline_license.py) |
 | `client.licenses.revoke(id: str, *, immediately=..., idempotency_key=...) -> License` | `POST /api/v2/licenses/{id}/revoke` | [`License`](meteroid/models/license.py) |
+| `client.licenses.sign_offline(id: str, *, instance_id=..., validity_days=..., idempotency_key=...) -> OfflineLicense` | `POST /api/v2/licenses/{id}/sign-offline` | [`OfflineLicense`](meteroid/models/offline_license.py) |
 | `client.licenses.list_signing_keys() -> SigningKeys` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](meteroid/models/signing_keys.py) |
 
 ## Managed quantities
@@ -609,16 +609,6 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | `client.subscriptions.levels.update(id_or_external_id: str, product: str, *, included: Decimal, idempotency_key: str, when=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](meteroid/models/change_result.py) |
 | `client.subscriptions.levels.preview(id_or_external_id: str, product: str, *, included: Decimal, when=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
 
-### Subscriptions phases
-
-[`client.subscriptions.phases`](meteroid/api/subscriptions_phases.py)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.subscriptions.phases.retrieve(id_or_external_id: str, *, months=...) -> Timeline` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](meteroid/models/timeline.py) |
-| `client.subscriptions.phases.edit(id_or_external_id: str, *, ops: list[TimelineOp], months=..., idempotency_key=...) -> Timeline` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](meteroid/models/timeline.py) |
-| `client.subscriptions.phases.preview(id_or_external_id: str, *, ops: list[TimelineOp], months=...) -> TimelinePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](meteroid/models/timeline_preview.py) |
-
 ### Subscriptions plan change
 
 [`client.subscriptions.plan_change`](meteroid/api/subscriptions_plan_change.py)
@@ -637,14 +627,24 @@ streams them to disk. Use it in a `with` block when the body may be left unread.
 | `client.subscriptions.quantities.update(id_or_external_id: str, quantity: str, *, idempotency_key: str, activation=..., delta=..., set=...) -> ChangeResult` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](meteroid/models/change_result.py) |
 | `client.subscriptions.quantities.preview(id_or_external_id: str, quantity: str, *, activation=..., delta=..., set=...) -> ChangePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](meteroid/models/change_preview.py) |
 
-### Subscriptions schedule
+### Subscriptions scheduled changes
 
-[`client.subscriptions.schedule`](meteroid/api/subscriptions_schedule.py)
+[`client.subscriptions.scheduled_changes`](meteroid/api/subscriptions_scheduled_changes.py)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.subscriptions.schedule.retrieve(id_or_external_id: str) -> Schedule` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](meteroid/models/schedule.py) |
-| `client.subscriptions.schedule.revoke(id_or_external_id: str, id: str) -> Subscription` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](meteroid/models/subscription.py) |
+| `client.subscriptions.scheduled_changes.list(id_or_external_id: str) -> ScheduledChangeList` | `GET /api/v2/subscriptions/{id_or_external_id}/scheduled-changes` | [`ScheduledChangeList`](meteroid/models/scheduled_change_list.py) |
+| `client.subscriptions.scheduled_changes.revoke(id_or_external_id: str, id: str) -> Subscription` | `DELETE /api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}` | [`Subscription`](meteroid/models/subscription.py) |
+
+### Subscriptions timeline
+
+[`client.subscriptions.timeline`](meteroid/api/subscriptions_timeline.py)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.timeline.retrieve(id_or_external_id: str, *, months=...) -> Timeline` | `GET /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](meteroid/models/timeline.py) |
+| `client.subscriptions.timeline.edit(id_or_external_id: str, *, ops: list[TimelineOp], months=..., idempotency_key=...) -> Timeline` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](meteroid/models/timeline.py) |
+| `client.subscriptions.timeline.preview(id_or_external_id: str, *, ops: list[TimelineOp], months=...) -> TimelinePreview` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline/preview` | [`TimelinePreview`](meteroid/models/timeline_preview.py) |
 
 ### Subscriptions trial
 

@@ -69,7 +69,7 @@ class AsyncSubscriptionsPlanChange(ApiBaseAsync):
           nothing): `period_end` only; `immediate` answers 422 `when_refused`. From a plan billing
           nothing to one that bills is always an `upgrade`.
         - Under a minimum commitment, any direction: `period_end` only.
-        - On a given date: a phase from that date (`POST …/phases`, Enterprise), not a `when`.
+        - On a given date: a phase from that date (`POST …/timeline`, Enterprise), not a `when`.
 
         The preview answers the `direction` before the change is sent.
 
@@ -229,7 +229,7 @@ class SubscriptionsPlanChange(ApiBaseSync):
           nothing): `period_end` only; `immediate` answers 422 `when_refused`. From a plan billing
           nothing to one that bills is always an `upgrade`.
         - Under a minimum commitment, any direction: `period_end` only.
-        - On a given date: a phase from that date (`POST …/phases`, Enterprise), not a `when`.
+        - On a given date: a phase from that date (`POST …/timeline`, Enterprise), not a `when`.
 
         The preview answers the `direction` before the change is sent.
 

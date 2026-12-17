@@ -253,60 +253,6 @@ class AsyncLicenses(ApiBaseAsync):
         )
         return decode_response(response, ActivationCode)
 
-    async def sign_offline(
-        self,
-        id: str,
-        *,
-        instance_id: str | None | Unset = UNSET,
-        validity_days: int | None | Unset = UNSET,
-        idempotency_key: str | None = None,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> OfflineLicense:
-        """Sign an offline license
-
-        Plan feature.
-
-        A long-lived license for an air-gapped installation, signed from an existing license (to
-        renew an offline license before it expires, say). Given an installation id, the license is
-        bound to it; a license bound already is signed for its installation only. Answered this
-        once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
-
-        :param instance_id: The installation's id as it reports it: the license names it and stays bound to it. A license bound already is signed for its installation only.
-        :param validity_days: The signed license's lifetime, 1 to 400 days.
-        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
-        response = await self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v2/licenses/{id}/offline",
-                path_params={
-                    "id": id,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
-                },
-                json_body=to_json_value(
-                    SignOfflineLicense(
-                        instance_id=instance_id,
-                        validity_days=validity_days,
-                    ),
-                    SignOfflineLicense,
-                ),
-                error_types={
-                    "default": _models.Problem,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, OfflineLicense)
-
     async def revoke(
         self,
         id: str,
@@ -357,6 +303,60 @@ class AsyncLicenses(ApiBaseAsync):
         )
         return decode_response(response, License)
 
+    async def sign_offline(
+        self,
+        id: str,
+        *,
+        instance_id: str | None | Unset = UNSET,
+        validity_days: int | None | Unset = UNSET,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> OfflineLicense:
+        """Sign an offline license
+
+        Plan feature.
+
+        A long-lived license for an air-gapped installation, signed from an existing license (to
+        renew an offline license before it expires, say). Given an installation id, the license is
+        bound to it; a license bound already is signed for its installation only. Answered this
+        once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
+
+        :param instance_id: The installation's id as it reports it: the license names it and stays bound to it. A license bound already is signed for its installation only.
+        :param validity_days: The signed license's lifetime, 1 to 400 days.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/licenses/{id}/sign-offline",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    SignOfflineLicense(
+                        instance_id=instance_id,
+                        validity_days=validity_days,
+                    ),
+                    SignOfflineLicense,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, OfflineLicense)
+
     async def list_signing_keys(
         self,
         *,
@@ -398,8 +398,8 @@ class AsyncLicensesWithRawResponse:
         self.retrieve_activation_code = async_to_raw_response_wrapper(
             resource.retrieve_activation_code
         )
-        self.sign_offline = async_to_raw_response_wrapper(resource.sign_offline)
         self.revoke = async_to_raw_response_wrapper(resource.revoke)
+        self.sign_offline = async_to_raw_response_wrapper(resource.sign_offline)
         self.list_signing_keys = async_to_raw_response_wrapper(
             resource.list_signing_keys
         )
@@ -609,60 +609,6 @@ class Licenses(ApiBaseSync):
         )
         return decode_response(response, ActivationCode)
 
-    def sign_offline(
-        self,
-        id: str,
-        *,
-        instance_id: str | None | Unset = UNSET,
-        validity_days: int | None | Unset = UNSET,
-        idempotency_key: str | None = None,
-        extra_headers: t.Mapping[str, str] | None = None,
-        extra_query: t.Mapping[str, object] | None = None,
-        extra_body: t.Mapping[str, object] | None = None,
-        timeout: Timeout | Unset = UNSET,
-        max_retries: int | None = None,
-    ) -> OfflineLicense:
-        """Sign an offline license
-
-        Plan feature.
-
-        A long-lived license for an air-gapped installation, signed from an existing license (to
-        renew an offline license before it expires, say). Given an installation id, the license is
-        bound to it; a license bound already is signed for its installation only. Answered this
-        once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
-
-        :param instance_id: The installation's id as it reports it: the license names it and stays bound to it. A license bound already is signed for its installation only.
-        :param validity_days: The signed license's lifetime, 1 to 400 days.
-        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
-        response = self._request(
-            ApiRequest(
-                method="post",
-                path="/api/v2/licenses/{id}/offline",
-                path_params={
-                    "id": id,
-                },
-                header_params={
-                    "Idempotency-Key": header_value(idempotency_key),
-                },
-                json_body=to_json_value(
-                    SignOfflineLicense(
-                        instance_id=instance_id,
-                        validity_days=validity_days,
-                    ),
-                    SignOfflineLicense,
-                ),
-                error_types={
-                    "default": _models.Problem,
-                },
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                max_retries=max_retries,
-            )
-        )
-        return decode_response(response, OfflineLicense)
-
     def revoke(
         self,
         id: str,
@@ -713,6 +659,60 @@ class Licenses(ApiBaseSync):
         )
         return decode_response(response, License)
 
+    def sign_offline(
+        self,
+        id: str,
+        *,
+        instance_id: str | None | Unset = UNSET,
+        validity_days: int | None | Unset = UNSET,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> OfflineLicense:
+        """Sign an offline license
+
+        Plan feature.
+
+        A long-lived license for an air-gapped installation, signed from an existing license (to
+        renew an offline license before it expires, say). Given an installation id, the license is
+        bound to it; a license bound already is signed for its installation only. Answered this
+        once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
+
+        :param instance_id: The installation's id as it reports it: the license names it and stays bound to it. A license bound already is signed for its installation only.
+        :param validity_days: The signed license's lifetime, 1 to 400 days.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/licenses/{id}/sign-offline",
+                path_params={
+                    "id": id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    SignOfflineLicense(
+                        instance_id=instance_id,
+                        validity_days=validity_days,
+                    ),
+                    SignOfflineLicense,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, OfflineLicense)
+
     def list_signing_keys(
         self,
         *,
@@ -754,6 +754,6 @@ class LicensesWithRawResponse:
         self.retrieve_activation_code = to_raw_response_wrapper(
             resource.retrieve_activation_code
         )
-        self.sign_offline = to_raw_response_wrapper(resource.sign_offline)
         self.revoke = to_raw_response_wrapper(resource.revoke)
+        self.sign_offline = to_raw_response_wrapper(resource.sign_offline)
         self.list_signing_keys = to_raw_response_wrapper(resource.list_signing_keys)
