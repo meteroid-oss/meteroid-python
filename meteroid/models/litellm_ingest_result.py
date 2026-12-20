@@ -22,6 +22,7 @@ class LitellmIngestResult(BaseModel):
     stored."""
 
     ignored: int
-    """Payloads with no usage to bill: failed calls."""
+    """Payloads with nothing to bill: failed calls, calls LiteLLM answered from its cache, and
+    calls with no tokens, units or cost."""
 
     rejected: list[LitellmRejection]
