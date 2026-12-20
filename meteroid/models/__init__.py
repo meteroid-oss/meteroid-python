@@ -621,6 +621,17 @@ if _t.TYPE_CHECKING:
     from .payment_failed_event import PaymentFailedEvent
     from .payment_method import PaymentMethod
     from .payment_method_list import PaymentMethodList
+    from .payment_method_option import PaymentMethodOption
+    from .payment_method_option_list import PaymentMethodOptionList
+    from .payment_method_setup import PaymentMethodSetup
+    from .payment_method_setup_input import (
+        PaymentMethodSetupInput,
+        PaymentMethodSetupInputParam,
+    )
+    from .payment_method_setup_type import (
+        PaymentMethodSetupType,
+        PaymentMethodSetupTypeLiteral,
+    )
     from .payment_method_type import PaymentMethodType, PaymentMethodTypeLiteral
     from .payment_methods import PaymentMethods, PaymentMethodsParam
     from .payment_reinstated_event import PaymentReinstatedEvent
@@ -1946,6 +1957,13 @@ _MODULES: _builtins.dict[_builtins.str, _builtins.str] = {
     "PaymentFailedEvent": "payment_failed_event",
     "PaymentMethod": "payment_method",
     "PaymentMethodList": "payment_method_list",
+    "PaymentMethodOption": "payment_method_option",
+    "PaymentMethodOptionList": "payment_method_option_list",
+    "PaymentMethodSetup": "payment_method_setup",
+    "PaymentMethodSetupInput": "payment_method_setup_input",
+    "PaymentMethodSetupInputParam": "payment_method_setup_input",
+    "PaymentMethodSetupType": "payment_method_setup_type",
+    "PaymentMethodSetupTypeLiteral": "payment_method_setup_type",
     "PaymentMethodType": "payment_method_type",
     "PaymentMethodTypeLiteral": "payment_method_type",
     "PaymentMethods": "payment_methods",
@@ -3378,6 +3396,13 @@ __all__ = [
     "PaymentFailedEvent",
     "PaymentMethod",
     "PaymentMethodList",
+    "PaymentMethodOption",
+    "PaymentMethodOptionList",
+    "PaymentMethodSetup",
+    "PaymentMethodSetupInput",
+    "PaymentMethodSetupInputParam",
+    "PaymentMethodSetupType",
+    "PaymentMethodSetupTypeLiteral",
     "PaymentMethodType",
     "PaymentMethodTypeLiteral",
     "PaymentMethods",

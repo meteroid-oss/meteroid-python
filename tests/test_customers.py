@@ -2,7 +2,12 @@
 # ruff: noqa: I001  (where the package sorts depends on whether it is generated yet)
 import unittest
 
-from meteroid.models import CreateCustomer, UpdateCustomer, CreatePortalToken
+from meteroid.models import (
+    CreateCustomer,
+    UpdateCustomer,
+    PaymentMethodSetupInput,
+    CreatePortalToken,
+)
 
 from perseid_mock import call, decode, mock
 
@@ -56,6 +61,32 @@ class CustomersTest(unittest.TestCase):
         )
         call(client.customers.archive, "id_or_external_id")
         self.assertEqual(requests, ["POST /api/v2/customers/id_or_external_id/archive"])
+
+    def test_list_payment_method_options(self) -> None:
+        client, requests = mock(
+            200,
+            "application/json",
+            '{"data":[{"available":false,"type":"direct_debit"}]}',
+        )
+        call(client.customers.list_payment_method_options, "id_or_external_id")
+        self.assertEqual(
+            requests, ["GET /api/v2/customers/id_or_external_id/payment-method-options"]
+        )
+
+    def test_create_payment_method_setup(self) -> None:
+        client, requests = mock(
+            200, "application/json", '{"type":"direct_debit","url":"sample"}'
+        )
+        call(
+            client.customers.create_payment_method_setup,
+            "id_or_external_id",
+            body=decode(
+                PaymentMethodSetupInput, '{"return_url":"sample","type":"card"}'
+            ),
+        )
+        self.assertEqual(
+            requests, ["POST /api/v2/customers/id_or_external_id/payment-method-setups"]
+        )
 
     def test_create_portal_token(self) -> None:
         client, requests = mock(

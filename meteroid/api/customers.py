@@ -21,6 +21,11 @@ from ..models import (
     CustomerTaxInput,
     Order,
     OrderLiteral,
+    PaymentMethodOptionList,
+    PaymentMethodSetup,
+    PaymentMethodSetupInput,
+    PaymentMethodSetupType,
+    PaymentMethodSetupTypeLiteral,
     PortalScope,
     PortalScopeLiteral,
     PortalToken,
@@ -395,6 +400,88 @@ class AsyncCustomers(ApiBaseAsync):
         )
         return decode_response(response, Customer)
 
+    async def list_payment_method_options(
+        self,
+        id_or_external_id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> PaymentMethodOptionList:
+        """List a customer's payment method options
+
+        The payment methods the customer may set up with `POST …/payment-method-setups`, per the
+        providers of their invoicing entity."""
+        response = await self._request(
+            ApiRequest(
+                method="get",
+                path="/api/v2/customers/{id_or_external_id}/payment-method-options",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, PaymentMethodOptionList)
+
+    async def create_payment_method_setup(
+        self,
+        id_or_external_id: str,
+        *,
+        return_url: str,
+        type: PaymentMethodSetupType | PaymentMethodSetupTypeLiteral | str,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> PaymentMethodSetup:
+        """Start a payment method set-up
+
+        The page to send the customer's browser to, to add a card or a direct debit mandate from your
+        own UI. They come back to `return_url`.
+
+        :param return_url: Your page the customer comes back to, with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm with the payment methods' list or a webhook.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = await self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/customers/{id_or_external_id}/payment-method-setups",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    PaymentMethodSetupInput(
+                        return_url=return_url,
+                        type=type,
+                    ),
+                    PaymentMethodSetupInput,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, PaymentMethodSetup)
+
     async def create_portal_token(
         self,
         id_or_external_id: str,
@@ -419,7 +506,7 @@ class AsyncCustomers(ApiBaseAsync):
         :param attributes: The attributes it may assert, `{"site.environment": "staging"}`.
         :param expires_in: Lifetime in seconds, 60 to 2592000 (30 days); a day by default.
         :param resource: The one resource a browser holding the token may check and read the entitlements of (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
-        :param return_url: Your page to send the customer back to after a payment provider's own page (adding a card or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on the portal.
+        :param return_url: Your page to send the customer back to after a payment provider's own page (adding a card or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on the portal. An embedded portal ignores it: its tab closes and the embed reports the outcome.
         :param scopes: Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in a browser.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = await self._request(
@@ -504,6 +591,12 @@ class AsyncCustomersWithRawResponse:
         self.retrieve = async_to_raw_response_wrapper(resource.retrieve)
         self.update = async_to_raw_response_wrapper(resource.update)
         self.archive = async_to_raw_response_wrapper(resource.archive)
+        self.list_payment_method_options = async_to_raw_response_wrapper(
+            resource.list_payment_method_options
+        )
+        self.create_payment_method_setup = async_to_raw_response_wrapper(
+            resource.create_payment_method_setup
+        )
         self.create_portal_token = async_to_raw_response_wrapper(
             resource.create_portal_token
         )
@@ -843,6 +936,88 @@ class Customers(ApiBaseSync):
         )
         return decode_response(response, Customer)
 
+    def list_payment_method_options(
+        self,
+        id_or_external_id: str,
+        *,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> PaymentMethodOptionList:
+        """List a customer's payment method options
+
+        The payment methods the customer may set up with `POST …/payment-method-setups`, per the
+        providers of their invoicing entity."""
+        response = self._request(
+            ApiRequest(
+                method="get",
+                path="/api/v2/customers/{id_or_external_id}/payment-method-options",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                },
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, PaymentMethodOptionList)
+
+    def create_payment_method_setup(
+        self,
+        id_or_external_id: str,
+        *,
+        return_url: str,
+        type: PaymentMethodSetupType | PaymentMethodSetupTypeLiteral | str,
+        idempotency_key: str | None = None,
+        extra_headers: t.Mapping[str, str] | None = None,
+        extra_query: t.Mapping[str, object] | None = None,
+        extra_body: t.Mapping[str, object] | None = None,
+        timeout: Timeout | Unset = UNSET,
+        max_retries: int | None = None,
+    ) -> PaymentMethodSetup:
+        """Start a payment method set-up
+
+        The page to send the customer's browser to, to add a card or a direct debit mandate from your
+        own UI. They come back to `return_url`.
+
+        :param return_url: Your page the customer comes back to, with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm with the payment methods' list or a webhook.
+        :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
+        response = self._request(
+            ApiRequest(
+                method="post",
+                path="/api/v2/customers/{id_or_external_id}/payment-method-setups",
+                path_params={
+                    "id_or_external_id": id_or_external_id,
+                },
+                header_params={
+                    "Idempotency-Key": header_value(idempotency_key),
+                },
+                json_body=to_json_value(
+                    PaymentMethodSetupInput(
+                        return_url=return_url,
+                        type=type,
+                    ),
+                    PaymentMethodSetupInput,
+                ),
+                error_types={
+                    "default": _models.Problem,
+                },
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+        )
+        return decode_response(response, PaymentMethodSetup)
+
     def create_portal_token(
         self,
         id_or_external_id: str,
@@ -867,7 +1042,7 @@ class Customers(ApiBaseSync):
         :param attributes: The attributes it may assert, `{"site.environment": "staging"}`.
         :param expires_in: Lifetime in seconds, 60 to 2592000 (30 days); a day by default.
         :param resource: The one resource a browser holding the token may check and read the entitlements of (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
-        :param return_url: Your page to send the customer back to after a payment provider's own page (adding a card or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on the portal.
+        :param return_url: Your page to send the customer back to after a payment provider's own page (adding a card or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`. A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on the portal. An embedded portal ignores it: its tab closes and the embed reports the outcome.
         :param scopes: Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in a browser.
         :param idempotency_key: Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours. - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`. - Same key, other request: `422 idempotency_key_reused`. - First still running: `409 idempotency_request_in_progress`. - First applied, response lost: `409 idempotency_response_lost`; read the resource."""
         response = self._request(
@@ -952,6 +1127,12 @@ class CustomersWithRawResponse:
         self.retrieve = to_raw_response_wrapper(resource.retrieve)
         self.update = to_raw_response_wrapper(resource.update)
         self.archive = to_raw_response_wrapper(resource.archive)
+        self.list_payment_method_options = to_raw_response_wrapper(
+            resource.list_payment_method_options
+        )
+        self.create_payment_method_setup = to_raw_response_wrapper(
+            resource.create_payment_method_setup
+        )
         self.create_portal_token = to_raw_response_wrapper(resource.create_portal_token)
         self.unarchive = to_raw_response_wrapper(resource.unarchive)
 
