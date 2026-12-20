@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.6.0...v2.7.0) (2026-12-20)
+
+
+### Features
+
+* **api:** add `GET /api/v2/customers/{id_or_external_id}/payment-method-options`, `POST /api/v2/customers/{id_or_external_id}/payment-method-setups` ([6c7dcc0](https://github.com/meteroid-oss/meteroid-python/commit/6c7dcc03be390c4828596d39cafb195fafd13b1f))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#57](https://github.com/meteroid-oss/meteroid-python/issues/57)) ([6c7dcc0](https://github.com/meteroid-oss/meteroid-python/commit/6c7dcc03be390c4828596d39cafb195fafd13b1f))
+
 ## [2.6.0](https://github.com/meteroid-oss/meteroid-python/compare/v2.5.0...v2.6.0) (2026-12-17)
 
 
